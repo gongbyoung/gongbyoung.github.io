@@ -15,11 +15,33 @@
   let syncIntervalId = null;
   let isSyncingNow = false;
   let lastPayloadSignature = "";
+  let lastStockMessageId = "";
+
+  // 설정 모달 열기 & 기존 팝업 닫기 확장
+  function openMfSettingsModal() {
+    if (typeof window.closeAllBottomPopups === "function") {
+      window.closeAllBottomPopups();
+    }
+    const modal = document.getElementById("mfSettingsModal");
+    const backdrop = document.getElementById("bottomPopupBackdrop");
+    if (modal) modal.classList.add("open");
+    if (backdrop) backdrop.classList.add("open");
+  }
+  window.openMfSettingsModal = openMfSettingsModal;
+
+  const origCloseAll = window.closeAllBottomPopups;
+  window.closeAllBottomPopups = function () {
+    const modal = document.getElementById("mfSettingsModal");
+    if (modal) modal.classList.remove("open");
+    if (typeof origCloseAll === "function") {
+      origCloseAll();
+    }
+  };
 
   // 1) 기존 setUiZoom(최대 150% 제한)을 최대 220%까지 확장
   function setUiZoomExpanded(zoomPct, skipSave) {
     let val = parseInt(zoomPct, 10);
-    if (isNaN(val)) val = window.innerWidth <= 900 ? 150 : 130;
+    if (isNaN(val)) val = window.innerWidth <= 900 ? 140 : 125;
     val = Math.max(100, Math.min(220, val));
     if (typeof currentUiZoom !== "undefined") {
       currentUiZoom = val;
@@ -51,10 +73,93 @@
       if (typeof window.setUiMode === "function") {
         window.setUiMode("mobile", true);
       }
-      setUiZoomExpanded(!isNaN(savedZoom) && savedZoom >= 130 ? savedZoom : 150, true);
+      setUiZoomExpanded(!isNaN(savedZoom) && savedZoom >= 120 ? savedZoom : 140, true);
     } else {
-      setUiZoomExpanded(!isNaN(savedZoom) ? savedZoom : 130, true);
+      setUiZoomExpanded(!isNaN(savedZoom) ? savedZoom : 125, true);
     }
+  }
+
+  function formatKstShort(isoStr) {
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return "";
+    const kst = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+    const mm = String(kst.getUTCMonth() + 1).padStart(2, "0");
+    const dd = String(kst.getUTCDate()).padStart(2, "0");
+    const hh = String(kst.getUTCHours()).padStart(2, "0");
+    const min = String(kst.getUTCMinutes()).padStart(2, "0");
+    return mm + "/" + dd + " " + hh + ":" + min;
+  }
+
+  // 매입방·직원방에 공유된 최신 '재고현황' 카톡 메시지 자동 감지
+  function findLatestStockMessage(list) {
+    if (!Array.isArray(list) || list.length === 0) return null;
+    const sorted = list.slice().sort(function (a, b) {
+      return (Date.parse(b.receivedAt) || 0) - (Date.parse(a.receivedAt) || 0);
+    });
+
+    function isStockReportText(msg) {
+      const text = String(msg || "").trim();
+      if (!text) return false;
+      const lineCount = text.split(/\r?\n/).filter(function (l) { return l.trim().length > 0; }).length;
+      if (text.indexOf("재고현황") !== -1 && lineCount >= 2) return true;
+      if (lineCount >= 4 && /(대산|포크|정담)/.test(text) && /(박스|박|봉|kg)/i.test(text)) return true;
+      return false;
+    }
+
+    // 1순위: 매입방 또는 직원방에 공유된 재고현황 메시지
+    const fromTargetRoom = sorted.find(function (item) {
+      if (!item || !item.message) return false;
+      const room = String(item.room || "");
+      return /(매입|직원)/.test(room) && isStockReportText(item.message);
+    });
+    if (fromTargetRoom) return fromTargetRoom;
+
+    // 2순위(예비): 방 이름이 달라도 3개 연동 방 중 '재고현황' 양식이 올라온 최신 메시지
+    return sorted.find(function (item) {
+      if (!item || !item.message) return false;
+      return String(item.message).indexOf("재고현황") !== -1 && isStockReportText(item.message);
+    }) || null;
+  }
+
+  function applyAutoStockFromKakao(list) {
+    const stockMsg = findLatestStockMessage(list);
+    const statusEl = document.getElementById("stockAutoSyncStatus");
+    if (!stockMsg) {
+      if (statusEl) {
+        statusEl.textContent = "매입방·직원방에 공유된 최신 재고현황 카톡을 대기 중입니다.";
+      }
+      return false;
+    }
+
+    const msgKey = (stockMsg.id || "") + "|" + String(stockMsg.message || "").length;
+    const stockArea = document.getElementById("stockTextarea");
+    const roomLabel = stockMsg.room || "매입/직원방";
+    const timeLabel = formatKstShort(stockMsg.receivedAt);
+
+    if (msgKey === lastStockMessageId && typeof stockItems !== "undefined" && stockItems.length > 0) {
+      if (statusEl) {
+        statusEl.textContent = "✅ [" + roomLabel + "] " + timeLabel + " 재고현황 최신 유지 중";
+      }
+      return false;
+    }
+
+    lastStockMessageId = msgKey;
+    if (stockArea) {
+      stockArea.value = String(stockMsg.message || "").trim();
+    }
+    if (typeof parseAndApplyStock === "function") {
+      parseAndApplyStock(false, true);
+    }
+    if (typeof renderStockOrganizationPage === "function") {
+      renderStockOrganizationPage();
+    }
+    if (typeof renderDiffTable === "function") {
+      renderDiffTable();
+    }
+    if (statusEl) {
+      statusEl.textContent = "✅ [" + roomLabel + "] " + timeLabel + " 재고현황 자동 반영 완료";
+    }
+    return true;
   }
 
   function toKstKakaoLine(entry) {
@@ -95,7 +200,7 @@
     const daysVal = Number(daysEl ? daysEl.value : "2");
 
     isSyncingNow = true;
-    if (statusEl) statusEl.textContent = "⏳ 최신 카톡 자동 동기화 중...";
+    if (statusEl) statusEl.textContent = "⏳ 최신 카톡·재고 자동 동기화 중...";
 
     try {
       const apiUrl =
@@ -126,6 +231,10 @@
       const rawList = await res.json();
       const list = Array.isArray(rawList) ? rawList : [];
 
+      // 1) 매입방·직원방에 공유된 최신 재고현황 자동 반영
+      const stockUpdated = applyAutoStockFromKakao(list);
+
+      // 2) 발주/계근 카톡 필터링 및 반영
       const cutoff = daysVal > 0 ? Date.now() - daysVal * 86400000 : 0;
       const filtered = list.filter(function (item) {
         if (!item || !item.message) return false;
@@ -139,11 +248,14 @@
       const nowStr = new Date().toTimeString().slice(0, 8);
       if (filtered.length === 0) {
         if (statusEl) statusEl.textContent = "자동 연동 중 · " + nowStr + " (해당 기간 0건)";
+        if (stockUpdated && typeof onFilterCriteriaChange === "function") {
+          onFilterCriteriaChange(true);
+        }
         return;
       }
 
       const sig = daysVal + "|" + filtered.length + "|" + (filtered[0].id || "") + "|" + (filtered[filtered.length - 1].id || "");
-      if (isSilentAuto && sig === lastPayloadSignature && allChatItems.length > 0) {
+      if (isSilentAuto && sig === lastPayloadSignature && allChatItems.length > 0 && !stockUpdated) {
         if (statusEl) statusEl.textContent = "✅ 최신 유지 중 · " + nowStr + " (" + filtered.length + "건)";
         return;
       }
@@ -172,7 +284,9 @@
       if (allChatItems.length > 0) {
         const lastDate = allChatItems[allChatItems.length - 1].dateFull;
         const targetDateEl = document.getElementById("orderTargetDate");
-        if (targetDateEl) targetDateEl.value = lastDate;
+        if (targetDateEl && !targetDateEl.dataset.userPicked) {
+          targetDateEl.value = lastDate;
+        }
       }
 
       const orderCnt = allChatItems.filter(function (x) { return x.type === "발주"; }).length;
@@ -188,7 +302,7 @@
       }
 
       if (typeof saveStateToBrowser === "function") {
-        saveStateToBrowser("GitHub Private 카톡 자동 동기화");
+        saveStateToBrowser("GitHub Private 카톡·재고 자동 동기화");
       }
       if (typeof onFilterCriteriaChange === "function") {
         onFilterCriteriaChange(true);
@@ -216,6 +330,7 @@
       syncIntervalId = null;
     }
     lastPayloadSignature = "";
+    lastStockMessageId = "";
   }
 
   document.addEventListener("visibilitychange", function () {
@@ -231,6 +346,15 @@
   function bootSyncAndUi() {
     if (typeof toggleOnlyOrder === "function") window.toggleOnlyOrder = toggleOnlyOrder;
     if (typeof toggleKnownClient === "function") window.toggleKnownClient = toggleKnownClient;
+
+    // 사용자가 날짜를 직접 바꾸면 자동 덮어쓰기 방지
+    const dateInput = document.getElementById("orderTargetDate");
+    if (dateInput) {
+      dateInput.addEventListener("change", function () {
+        dateInput.dataset.userPicked = "1";
+      });
+    }
+
     applyMobileFriendlyDefaults();
     // 이미 로그인 세션이 살아있다면 페이지 로딩 즉시 실행
     if (sessionStorage.getItem("mf_session_gh_token") && sessionStorage.getItem("mf_logged_in_user_id")) {

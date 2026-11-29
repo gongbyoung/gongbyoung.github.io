@@ -218,10 +218,16 @@ function completeUserLogin(userObj, isRestore) {
     }
 
     const isAdmin = userObj.role === 'admin';
+    const adminSection = document.getElementById('adminOnlySettingsSection');
     const btnHdrAdmin = document.getElementById('btnOpenAdminPerm');
+    const btnAdminLock = document.getElementById('btnAdminLockLogout');
     const btnP1Admin = document.getElementById('btnPage1AdminPerm');
+    const btnP1Reset = document.getElementById('btnPage1ResetBrowser');
+    if (adminSection) adminSection.style.display = isAdmin ? 'block' : 'none';
     if (btnHdrAdmin) btnHdrAdmin.style.display = isAdmin ? 'inline-flex' : 'none';
+    if (btnAdminLock) btnAdminLock.style.display = isAdmin ? 'inline-flex' : 'none';
     if (btnP1Admin) btnP1Admin.style.display = isAdmin ? 'inline-flex' : 'none';
+    if (btnP1Reset) btnP1Reset.style.display = isAdmin ? 'inline-flex' : 'none';
 
     applyMenuPermissionsForUser(userObj);
 
@@ -229,7 +235,7 @@ function completeUserLogin(userObj, isRestore) {
         recordLastUpdatedTime(`${userObj.id} 보안 로그인`);
     }
 
-    // 신규 로그인 & 페이지 새로고침(세션 복원) 모두 즉시 자동 카톡 로딩 실행!
+    // 신규 로그인 & 페이지 새로고침(세션 복원) 모두 즉시 자동 카톡·재고 로딩 실행!
     if (typeof window.startAutoKakaoSync === 'function') {
         window.startAutoKakaoSync();
     } else if (typeof window.loadKakaoFromPrivateGithub === 'function') {
@@ -238,6 +244,10 @@ function completeUserLogin(userObj, isRestore) {
 }
 
 function handleSystemLogout() {
+    if (!currentSessionUser || currentSessionUser.role !== 'admin') {
+        alert('관리자 계정만 잠금 기능을 사용할 수 있습니다.');
+        return;
+    }
     if (typeof closeAllBottomPopups === 'function') closeAllBottomPopups();
     if (typeof window.stopAutoKakaoSync === 'function') window.stopAutoKakaoSync();
     try {
@@ -261,21 +271,24 @@ function applyMenuPermissionsForUser(userObj) {
             ? `📑 사내 메뉴 (${userObj.id} · 관리자)`
             : `📑 사내 메뉴 (${userObj.id} · 허용메뉴)`;
     }
-    let firstAllowedPage = null;
     document.querySelectorAll('.bottom-tab-item').forEach(btn => {
         const pId = btn.getAttribute('data-page');
         const allowed = isAdmin || Boolean(userObj.menus && userObj.menus[pId]);
         btn.classList.toggle('disabled-perm', !allowed);
-        if (allowed && !firstAllowedPage) {
-            firstAllowedPage = pId;
-        }
     });
+
+    // 로그인 시 기본 설정 페이지(page1) 대신 실제 업무 탭 결과를 즉시 표시
+    const LANDING_PRIORITY = ['page2', 'pageLoose', 'page5', 'pageStockOrg', 'page6', 'pageExcelStock', 'page1'];
+    const preferredPage = LANDING_PRIORITY.find(pId => isAdmin || Boolean(userObj.menus && userObj.menus[pId])) || 'page2';
     const activePageEl = document.querySelector('.tab-page.active');
     const currentActiveId = activePageEl ? activePageEl.id : '';
-    if (!currentActiveId || (!isAdmin && !(userObj.menus && userObj.menus[currentActiveId]))) {
-        if (firstAllowedPage && typeof switchTab === 'function') {
-            switchTab(firstAllowedPage);
-        }
+    const needSwitch =
+        !currentActiveId ||
+        currentActiveId === 'page1' ||
+        (!isAdmin && !(userObj.menus && userObj.menus[currentActiveId]));
+
+    if (needSwitch && preferredPage && typeof switchTab === 'function') {
+        switchTab(preferredPage);
     }
 }
 
