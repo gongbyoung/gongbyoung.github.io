@@ -787,9 +787,10 @@
         .pds-toast.show { opacity: 1; }
     </style>
 
+
 <style id="mfMobileBigUiStyle">
   /* =========================================================================
-     [스마트폰 초대형 가독성 · 메뉴 2배 이상 확대 · 터치 편의성 업그레이드]
+     [스마트폰 초대형 가독성 · 초슬림 3항목 상단바 · 메뉴 2배 확대 · 설정 분리]
      ========================================================================= */
   :root {
     --ui-zoom: 1.35;
@@ -842,38 +843,109 @@
     padding: 10px 12px !important;
   }
 
-  /* 하단 고정 플로팅 메뉴 독 (.app-container 바깥이므로 150%의 2배급 초대형 적용) */
+  /* 초슬림 상단 바: 납품날짜 지정 · 마지막업데이트날짜 · 사용자명 3가지만 표시 */
+  .app-header.mf-minimal-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 6px 10px !important;
+    padding: 8px 10px !important;
+    border-radius: 10px 10px 0 0 !important;
+  }
+  .mf-header-date-wrap {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex: 1 1 auto !important;
+    min-width: 150px !important;
+  }
+  .mf-header-date-label {
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    color: rgba(255, 255, 255, 0.88) !important;
+    white-space: nowrap !important;
+  }
+  .mf-header-date-wrap input[type="date"] {
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    min-height: 36px !important;
+    padding: 4px 9px !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: none !important;
+    flex: 1 1 auto !important;
+    max-width: 185px !important;
+  }
+  .mf-header-meta-wrap {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    margin-left: auto !important;
+  }
+  .app-header.mf-minimal-header .pill-time,
+  .app-header.mf-minimal-header .user-session-pill {
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    padding: 5px 8px !important;
+    border-radius: 8px !important;
+    white-space: nowrap !important;
+  }
+
+  /* 하단 고정 플로팅 메뉴 독 (.app-container 바깥이므로 초대형 터치 적용) */
   .bottom-floating-dock {
-    padding: 12px 14px !important;
-    gap: 10px !important;
+    padding: 10px 12px !important;
+    gap: 8px !important;
     border-radius: 22px !important;
     bottom: 12px !important;
-    width: min(96vw, 620px) !important;
+    width: min(96vw, 640px) !important;
     max-width: 96vw !important;
     justify-content: space-between !important;
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.34) !important;
   }
   .dock-main-btn {
-    font-size: 24px !important;
+    font-size: 22px !important;
     font-weight: 800 !important;
-    min-height: 66px !important;
-    padding: 14px 26px !important;
+    min-height: 62px !important;
+    padding: 12px 18px !important;
     border-radius: 16px !important;
     letter-spacing: -0.02em !important;
     flex: 1 1 auto !important;
     justify-content: center !important;
   }
+  .dock-settings-btn {
+    border: 1px solid rgba(255, 255, 255, 0.32) !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    min-height: 62px !important;
+    padding: 12px 15px !important;
+    border-radius: 16px !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+  }
+  .dock-settings-btn:hover {
+    background: rgba(255, 255, 255, 0.28) !important;
+  }
   .dock-bgm-btn {
-    font-size: 19px !important;
+    font-size: 16px !important;
     font-weight: 700 !important;
-    min-height: 64px !important;
-    padding: 12px 18px !important;
+    min-height: 60px !important;
+    padding: 10px 12px !important;
     border-radius: 16px !important;
   }
   .dock-mini-ctrl {
-    min-width: 54px !important;
-    min-height: 54px !important;
-    font-size: 20px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    font-size: 18px !important;
   }
 
   /* 하단 팝업 메뉴 (기존 150%보다 2배 큰 초대형 메뉴 카드) */
@@ -882,38 +954,150 @@
     max-height: 82vh !important;
     padding: 20px !important;
     border-radius: 22px !important;
-    bottom: 98px !important;
+    bottom: 94px !important;
   }
   .bottom-popup-header {
-    font-size: 23px !important;
+    font-size: 22px !important;
     font-weight: 800 !important;
-    padding-bottom: 14px !important;
-    margin-bottom: 14px !important;
+    padding-bottom: 12px !important;
+    margin-bottom: 12px !important;
   }
   .bottom-popup-header .btn {
-    font-size: 18px !important;
-    min-height: 48px !important;
-    padding: 10px 18px !important;
+    font-size: 17px !important;
+    min-height: 46px !important;
+    padding: 8px 16px !important;
   }
   .bottom-tab-list {
     gap: 12px !important;
   }
   .bottom-tab-item {
-    min-height: 84px !important;
+    min-height: 82px !important;
     padding: 18px 20px !important;
     border-radius: 16px !important;
     gap: 8px !important;
     align-items: center !important;
   }
   .bottom-tab-item span:first-child {
-    font-size: 25px !important;
+    font-size: 24px !important;
     font-weight: 800 !important;
     line-height: 1.25 !important;
   }
   .bottom-tab-item span:last-child {
-    font-size: 17px !important;
+    font-size: 16.5px !important;
     font-weight: 600 !important;
     opacity: 0.92 !important;
+  }
+
+  /* 설정 전용 모달 (기본 화면에서 숨긴 제목~잠금까지 모든 컨트롤 수용) */
+  #mfSettingsModal {
+    width: min(95vw, 540px) !important;
+    max-height: 86vh !important;
+    overflow-y: auto !important;
+    padding: 20px !important;
+    border-radius: 20px !important;
+  }
+  .mf-settings-group {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 14px !important;
+    padding: 14px !important;
+    margin-bottom: 12px !important;
+  }
+  .mf-settings-group-title {
+    font-size: 15.5px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    margin: 0 0 10px 0 !important;
+  }
+  .mf-settings-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+  #mfSettingsModal .hdr-select,
+  #mfSettingsModal .hdr-icon-btn,
+  #mfSettingsModal .dev-btn,
+  #mfSettingsModal .btn {
+    font-size: 15.5px !important;
+    min-height: 46px !important;
+    padding: 10px 14px !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+  }
+  #mfSettingsModal .hdr-select {
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  #mfSettingsModal .hdr-icon-btn {
+    background: #ffffff !important;
+    color: #1e293b !important;
+    border: 1px solid #cbd5e1 !important;
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+  }
+  #mfSettingsModal .hdr-icon-btn.active {
+    background: #059669 !important;
+    color: #ffffff !important;
+    border-color: #059669 !important;
+  }
+  #mfSettingsModal .hdr-icon-btn.barcode-btn {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+    border-color: #0284c7 !important;
+  }
+  #mfSettingsModal .hdr-icon-btn.admin-btn {
+    background: #7c3aed !important;
+    color: #ffffff !important;
+    border-color: #7c3aed !important;
+  }
+  #mfSettingsModal .hdr-icon-btn.logout-btn {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border-color: #dc2626 !important;
+  }
+  #mfSettingsModal .device-switcher {
+    display: flex !important;
+    width: 100% !important;
+    gap: 6px !important;
+    background: #e2e8f0 !important;
+    padding: 5px !important;
+    border-radius: 12px !important;
+  }
+  #mfSettingsModal .dev-btn {
+    flex: 1 !important;
+    color: #334155 !important;
+    background: transparent !important;
+    border: none !important;
+  }
+  #mfSettingsModal .dev-btn.active {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.14) !important;
+  }
+  #mfSettingsModal .zoom-control-box {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 10px !important;
+    padding: 10px 12px !important;
+    margin-top: 8px !important;
+  }
+  #mfSettingsModal .zoom-slider {
+    flex: 1 !important;
+    height: 30px !important;
+  }
+  #mfSettingsModal .zoom-val-badge {
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    color: #047857 !important;
+    min-width: 54px !important;
+    text-align: right !important;
   }
 
   /* 본문 카드, 버튼, 입력창, 표 (.app-container의 --ui-zoom과 조화롭게 확대) */
@@ -975,50 +1159,51 @@
     padding: 9px 7px !important;
     line-height: 1.45 !important;
   }
-  .app-header {
-    padding: 9px 11px !important;
-    gap: 8px !important;
-  }
-  .app-header h1 {
-    font-size: 18px !important;
-  }
-  .user-session-pill, .pill-time {
-    font-size: 13px !important;
-    padding: 5px 9px !important;
-  }
 
   /* 스마트폰 전용 극대화 (가로 900px 이하) */
   @media (max-width: 900px) {
     body {
       font-size: 15px !important;
-      padding: 6px 6px 132px 6px !important;
+      padding: 4px 4px 128px 4px !important;
     }
-    .app-header {
-      flex-direction: column !important;
-      align-items: stretch !important;
+    .app-header.mf-minimal-header {
+      padding: 6px 8px !important;
+      gap: 5px 8px !important;
     }
-    .header-left-group,
-    .header-right-group {
+    .mf-header-date-wrap {
       width: 100% !important;
-      flex-wrap: wrap !important;
-      gap: 6px !important;
+    }
+    .mf-header-date-wrap input[type="date"] {
+      max-width: none !important;
+      min-height: 38px !important;
+      font-size: 15.5px !important;
+    }
+    .mf-header-meta-wrap {
+      width: 100% !important;
+      justify-content: space-between !important;
+      margin-left: 0 !important;
     }
     .dock-main-btn {
-      font-size: 26px !important;
-      min-height: 70px !important;
-      padding: 16px 24px !important;
+      font-size: 22px !important;
+      min-height: 66px !important;
+      padding: 14px 16px !important;
+    }
+    .dock-settings-btn {
+      font-size: 18px !important;
+      min-height: 66px !important;
+      padding: 14px 14px !important;
     }
     .bottom-tab-item {
-      min-height: 88px !important;
-      padding: 20px 22px !important;
+      min-height: 86px !important;
+      padding: 18px 20px !important;
       flex-direction: column !important;
       align-items: flex-start !important;
     }
     .bottom-tab-item span:first-child {
-      font-size: 26px !important;
+      font-size: 25px !important;
     }
     .bottom-tab-item span:last-child {
-      font-size: 17.5px !important;
+      font-size: 17px !important;
     }
   }
 </style>
@@ -1058,42 +1243,16 @@
 <!-- ==================== [메인 사내 통합 시스템 (로그인 후 활성화)] ==================== -->
 <div id="mainAppShell" class="app-container protected-shell locked">
     <!-- 상단 헤더: 한 줄 통합 컨트롤 바 -->
-    <div class="app-header">
-        <div class="header-left-group">
-            <h1>🥩 (주)미트포앤</h1>
+    <div class="app-header mf-minimal-header">
+        <div class="mf-header-date-wrap">
+            <label for="orderTargetDate" class="mf-header-date-label">📅 납품일</label>
             <input type="date" id="orderTargetDate" class="hdr-input" onchange="onFilterCriteriaChange()" title="납품 기준 날짜 선택">
-            <select id="orderTimeMode" class="hdr-select" onchange="onFilterCriteriaChange()" title="발주 추출 및 납품일 판별 방식">
-                <option value="smart" selected>🧠 스마트 납품일 자동판별</option>
-                <option value="prev10_to_16">전날10:00~당일16:00</option>
-                <option value="prev22_to_16">전날22:00~당일16:00</option>
-                <option value="fullday">작성일 당일전체(0~24시)</option>
-                <option value="all">전체 날짜 보기</option>
-            </select>
-            <button id="btnOnlyOrder" class="hdr-icon-btn active" onclick="toggleOnlyOrder()">🔍 발주만: ON</button>
-            <button id="btnOnlyKnownClient" class="hdr-icon-btn" onclick="toggleKnownClient()">🏢 거래처: OFF</button>
-            <button type="button" class="hdr-icon-btn barcode-btn" onclick="openQuickBarcodeModal()" title="바코드 스캔 입·출고 및 등록">📷 바코드</button>
         </div>
-
-        <div class="header-right-group">
-            <div class="device-switcher" role="group" aria-label="화면 UI 모드 선택">
-                <button type="button" id="btnUiMobile" class="dev-btn" onclick="setUiMode('mobile')">📱 모바일</button>
-                <button type="button" id="btnUiTablet" class="dev-btn" onclick="setUiMode('tablet')">📟 태블릿</button>
-                <button type="button" id="btnUiDesktop" class="dev-btn active" onclick="setUiMode('desktop')">🖥️ PC</button>
-            </div>
-
-            <div class="zoom-control-box" title="화면 글씨와 표 크기를 100%~150%까지 조절합니다">
-                <label for="uiZoomSlider" onclick="setUiZoom(115)">🔍</label>
-                <input type="range" id="uiZoomSlider" class="zoom-slider" min="100" max="220" step="5" value="115" oninput="setUiZoom(this.value)">
-                <span id="uiZoomValue" class="zoom-val-badge">115%</span>
-            </div>
-
-            <span id="pillCurrentUser" class="user-session-pill">👤 미로그인</span>
-            <button type="button" id="btnOpenAdminPerm" class="hdr-icon-btn admin-btn" style="display:none;" onclick="openAdminPermModal()">⚙️ 권한관리</button>
-            <button type="button" class="hdr-icon-btn logout-btn" onclick="handleSystemLogout()" title="로그아웃 및 대외비 잠금">🔒 잠금</button>
+        <div class="mf-header-meta-wrap">
             <span id="pillUpdated" class="pill-time">🕒 대기중</span>
+            <span id="pillCurrentUser" class="user-session-pill">👤 미로그인</span>
         </div>
     </div>
-
     <!-- ==================== [페이지 1: 데이터 입력] ==================== -->
     <div id="page1" class="tab-page active">
         <div class="section-card">
@@ -1101,7 +1260,7 @@
                 <h3 style="margin:0;">💬 1단계: Private 카톡 실시간 자동 연동 (gongbyoung/Private)</h3>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     <button type="button" id="btnPage1AdminPerm" class="btn purple sm" style="display:none;" onclick="openAdminPermModal()">⚙️ 사원 권한 설정</button>
-                    <button class="btn red sm" onclick="clearSavedBrowserData()">🗑️ 브라우저 초기화</button>
+                    <button type="button" id="btnPage1ResetBrowser" class="btn red sm" style="display:none;" onclick="clearSavedBrowserData()">🗑️ 브라우저 초기화</button>
                 </div>
             </div>
             <p style="margin-bottom:10px;">
@@ -1136,15 +1295,22 @@
         </div>
 
         <div class="section-card">
-            <h3>📦 2단계: 일일 재고현황 텍스트 입력</h3>
-            <p>카톡방에 올리시는 '일일 재고현황' 텍스트를 붙여넣고 <b>[재고표 생성 및 적용]</b> 버튼을 누르세요.</p>
-            <textarea id="stockTextarea" placeholder="여기에 '11월 10일 재고현황...' 텍스트를 붙여넣으세요."></textarea>
-            <div class="btn-row">
-                <button class="btn green" onclick="parseAndApplyStock(true)">✅ 재고표 생성 및 적용 (잔여재고표로 이동)</button>
-                <button class="btn gray" onclick="document.getElementById('stockTextarea').value=''">🗑️ 내용 비우기</button>
+            <h3>📦 2단계: 매입방·직원방 카톡 재고현황 자동 연동</h3>
+            <p style="margin-bottom:8px;">
+                • <b>매입방</b> 또는 <b>직원방</b>에 공유되는 최신 <b>일일 재고현황</b> 카톡 메시지를 자동으로 감지해 잔여재고표와 창고랙에 즉시 반영합니다.
+            </p>
+            <div id="stockAutoSyncStatus" style="padding:10px 12px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:9px; color:#047857; font-weight:800; font-size:14.5px; margin-bottom:10px;">
+                ⏳ 매입방·직원방 최신 재고현황 카톡 자동 확인 중...
             </div>
+            <details style="background:#f8fafc; border:1px solid var(--border); border-radius:9px; padding:10px 12px;">
+                <summary style="cursor:pointer; font-weight:700; color:#334155; font-size:14px;">📝 자동 수신된 재고 원문 보기 / 수동 수정</summary>
+                <textarea id="stockTextarea" style="margin-top:8px;" placeholder="매입방·직원방에 공유된 '재고현황' 카톡이 자동으로 채워집니다."></textarea>
+                <div class="btn-row" style="margin-top:8px;">
+                    <button class="btn green" onclick="parseAndApplyStock(true)">✅ 수정본 재고표 적용</button>
+                    <button class="btn gray" onclick="document.getElementById('stockTextarea').value=''">🗑️ 내용 비우기</button>
+                </div>
+            </details>
         </div>
-
         <div class="section-card">
             <h3>🏢 3단계: 거래처 목록 CSV 관리 (로컬 `clients.csv` 병합 & VWorld 지도 주소 연동)</h3>
             <p>
@@ -1668,10 +1834,65 @@
 </div>
 
 <!-- 화면 하단 고정 플로팅 독 (로그인 후 표시) -->
+<div id="mfSettingsModal" class="center-modal-box" role="dialog" aria-label="시스템 설정">
+    <div class="bottom-popup-header">
+        <span>⚙️ (주)미트포앤 시스템 설정</span>
+        <button type="button" class="btn gray sm" onclick="closeAllBottomPopups()">✕ 닫기</button>
+    </div>
+
+    <div class="mf-settings-group">
+        <div class="mf-settings-group-title">📋 발주 필터 및 바코드</div>
+        <div class="mf-settings-row" style="margin-bottom:8px;">
+            <select id="orderTimeMode" class="hdr-select" onchange="onFilterCriteriaChange()" title="발주 추출 및 납품일 판별 방식">
+                <option value="smart" selected>🧠 스마트 납품일 자동판별</option>
+                <option value="prev10_to_16">전날10:00~당일16:00</option>
+                <option value="prev22_to_16">전날22:00~당일16:00</option>
+                <option value="fullday">작성일 당일전체(0~24시)</option>
+                <option value="all">전체 날짜 보기</option>
+            </select>
+        </div>
+        <div class="mf-settings-row">
+            <button id="btnOnlyOrder" class="hdr-icon-btn active" onclick="toggleOnlyOrder()">🔍 발주만: ON</button>
+            <button id="btnOnlyKnownClient" class="hdr-icon-btn" onclick="toggleKnownClient()">🏢 거래처: OFF</button>
+            <button type="button" class="hdr-icon-btn barcode-btn" onclick="closeAllBottomPopups(); openQuickBarcodeModal();" title="바코드 스캔 입·출고 및 등록">📷 바코드</button>
+        </div>
+    </div>
+
+    <div class="mf-settings-group">
+        <div class="mf-settings-group-title">🖥️ 화면 모드 및 글자 확대 (100% ~ 220%)</div>
+        <div class="device-switcher" role="group" aria-label="화면 UI 모드 선택">
+            <button type="button" id="btnUiMobile" class="dev-btn" onclick="setUiMode('mobile')">📱 모바일</button>
+            <button type="button" id="btnUiTablet" class="dev-btn" onclick="setUiMode('tablet')">📟 태블릿</button>
+            <button type="button" id="btnUiDesktop" class="dev-btn active" onclick="setUiMode('desktop')">🖥️ PC</button>
+        </div>
+        <div class="zoom-control-box" title="화면 글씨와 표 크기를 100%~220%까지 조절합니다">
+            <label for="uiZoomSlider" onclick="setUiZoom(150)" style="cursor:pointer; font-size:18px;">🔍</label>
+            <input type="range" id="uiZoomSlider" class="zoom-slider" min="100" max="220" step="10" value="150" oninput="setUiZoom(this.value)">
+            <span id="uiZoomValue" class="zoom-val-badge">150%</span>
+        </div>
+        <div class="mf-settings-row" style="margin-top:8px;">
+            <button type="button" class="btn gray" onclick="setUiZoom(120)">120%</button>
+            <button type="button" class="btn green" onclick="setUiZoom(150)">150%</button>
+            <button type="button" class="btn" onclick="setUiZoom(180)">180%</button>
+            <button type="button" class="btn orange" onclick="setUiZoom(200)">200%</button>
+            <button type="button" class="btn purple" onclick="setUiZoom(220)">220%</button>
+        </div>
+    </div>
+
+    <div id="adminOnlySettingsSection" class="mf-settings-group" style="display:none; background:#fef2f2 !important; border-color:#fecaca !important;">
+        <div class="mf-settings-group-title" style="color:#991b1b !important;">👑 관리자 전용 보안 · 권한 관리</div>
+        <div class="mf-settings-row">
+            <button type="button" id="btnOpenAdminPerm" class="hdr-icon-btn admin-btn" style="display:none;" onclick="closeAllBottomPopups(); openAdminPermModal();">⚙️ 권한관리</button>
+            <button type="button" id="btnAdminLockLogout" class="hdr-icon-btn logout-btn" style="display:none;" onclick="handleSystemLogout()" title="로그아웃 및 대외비 잠금">🔒 잠금</button>
+            <button type="button" id="btnSettingsResetBrowser" class="btn red" onclick="clearSavedBrowserData()">🗑️ 브라우저 초기화</button>
+        </div>
+    </div>
+</div>
 <div id="bottomFloatingDock" class="bottom-floating-dock protected-shell locked" role="navigation" aria-label="하단 빠른 메뉴 및 BGM 바">
     <button type="button" id="btnBottomMenuTrigger" class="dock-main-btn" onclick="toggleBottomTabPopup()">
         📑 메뉴 · 1. 데이터 입력 ▲
     </button>
+    <button type="button" id="btnBottomSettingsTrigger" class="dock-settings-btn" onclick="openMfSettingsModal()">⚙️ 설정</button>
     <button type="button" id="btnBottomBgmTrigger" class="dock-bgm-btn" onclick="toggleBottomBgmPopup()">
         🎵 BGM
     </button>
@@ -1689,14 +1910,14 @@
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
 <script src="js/1_state_utils.js?v=20261125"></script>
-<script src="js/2_auth_admin.js?v=20261128c"></script>
+<script src="js/2_auth_admin.js?v=20261128d"></script>
 <script src="js/3_kakao_parser.js?v=20261125"></script>
 <script src="js/4_orders_loose.js?v=20261125"></script>
 <script src="js/5_stock_barcode.js?v=20261125"></script>
 <script src="js/6_excel_stock_page.js?v=20261125"></script>
 <script src="js/7_dispatch_map.js?v=20261125"></script>
 <script src="js/8_bgm_nav_init.js?v=20261125"></script>
-<script src="js/9_kakao_github_sync.js?v=20261128c"></script>
+<script src="js/9_kakao_github_sync.js?v=20261128d"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');
