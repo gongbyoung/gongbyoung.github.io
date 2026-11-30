@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Xls img to Summary</title>
+  <title>xls img to Summary</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
@@ -30,7 +30,7 @@
       line-height: 1.45;
     }
     .container {
-      max-width: 1480px;
+      max-width: 1560px;
       margin: 14px auto;
       padding: 0 16px 36px;
     }
@@ -43,6 +43,12 @@
       gap: 10px;
     }
     h1 { font-size: 19px; margin: 0; font-weight: 800; letter-spacing: -0.3px; }
+    .sub-warning {
+      font-size: 12.5px;
+      color: #b45309;
+      font-weight: 700;
+      margin-top: 2px;
+    }
     .sub { font-size: 12px; color: var(--muted); }
 
     .tab-bar {
@@ -76,21 +82,36 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    .top-grid {
+    /* 탭 1 상단 그리드: 좌측 카톡 출력 / 우측 재고현황 전체 요약표 */
+    .stock-top-grid {
       display: grid;
-      grid-template-columns: 0.94fr 1.06fr;
+      grid-template-columns: 0.82fr 1.18fr;
       gap: 16px;
       margin-bottom: 18px;
+      align-items: start;
     }
-    @media (max-width: 1100px) {
-      .top-grid { grid-template-columns: 1fr; }
+    .stock-top-grid > * { min-width: 0; }
+
+    /* 탭 2 그리드: 좌측 이미지 로딩 전용(좁게) / 우측 입고 목록표 + 추출 결과(넓게) */
+    .inbound-grid {
+      display: grid;
+      grid-template-columns: 0.65fr 1.35fr;
+      gap: 16px;
+      align-items: start;
     }
+    .inbound-grid > * { min-width: 0; }
+
+    @media (max-width: 1120px) {
+      .stock-top-grid, .inbound-grid { grid-template-columns: 1fr; }
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border-light);
       border-radius: 12px;
       padding: 15px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      min-width: 0;
     }
     .dropzone {
       border: 2px dashed #60a5fa;
@@ -143,13 +164,26 @@
     .btn-kakao:hover { background: #fada0a; }
     .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-hover); }
-    .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
-    .btn-green:hover { background: var(--green-hover); }
     .btn-sm { padding: 4px 8px; font-size: 11.5px; }
 
-    textarea#output, textarea#inboundOutput {
+    textarea#output {
       width: 100%;
-      height: 550px;
+      height: 590px;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      font-size: 13.5px;
+      line-height: 1.5;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      resize: vertical;
+      background: #fffef7;
+      color: #111827;
+      white-space: pre;
+      overflow-x: auto;
+    }
+    textarea#inboundOutput {
+      width: 100%;
+      height: 280px;
       font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
       font-size: 13.5px;
       line-height: 1.5;
@@ -172,15 +206,16 @@
       color: #1e40af;
     }
 
+    /* 매핑 설정표 (하단 전체 폭) */
     .mapping-table-wrap {
-      max-height: 540px;
+      max-height: 460px;
       overflow-y: auto;
       border: 1px solid var(--border-light);
       border-radius: 8px;
     }
     table.map-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
     table.map-tbl th, table.map-tbl td {
-      padding: 4px 4px;
+      padding: 4.5px 5px;
       border-bottom: 1px solid var(--border-light);
       text-align: left;
       vertical-align: middle;
@@ -198,10 +233,10 @@
     table.map-tbl tr:hover { background: #f8fafc; }
     input.tbl-input, select.tbl-select {
       width: 100%;
-      padding: 3.5px 5px;
+      padding: 4px 6px;
       border: 1px solid #cbd5e1;
       border-radius: 4px;
-      font-size: 11.5px;
+      font-size: 12px;
       font-family: inherit;
       background: #fff;
     }
@@ -211,13 +246,13 @@
       background: #eff6ff;
     }
     input.tbl-input.bold { font-weight: 700; }
-    .row-actions { display: flex; gap: 2px; justify-content: center; flex-wrap: wrap; }
+    .row-actions { display: flex; gap: 3px; justify-content: center; flex-wrap: wrap; }
     .icon-btn {
       border: 1px solid #cbd5e1;
       background: #fff;
       color: #334155;
       border-radius: 4px;
-      padding: 2px 5px;
+      padding: 2px 6px;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
@@ -231,8 +266,8 @@
       background: #fef3c7;
       border-color: #f59e0b;
       color: #92400e;
-      font-size: 10.5px;
-      padding: 2px 4px;
+      font-size: 11px;
+      padding: 2px 5px;
     }
     .icon-btn.spec:hover { background: #fde68a; }
 
@@ -269,6 +304,7 @@
       cursor: pointer;
     }
 
+    /* OCR 진행바 & 여러 줄 이미지 미리보기 */
     .ocr-progress {
       display: none;
       background: #ecfdf5;
@@ -282,24 +318,25 @@
     }
     .thumb-strip {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
-      overflow-x: auto;
-      margin-bottom: 10px;
-      padding-bottom: 4px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding: 4px 2px;
     }
     .thumb-card {
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 4px;
       background: #f8fafc;
-      min-width: 92px;
-      max-width: 92px;
+      width: calc(33.333% - 6px);
+      min-width: 82px;
       text-align: center;
       font-size: 10.5px;
     }
     .thumb-card img {
-      width: 82px;
-      height: 58px;
+      width: 100%;
+      height: 64px;
       object-fit: cover;
       border-radius: 4px;
       display: block;
@@ -319,12 +356,14 @@
       border-radius: 6px;
     }
 
+    /* 한장 요약표 (상단 우측 배치) */
     .sheet-section {
       background: #ffffff;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-light);
       border-radius: 12px;
-      padding: 14px 16px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      padding: 14px 15px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      min-width: 0;
     }
     .sheet-section.fullscreen-mode {
       position: fixed;
@@ -345,47 +384,47 @@
       padding-bottom: 7px;
       margin-bottom: 10px;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
-    .sheet-title-wrap { display: flex; align-items: baseline; gap: 10px; }
-    .sheet-title { font-size: 17px; font-weight: 800; margin: 0; }
-    .sheet-stats { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .sheet-title-wrap { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .sheet-title { font-size: 16px; font-weight: 800; margin: 0; }
+    .sheet-stats { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .stat-pill {
       background: #f1f5f9;
       border: 1px solid #cbd5e1;
-      padding: 3px 8px;
+      padding: 2.5px 7px;
       border-radius: 6px;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
     }
     .stat-pill strong { color: #2563eb; }
     .onepage-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 8px;
       align-items: start;
     }
-    @media (max-width: 1100px) {
+    @media (max-width: 1120px) {
       .onepage-grid { grid-template-columns: 1fr; }
     }
     table.summary-tbl {
       width: 100%;
       border-collapse: collapse;
-      font-size: 11.5px;
+      font-size: 11px;
       table-layout: fixed;
     }
     table.summary-tbl th {
       background: #1e293b;
       color: #fff;
       font-weight: 700;
-      padding: 5px 4px;
+      padding: 4.5px 3px;
       border: 1px solid #334155;
       text-align: center;
-      font-size: 11px;
+      font-size: 10.5px;
     }
     table.summary-tbl td {
       border: 1px solid #cbd5e1;
-      padding: 3.5px 5px;
+      padding: 3px 4px;
       vertical-align: middle;
       word-break: keep-all;
     }
@@ -404,13 +443,13 @@
     table.summary-tbl td.col-stock {
       width: 40%;
       text-align: left;
-      padding-left: 6px;
+      padding-left: 5px;
     }
     table.summary-tbl td.col-kg {
       width: 20%;
       text-align: right;
       color: #475569;
-      font-size: 10.5px;
+      font-size: 10px;
     }
     tr.row-zero td.col-sup, tr.row-zero td.col-stock, tr.row-zero td.col-kg {
       color: #94a3b8;
@@ -418,10 +457,10 @@
     }
     .stock-chip {
       display: inline-block;
-      padding: 1px 5px;
+      padding: 1px 4px;
       border-radius: 4px;
       font-weight: 700;
-      font-size: 11px;
+      font-size: 10.5px;
       margin: 1px 2px 1px 0;
       background: #eff6ff;
       color: #1d4ed8;
@@ -432,7 +471,7 @@
       color: #b45309;
       border-color: #fde68a;
     }
-    .stock-zero { color: #94a3b8; font-size: 11px; }
+    .stock-zero { color: #94a3b8; font-size: 10.5px; }
 
     .toast {
       position: fixed;
@@ -453,7 +492,8 @@
 
     @media print {
       body { background: #fff; }
-      .top-grid, header, .tab-bar, .no-print { display: none !important; }
+      .no-print, header, .tab-bar, .stock-top-grid > .card:first-child, .bottom-mapping-card { display: none !important; }
+      .stock-top-grid { display: block !important; }
       .container { max-width: 100%; margin: 0; padding: 0; }
       .sheet-section { border: none; box-shadow: none; padding: 0; }
       .onepage-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 6px; }
@@ -467,7 +507,7 @@
     <header>
       <div>
         <h1>회사 재고 파악 & 입고 내역 사진 자동 목록화</h1>
-        <div class="sub">황금·정담 항목 유지 + 미후지(포크 6938)·후지(정담 7060)·등심(대산/포크)·안심(포크 6930) 검증 반영 완료</div>
+        <div class="sub-warning">25일 이후부터는 이월된 전표로 수량 불일치 有</div>
       </div>
       <div id="statusBadge" class="badge">파일 대기 중</div>
     </header>
@@ -479,9 +519,11 @@
 
     <!-- =========================================================
          탭 1: 재고현황 엑셀 자동완성
+         (상단 좌: 카톡 출력 / 상단 우: 전체 요약표 / 하단: 상품코드 매핑 설정)
          ========================================================= -->
     <div id="panelStock" class="tab-panel active">
-      <div class="top-grid">
+      <div class="stock-top-grid">
+        <!-- 상단 좌측: 파일 업로드 및 카톡 공유 결과 -->
         <div class="card">
           <div id="dropzone" class="dropzone">
             <strong>📂 재고현황 엑셀 파일을 끌어다 놓거나 클릭하세요</strong>
@@ -500,10 +542,6 @@
                 0박 거래처 숨김
               </label>
               <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:3px;">
-                <input type="checkbox" id="mergeInboundChk" onchange="reparseCurrent()" />
-                사진 입고분 합산
-              </label>
-              <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:3px;">
                 <input type="checkbox" id="kakaoAlignChk" checked onchange="reparseCurrent()" />
                 카톡 줄맞춤
               </label>
@@ -513,127 +551,138 @@
           <textarea id="output" placeholder="엑셀 파일을 올리면 카카오톡 공유용 줄맞춤 텍스트가 이곳에 자동 완성됩니다."></textarea>
         </div>
 
-        <div class="card">
-          <div class="toolbar">
-            <strong>⚙️ 상품코드 매핑 설정 (행별 + 로 중간 삽입)</strong>
-            <div class="btn-group">
-              <button class="btn btn-primary btn-sm" onclick="openInsertAt(-1)">+ 맨 위 추가</button>
-              <button class="btn btn-sm" onclick="openInsertAt(templateData.length - 1)">+ 맨 아래 추가</button>
-              <button class="btn btn-sm" onclick="resetMapping()">초기화</button>
+        <!-- 상단 우측: 재고현황 전체 요약표 -->
+        <div id="onePageSection" class="sheet-section">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <h2 id="sheetTitle" class="sheet-title">전체 재고 현황 요약표 (한장 보기)</h2>
+              <span class="sub">보유 강조 · 0박 흐림</span>
+            </div>
+            <div class="sheet-stats">
+              <span class="stat-pill">보유: <strong id="statActiveCount">0</strong>/<span id="statTotalCount">0</span></span>
+              <span class="stat-pill">총: <strong id="statTotalBox">0</strong>박 / <strong id="statTotalKg">0</strong>kg</span>
+              <button class="btn btn-primary btn-sm no-print" id="fullscreenBtn" onclick="toggleFullscreen()">🖥️ 전체화면</button>
+              <button class="btn btn-sm no-print" onclick="window.print()">🖨️ 인쇄</button>
             </div>
           </div>
-          <p class="sub" style="margin:0 0 8px;">
-            황금·정담 등 모든 항목은 삭제 없이 유지되며, 신규 메이커는 <b>+</b> 버튼으로 중간 삽입할 수 있습니다.
-          </p>
-
-          <div class="mapping-table-wrap">
-            <table class="map-tbl">
-              <thead>
-                <tr>
-                  <th style="width:17%">품목</th>
-                  <th style="width:14%">메이커</th>
-                  <th style="width:15%">상품코드</th>
-                  <th style="width:21%">ERP 상품명 메모</th>
-                  <th style="width:12%">고정표기</th>
-                  <th style="width:9%">열</th>
-                  <th style="width:12%">관리</th>
-                </tr>
-              </thead>
-              <tbody id="mappingBody"></tbody>
-            </table>
-          </div>
-
-          <div id="unmappedInfo" class="unmapped-box" style="display:none;"></div>
+          <div id="onepageGrid" class="onepage-grid"></div>
         </div>
       </div>
 
-      <!-- 하단 한장 요약표 -->
-      <div id="onePageSection" class="sheet-section">
-        <div class="sheet-header">
-          <div class="sheet-title-wrap">
-            <h2 id="sheetTitle" class="sheet-title">전체 재고 현황 요약표 (한장 보기)</h2>
-            <span class="sub">재고 보유 품목 강조 · 0박 품목 흐림 처리</span>
-          </div>
-          <div class="sheet-stats">
-            <span class="stat-pill">보유 품목: <strong id="statActiveCount">0</strong> / <span id="statTotalCount">0</span></span>
-            <span class="stat-pill">총 박스: <strong id="statTotalBox">0</strong>박</span>
-            <span class="stat-pill">총 중량: <strong id="statTotalKg">0</strong>kg</span>
-            <button class="btn btn-primary btn-sm no-print" id="fullscreenBtn" onclick="toggleFullscreen()">🖥️ 한장 전체화면 보기</button>
-            <button class="btn btn-sm no-print" onclick="window.print()">🖨️ 한장 인쇄</button>
+      <!-- 하단 전체 영역: 상품코드 매핑 설정 -->
+      <div class="card bottom-mapping-card">
+        <div class="toolbar">
+          <strong>⚙️ 상품코드 매핑 설정 (행별 + 로 중간 삽입)</strong>
+          <div class="btn-group">
+            <button class="btn btn-primary btn-sm" onclick="openInsertAt(-1)">+ 맨 위 추가</button>
+            <button class="btn btn-sm" onclick="openInsertAt(templateData.length - 1)">+ 맨 아래 추가</button>
+            <button class="btn btn-sm" onclick="resetMapping()">초기화</button>
           </div>
         </div>
-        <div id="onepageGrid" class="onepage-grid"></div>
+        <p class="sub" style="margin:0 0 8px;">
+          황금·정담 등 모든 항목은 삭제 없이 유지되며, 신규 메이커가 추가될 때만 원하는 줄 우측의 <b>+</b> 버튼을 눌러 중간 삽입할 수 있습니다.
+        </p>
+
+        <div class="mapping-table-wrap">
+          <table class="map-tbl">
+            <thead>
+              <tr>
+                <th style="width:15%">품목</th>
+                <th style="width:13%">메이커</th>
+                <th style="width:14%">상품코드</th>
+                <th style="width:28%">ERP 상품명 메모</th>
+                <th style="width:12%">고정표기</th>
+                <th style="width:8%">요약열</th>
+                <th style="width:10%">관리</th>
+              </tr>
+            </thead>
+            <tbody id="mappingBody"></tbody>
+          </table>
+        </div>
+
+        <div id="unmappedInfo" class="unmapped-box" style="display:none;"></div>
       </div>
     </div>
 
     <!-- =========================================================
          탭 2: 입고 내역 사진 → 목록 자동화
+         (좌측: 이미지 로딩 전용 / 우측: 인식된 입고 내역 목록표 + 아래 추출 결과)
          ========================================================= -->
     <div id="panelInbound" class="tab-panel">
-      <div class="top-grid">
+      <div class="inbound-grid">
+        <!-- 좌측: 이미지 로딩 영역만 배치 (여러 줄 썸네일) -->
         <div class="card">
+          <div class="toolbar" style="margin-bottom:6px;">
+            <strong>📷 입고 명세서 사진 올리기</strong>
+            <button class="btn btn-sm" onclick="clearInbound()">전체 비우기</button>
+          </div>
           <div id="imgDropzone" class="dropzone green-zone">
-            <strong>📸 입고 내역 사진을 여러 장 끌어다 놓거나 클릭하세요 (Ctrl+V 붙여넣기 가능)</strong>
-            <span>회사명 미기재 입고장 / 둔포축산 → 자동 (포크) 지정 · 이력집계표 → (대산) · 출고처원장 → (정담)</span>
+            <strong>📸 사진을 여러 장 끌어다 놓거나 클릭 (Ctrl+V 붙여넣기)</strong>
+            <span>미기재/둔포 → (포크) · 이력집계 → (대산) · 출고원장 → (정담)</span>
             <input type="file" id="imgFileInput" accept="image/*" multiple style="display:none" />
           </div>
 
           <div id="ocrProgress" class="ocr-progress">⏳ 이미지 글자 판독 중...</div>
           <div id="thumbStrip" class="thumb-strip"></div>
-
-          <div class="toolbar">
-            <div class="btn-group">
-              <button class="btn btn-kakao" onclick="copyText('inboundOutput', '카톡 공유용 입고 목록이 복사되었습니다!')">💬 입고 목록 카톡 복사</button>
-              <button class="btn btn-green" onclick="applyInboundToStock()">➕ 재고현황에 입고분 합산하기</button>
-              <button class="btn" onclick="downloadInboundCSV()">📥 엑셀(CSV) 저장</button>
-            </div>
-            <button class="btn btn-sm" onclick="clearInbound()">전체 비우기</button>
-          </div>
-
-          <textarea id="inboundOutput" placeholder="입고 내역 사진을 올리거나 Ctrl+V로 붙여넣으면 거래처별 입고 목록이 자동 생성됩니다."></textarea>
-
-          <details class="raw-ocr-details">
-            <summary style="cursor:pointer; color:#475569; font-weight:700;">🔍 OCR 원문 텍스트 확인 및 수동 텍스트 붙여넣기 파싱</summary>
-            <textarea id="rawOcrBox" placeholder="사진에서 추출된 원본 글자가 표시됩니다. 텍스트를 직접 수정한 뒤 아래 버튼으로 다시 목록화할 수 있습니다."></textarea>
-            <div style="margin-top:4px; text-align:right;">
-              <button class="btn btn-sm btn-primary" onclick="parseFromRawOcrBox()">원문 텍스트 다시 분석하기</button>
-            </div>
-          </details>
         </div>
 
-        <div class="card">
-          <div class="toolbar">
-            <div>
-              <strong>📋 인식된 입고 내역 목록 (회사명 미기재 = (포크) 자동 지정)</strong>
-              <span id="inboundSummaryPill" class="badge" style="background:#d1fae5;color:#065f46;margin-left:6px;">0건 / 0박 / 0kg</span>
+        <!-- 우측: 인식된 입고 내역 목록표 + 하단 추출 텍스트 -->
+        <div style="display:flex; flex-direction:column; gap:16px; min-width:0;">
+          <div class="card">
+            <div class="toolbar">
+              <div>
+                <strong>📋 인식된 입고 내역 목록 (회사명 미기재 = (포크) 자동 지정)</strong>
+                <span id="inboundSummaryPill" class="badge" style="background:#d1fae5;color:#065f46;margin-left:6px;">0건 / 0박 / 0kg</span>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="addInboundRow()">+ 행 직접 추가</button>
             </div>
-            <button class="btn btn-primary btn-sm" onclick="addInboundRow()">+ 행 직접 추가</button>
-          </div>
-          <p class="sub" style="margin:0 0 8px;">
-            지육회사 명세서에 없는 <b>특삼·특미·특목·빵삼</b>은 해당 줄의 <b>육안선별 버튼(→특목살 등 / 분할)</b>으로 1클릭 전환·분할할 수 있습니다.
-          </p>
+            <p class="sub" style="margin:0 0 8px;">
+              들어올 수량을 한눈에 확인하고, 지육회사 명세서에 없는 <b>특삼·특미·특목·빵삼</b>은 <b>육안선별 버튼(→특목살 등 / 분할)</b>으로 즉시 전환할 수 있습니다.
+            </p>
 
-          <div class="mapping-table-wrap" style="max-height: 610px;">
-            <table class="map-tbl">
-              <thead>
-                <tr>
-                  <th style="width:10%">일자</th>
-                  <th style="width:13%">거래처</th>
-                  <th style="width:15%">표준 품목</th>
-                  <th style="width:22%">육안 선별 (전환/분할)</th>
-                  <th style="width:10%">박스</th>
-                  <th style="width:13%">중량(kg)</th>
-                  <th style="width:17%">원본품목 / 삭제</th>
-                </tr>
-              </thead>
-              <tbody id="inboundTableBody">
-                <tr>
-                  <td colspan="7" style="text-align:center; padding:30px; color:#94a3b8;">
-                    입고 내역 사진을 업로드하거나 Ctrl+V로 붙여넣어 주세요.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="mapping-table-wrap" style="max-height: 440px;">
+              <table class="map-tbl">
+                <thead>
+                  <tr>
+                    <th style="width:8%">일자</th>
+                    <th style="width:12%">거래처</th>
+                    <th style="width:14%">표준 품목</th>
+                    <th style="width:20%">육안 선별</th>
+                    <th style="width:10%">박스</th>
+                    <th style="width:12%">중량(kg)</th>
+                    <th style="width:24%">원본품목 / 삭제</th>
+                  </tr>
+                </thead>
+                <tbody id="inboundTableBody">
+                  <tr>
+                    <td colspan="7" style="text-align:center; padding:30px; color:#94a3b8;">
+                      좌측에 입고 내역 사진을 업로드하거나 Ctrl+V로 붙여넣어 주세요.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 인식된 입고 내역 목록 아래에 추출된 텍스트 결과 배치 -->
+          <div class="card">
+            <div class="toolbar">
+              <strong>📝 추출된 입고 목록 텍스트 (카톡 공유용)</strong>
+              <div class="btn-group">
+                <button class="btn btn-kakao" onclick="copyText('inboundOutput', '카톡 공유용 입고 목록이 복사되었습니다!')">💬 입고 목록 카톡 복사</button>
+                <button class="btn" onclick="downloadInboundCSV()">📥 엑셀(CSV) 저장</button>
+              </div>
+            </div>
+
+            <textarea id="inboundOutput" placeholder="사진이 판독되면 거래처별 입고 예정 목록이 이곳에 정리됩니다."></textarea>
+
+            <details class="raw-ocr-details">
+              <summary style="cursor:pointer; color:#475569; font-weight:700;">🔍 OCR 원문 텍스트 확인 및 수동 텍스트 붙여넣기 파싱</summary>
+              <textarea id="rawOcrBox" placeholder="사진에서 추출된 원본 글자가 표시됩니다. 텍스트를 직접 수정한 뒤 아래 버튼으로 다시 목록화할 수 있습니다."></textarea>
+              <div style="margin-top:4px; text-align:right;">
+                <button class="btn btn-sm btn-primary" onclick="parseFromRawOcrBox()">원문 텍스트 다시 분석하기</button>
+              </div>
+            </details>
           </div>
         </div>
       </div>
@@ -743,7 +792,7 @@
       { col: 3, item: "냉장 수입 올리멜 목살", supplier: "올리멜", codes: "3124", erpName: "냉장 수입 올리멜 목살", suffix: "~12/18", type: "import_inline" }
     ];
 
-    const STORAGE_KEY = "vatpda_inventory_mapping_v15";
+    const STORAGE_KEY = "vatpda_inventory_mapping_v16";
     let templateData = loadMapping();
     let lastParsedWorkbook = null;
     let insertAfterIdx = null;
@@ -958,11 +1007,7 @@
 
     function reparseCurrent() {
       if (!lastParsedWorkbook) {
-        if (document.getElementById("mergeInboundChk").checked && inboundItems.length > 0) {
-          processWorkbook(null);
-        } else {
-          renderEmptySummary();
-        }
+        renderEmptySummary();
         return;
       }
       processWorkbook(lastParsedWorkbook);
@@ -985,9 +1030,6 @@
     }
 
     function analyzeRowStock(row) {
-      if (row.isInboundVirtual) {
-        return { fullBoxes: row.curBox, hasLoose: false };
-      }
       const bBox = Number(row.buyBox) || 0;
       const bKg = Number(row.buyKg) || 0;
       const cBox = Number(row.curBox) || 0;
@@ -1080,33 +1122,13 @@
         }
       }
 
-      const mergeInbound = document.getElementById("mergeInboundChk").checked;
       const hideZeroSup = document.getElementById("hideZeroSupplierChk").checked;
-      const inboundVirtualMap = {};
-      if (mergeInbound && inboundItems.length > 0) {
-        inboundItems.forEach(ib => {
-          const key = `${ib.stdItem}|${ib.supplier}`;
-          if (!inboundVirtualMap[key]) inboundVirtualMap[key] = [];
-          inboundVirtualMap[key].push({
-            isInboundVirtual: true,
-            origin: "국내산",
-            buyDate: `2026.11.${String(ib.day).padStart(2, "0")}`,
-            buyBox: Number(ib.box) || 0,
-            buyKg: Number(ib.kg) || 0,
-            curBox: Number(ib.box) || 0,
-            curKg: Number(ib.kg) || 0,
-            trace: "",
-            mfgDate: `2026.11.${String(ib.day).padStart(2, "0")}`
-          });
-        });
-      }
-
       const useFullWidth = document.getElementById("kakaoAlignChk").checked;
       const BASE_COL_UNITS = 4.6;
       const supplierIndent = makeMinimalIndent(BASE_COL_UNITS, useFullWidth);
 
       const usedCodes = new Set();
-      const lines = [reportDateTitle + (mergeInbound ? " (입고합산)" : ""), ""];
+      const lines = [reportDateTitle, ""];
       const summaryRows = [];
 
       const groupedItems = [];
@@ -1128,10 +1150,7 @@
           const evaluated = group.entries.map(entry => {
             const codes = entry.codes.split(",").map(s => s.trim()).filter(Boolean);
             codes.forEach(c => usedCodes.add(c));
-            const rawRows = [
-              ...codes.flatMap(c => codeMap[c] || []),
-              ...(inboundVirtualMap[`${group.item}|${entry.supplier}`] || [])
-            ];
+            const rawRows = codes.flatMap(c => codeMap[c] || []);
             const dayItems = getDaySummaryList(rawRows, entry.suffix);
             return {
               entry,
@@ -1367,7 +1386,7 @@
     }
 
     // =========================================================
-    // 3. 입고 내역 사진 OCR & 자동 목록 파싱 (회사명 미기재 = (포크) 기본 지정)
+    // 3. 입고 내역 사진 OCR & 자동 목록 파싱 (들어올 물량 파악 전용)
     // =========================================================
     const imgDropzone = document.getElementById("imgDropzone");
     const imgFileInput = document.getElementById("imgFileInput");
@@ -1537,7 +1556,7 @@
         const url = URL.createObjectURL(file);
         const card = document.createElement("div");
         card.className = "thumb-card";
-        card.innerHTML = `<img src="${url}" /><div>${(file.name || "붙여넣기").slice(0, 10)}</div>`;
+        card.innerHTML = `<img src="${url}" /><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${file.name || "붙여넣기"}</div>`;
         thumbStrip.appendChild(card);
 
         try {
@@ -1656,7 +1675,7 @@
     }
 
     function clearInbound() {
-      if (!confirm("인식된 입고 내역을 모두 비울까요?")) return;
+      if (!confirm("업로드된 사진과 입고 목록을 모두 비울까요?")) return;
       inboundItems = [];
       document.getElementById("thumbStrip").innerHTML = "";
       document.getElementById("rawOcrBox").value = "";
@@ -1678,7 +1697,7 @@
       document.getElementById("inboundSummaryPill").textContent = `${inboundItems.length}건 / ${totalBox}박 / ${totalKg.toFixed(1)}kg`;
 
       if (inboundItems.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px; color:#94a3b8;">인식된 내역이 없습니다. 사진을 올리거나 '+ 행 직접 추가'를 눌러주세요.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px; color:#94a3b8;">인식된 내역이 없습니다. 좌측에 사진을 올리거나 '+ 행 직접 추가'를 눌러주세요.</td></tr>`;
         document.getElementById("inboundOutput").value = "";
         return;
       }
@@ -1693,8 +1712,8 @@
           <td><input class="tbl-input" type="number" value="${row.box}" data-i="${idx}" data-f="box" /></td>
           <td><input class="tbl-input" type="number" step="0.01" value="${row.kg}" data-i="${idx}" data-f="kg" /></td>
           <td>
-            <div style="display:flex;align-items:center;gap:3px;">
-              <span style="font-size:10.5px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:85px;" title="${row.rawName}">${row.rawName}</span>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+              <span style="font-size:11px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px;" title="${row.rawName}">${row.rawName}</span>
               <button class="icon-btn del" onclick="deleteInboundRow(${idx})">×</button>
             </div>
           </td>
@@ -1741,17 +1760,6 @@
       document.getElementById("inboundOutput").value = outLines.join("\n").trim();
     }
 
-    function applyInboundToStock() {
-      if (inboundItems.length === 0) {
-        showToast("합산할 입고 내역이 없습니다.");
-        return;
-      }
-      document.getElementById("mergeInboundChk").checked = true;
-      switchTab("stock");
-      reparseCurrent();
-      showToast("재고현황에 사진 입고분이 합산 반영되었습니다!");
-    }
-
     function downloadInboundCSV() {
       if (inboundItems.length === 0) {
         showToast("저장할 입고 내역이 없습니다.");
@@ -1776,7 +1784,7 @@
       const sec = document.getElementById("onePageSection");
       const btn = document.getElementById("fullscreenBtn");
       const isFull = sec.classList.toggle("fullscreen-mode");
-      btn.textContent = isFull ? "✖ 전체화면 닫기 (ESC)" : "🖥️ 한장 전체화면 보기";
+      btn.textContent = isFull ? "✖ 전체화면 닫기 (ESC)" : "🖥️ 전체화면";
     }
 
     document.addEventListener("keydown", (e) => {
