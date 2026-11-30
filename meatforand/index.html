@@ -1435,6 +1435,19 @@
                 <button class="btn green sm" onclick="downloadOrdersCsv()">📥 발주목록 CSV 저장</button>
             </div>
         </div>
+        <div class="filter-bar" style="background:#f8fafc; border:1px solid #cbd5e1; margin-bottom:10px;">
+            <div class="filter-group" style="flex:1; min-width:220px;">
+                <input type="search" id="orderSearchInput" placeholder="🔎 거래처·품목·발주내용 검색..." oninput="setOrderSearchQuery(this.value)" style="flex:1; min-width:180px; background:#fff;">
+                <button type="button" class="btn gray sm" onclick="clearOrderSearchQuery()">초기화</button>
+            </div>
+            <div class="sort-btn-group">
+                <span style="font-size:11.5px; font-weight:bold; color:#475569; align-self:center; margin-right:2px;">정렬:</span>
+                <button type="button" id="btnOrderSortName" class="sort-btn" onclick="setOrderSortMode('name')">🔤 가나다순</button>
+                <button type="button" id="btnOrderSortTime" class="sort-btn active" onclick="setOrderSortMode('time')">🕒 시간순</button>
+                <button type="button" id="btnOrderSortDist" class="sort-btn" onclick="setOrderSortMode('distance')">📏 거리순</button>
+                <button type="button" id="btnOrderSortBoxes" class="sort-btn" onclick="setOrderSortMode('boxes')">📦 박스순</button>
+            </div>
+        </div>
         <div id="orderTileGrid" class="order-tile-grid"></div>
     </div>
 
@@ -1485,6 +1498,19 @@
             </div>
         </div>
 
+        <div class="filter-bar" style="background:#f8fafc; border:1px solid #cbd5e1; margin-bottom:10px;">
+            <div class="filter-group" style="flex:1; min-width:220px;">
+                <input type="search" id="looseSearchInput" placeholder="🔎 거래처·품목·낱개/작업내용 검색..." oninput="setLooseSearchQuery(this.value)" style="flex:1; min-width:180px; background:#fff;">
+                <button type="button" class="btn gray sm" onclick="clearLooseSearchQuery()">초기화</button>
+            </div>
+            <div class="sort-btn-group">
+                <span style="font-size:11.5px; font-weight:bold; color:#475569; align-self:center; margin-right:2px;">정렬:</span>
+                <button type="button" id="btnLooseSortName" class="sort-btn" onclick="setLooseSortMode('name')">🔤 가나다순</button>
+                <button type="button" id="btnLooseSortTime" class="sort-btn active" onclick="setLooseSortMode('time')">🕒 시간순</button>
+                <button type="button" id="btnLooseSortDist" class="sort-btn" onclick="setLooseSortMode('distance')">📏 거리순</button>
+                <button type="button" id="btnLooseSortWeight" class="sort-btn" onclick="setLooseSortMode('weight')">⚖️ 무게순</button>
+            </div>
+        </div>
         <div id="looseTileGrid" class="order-tile-grid"></div>
     </div>
 
@@ -1909,15 +1935,15 @@
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
-<script src="js/1_state_utils.js?v=20261125"></script>
-<script src="js/2_auth_admin.js?v=20261128d"></script>
-<script src="js/3_kakao_parser.js?v=20261125"></script>
-<script src="js/4_orders_loose.js?v=20261125"></script>
-<script src="js/5_stock_barcode.js?v=20261125"></script>
-<script src="js/6_excel_stock_page.js?v=20261125"></script>
-<script src="js/7_dispatch_map.js?v=20261125"></script>
-<script src="js/8_bgm_nav_init.js?v=20261125"></script>
-<script src="js/9_kakao_github_sync.js?v=20261128d"></script>
+<script src="js/1_state_utils.js?v=20261130a"></script>
+<script src="js/2_auth_admin.js?v=20261130a"></script>
+<script src="js/3_kakao_parser.js?v=20261130a"></script>
+<script src="js/4_orders_loose.js?v=20261130a"></script>
+<script src="js/5_stock_barcode.js?v=20261130a"></script>
+<script src="js/6_excel_stock_page.js?v=20261130a"></script>
+<script src="js/7_dispatch_map.js?v=20261130a"></script>
+<script src="js/8_bgm_nav_init.js?v=20261130a"></script>
+<script src="js/9_kakao_github_sync.js?v=20261130a"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');
