@@ -1,6 +1,9 @@
 /* =========================================================================
-   4. [페이지 2] 발주 목록 필터링 및 6열 바둑판 렌더링 (1줄 압축 헤더)
+   4. [페이지 3] 발주 목록 필터링·검색·정렬 및 6열 바둑판 렌더링
    ========================================================================= */
+let orderSearchQuery = localStorage.getItem('mf_order_search') || '';
+let orderSortMode = localStorage.getItem('mf_order_sort') || 'time'; // 'name' | 'time' | 'distance' | 'boxes'
+
 function formatSenderShortName(sender) {
     if (!sender) return '';
     return String(sender)
@@ -10,13 +13,74 @@ function formatSenderShortName(sender) {
         .trim() || sender;
 }
 
+function getOrderSortMetrics(item) {
+    const bodyText = String(item.displayContent || item.content || '');
+    const clientName = String(item.clientName || item.officialName || '');
+    const addr = item.clientObj ? String(item.clientObj.addr || '') : '';
+
+    let distKm = 0;
+    if (typeof getCoordsForClient === 'function' && typeof haversineKm === 'function' && typeof WAREHOUSE_ORIGIN !== 'undefined') {
+        const coords = getCoordsForClient(clientName, addr);
+        distKm = haversineKm(WAREHOUSE_ORIGIN.lat, WAREHOUSE_ORIGIN.lng, coords.lat, coords.lng);
+    }
+
+    let boxScore = 0;
+    if (typeof countOrderBoxesLooseAndItems === 'function') {
+        const cnt = countOrderBoxesLooseAndItems(bodyText);
+        boxScore = (Number(cnt.boxes) || 0) * 100 + (Number(cnt.loose) || 0) * 10 + (Number(cnt.items) || 0);
+    } else {
+        const boxMatches = [...bodyText.matchAll(/(\d+(?:\.\d+)?)\s*(?:박스|빡스|박|box|b)(?![a-zA-Z가-힣])/gi)];
+        boxMatches.forEach(m => { boxScore += (parseFloat(m[1]) || 0) * 100; });
+    }
+
+    return { distKm, boxScore };
+}
+
+function setOrderSearchQuery(q) {
+    orderSearchQuery = String(q || '');
+    try { localStorage.setItem('mf_order_search', orderSearchQuery); } catch (e) {}
+    renderOrdersTable();
+}
+
+function clearOrderSearchQuery() {
+    orderSearchQuery = '';
+    try { localStorage.setItem('mf_order_search', ''); } catch (e) {}
+    const inp = document.getElementById('orderSearchInput');
+    if (inp) inp.value = '';
+    renderOrdersTable();
+}
+
+function setOrderSortMode(mode) {
+    if (!['name', 'time', 'distance', 'boxes'].includes(mode)) mode = 'time';
+    orderSortMode = mode;
+    try { localStorage.setItem('mf_order_sort', mode); } catch (e) {}
+    renderOrdersTable();
+}
+
 function getFilteredOrderList(forceOnlyOrder = false) {
     const targetDateStr = document.getElementById('orderTargetDate').value;
     const mode = document.getElementById('orderTimeMode').value;
+    const qNorm = String(orderSearchQuery || '').trim().toLowerCase();
 
-    return allChatItems.filter(item => {
+    const baseList = allChatItems.filter(item => {
         if ((showOnlyOrder || forceOnlyOrder) && item.type !== '발주') return false;
         if (showOnlyKnownClient && !item.isKnownClient) return false;
+
+        if (qNorm) {
+            const hay = [
+                item.clientName,
+                item.officialName,
+                item.sender,
+                item.content,
+                item.displayContent,
+                item.delivShort,
+                item.delivReason,
+                item.clientObj ? item.clientObj.addr : '',
+                item.clientObj ? item.clientObj.note : ''
+            ].join(' ').toLowerCase();
+            if (!hay.includes(qNorm)) return false;
+        }
+
         if (mode === 'all' || !targetDateStr) return true;
 
         if (mode === 'smart') {
@@ -45,6 +109,40 @@ function getFilteredOrderList(forceOnlyOrder = false) {
         }
         return true;
     });
+
+    const sorted = [...baseList];
+    if (orderSortMode === 'name') {
+        sorted.sort((a, b) =>
+            String(a.clientName || '').localeCompare(String(b.clientName || ''), 'ko') ||
+            (a.timeMins - b.timeMins) ||
+            ((a.idx || 0) - (b.idx || 0))
+        );
+    } else if (orderSortMode === 'distance') {
+        sorted.sort((a, b) => {
+            const ma = getOrderSortMetrics(a);
+            const mb = getOrderSortMetrics(b);
+            return (mb.distKm - ma.distKm) ||
+                String(a.clientName || '').localeCompare(String(b.clientName || ''), 'ko') ||
+                (a.timeMins - b.timeMins);
+        });
+    } else if (orderSortMode === 'boxes') {
+        sorted.sort((a, b) => {
+            const ma = getOrderSortMetrics(a);
+            const mb = getOrderSortMetrics(b);
+            return (mb.boxScore - ma.boxScore) ||
+                String(a.clientName || '').localeCompare(String(b.clientName || ''), 'ko') ||
+                (a.timeMins - b.timeMins);
+        });
+    } else {
+        // 'time': 시간순
+        sorted.sort((a, b) => {
+            if (a.dateFull !== b.dateFull) return String(a.dateFull).localeCompare(String(b.dateFull));
+            if (a.timeMins !== b.timeMins) return (a.timeMins - b.timeMins);
+            return ((a.idx || 0) - (b.idx || 0));
+        });
+    }
+
+    return sorted;
 }
 
 function renderOrdersTable() {
@@ -52,14 +150,31 @@ function renderOrdersTable() {
     if (!grid) return;
     grid.innerHTML = '';
 
+    const searchInp = document.getElementById('orderSearchInput');
+    if (searchInp && searchInp.value !== orderSearchQuery) {
+        searchInp.value = orderSearchQuery;
+    }
+
+    const btnMap = {
+        name: document.getElementById('btnOrderSortName'),
+        time: document.getElementById('btnOrderSortTime'),
+        distance: document.getElementById('btnOrderSortDist'),
+        boxes: document.getElementById('btnOrderSortBoxes')
+    };
+    Object.keys(btnMap).forEach(k => {
+        if (btnMap[k]) btnMap[k].classList.toggle('active', orderSortMode === k);
+    });
+
     const list = getFilteredOrderList(false);
     const targetDateStr = document.getElementById('orderTargetDate').value;
     const mode = document.getElementById('orderTimeMode').value;
     const modeLabel = mode === 'smart' ? `스마트 납품일(${toShortDate(targetDateStr)}) 기준` : '선택 시간범위 기준';
-    document.getElementById('orderStats').innerText = `📋 조회된 내역: 총 ${list.length}건 (${modeLabel})`;
+    const sortLabelMap = { name: '가나다순', time: '시간순', distance: '거리순', boxes: '박스순' };
+    const searchSuffix = orderSearchQuery.trim() ? ` · 검색 "${orderSearchQuery.trim()}"` : '';
+    document.getElementById('orderStats').innerText = `📋 조회된 내역: 총 ${list.length}건 (${modeLabel} · ${sortLabelMap[orderSortMode] || '시간순'}${searchSuffix})`;
 
     if (list.length === 0) {
-        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:24px; color:#dc2626; background:#fff; border-radius:8px; border:1px solid var(--border);">선택하신 납품 기준일(${escapeHtml(targetDateStr)})에 해당하는 발주 내역이 없습니다.</div>`;
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:24px; color:#dc2626; background:#fff; border-radius:8px; border:1px solid var(--border);">조건에 해당하는 발주 내역이 없습니다.</div>`;
         return;
     }
 
@@ -142,6 +257,8 @@ function toggleKnownClient() {
    ========================================================================= */
 let looseTypeFilter = localStorage.getItem('mf_loose_type') || 'ALL';     // 'ALL' | 'WORK' | 'SIMPLE' | 'UNWEIGHED'
 let looseGroupMode = localStorage.getItem('mf_loose_group') || 'client';  // 'client' | 'item' | 'vehicle'
+let looseSearchQuery = localStorage.getItem('mf_loose_search') || '';
+let looseSortMode = localStorage.getItem('mf_loose_sort') || 'time';      // 'name' | 'time' | 'distance' | 'weight'
 let looseDoneMap = {};
 try { looseDoneMap = JSON.parse(localStorage.getItem('mf_loose_done') || '{}'); } catch (e) {}
 
@@ -266,11 +383,60 @@ function isSameClientEntity(aName, aOfficial, bName, bOfficial) {
     return na === nb || (na.length >= 2 && nb.startsWith(na)) || (nb.length >= 2 && na.startsWith(nb));
 }
 
+function getLooseWeightScore(entry) {
+    const weighedKg = Number(entry.weighedTotalKg) || 0;
+    if (weighedKg > 0) return weighedKg;
+
+    const txt = String(entry.lineText || '');
+    const kgMatches = [...txt.matchAll(/(\d+(?:\.\d+)?)\s*(?:키로|kg|킬|k)(?![a-zA-Z가-힣])/gi)];
+    if (kgMatches.length > 0) {
+        return kgMatches.reduce((sum, m) => sum + (parseFloat(m[1]) || 0), 0);
+    }
+    return (Number(entry.reqQty) || 0) * 0.01;
+}
+
+function getLooseDistanceKm(entry, clientObj) {
+    const addr = clientObj ? String(clientObj.addr || '') : '';
+    if (typeof getCoordsForClient === 'function' && typeof haversineKm === 'function' && typeof WAREHOUSE_ORIGIN !== 'undefined') {
+        const coords = getCoordsForClient(String(entry.clientName || ''), addr);
+        return haversineKm(WAREHOUSE_ORIGIN.lat, WAREHOUSE_ORIGIN.lng, coords.lat, coords.lng);
+    }
+    return 0;
+}
+
+function parseTimeToMins(timeStr) {
+    const m = String(timeStr || '').match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return 0;
+    return (parseInt(m[1], 10) || 0) * 60 + (parseInt(m[2], 10) || 0);
+}
+
+function setLooseSearchQuery(q) {
+    looseSearchQuery = String(q || '');
+    try { localStorage.setItem('mf_loose_search', looseSearchQuery); } catch (e) {}
+    renderLooseItemsPage();
+}
+
+function clearLooseSearchQuery() {
+    looseSearchQuery = '';
+    try { localStorage.setItem('mf_loose_search', ''); } catch (e) {}
+    const inp = document.getElementById('looseSearchInput');
+    if (inp) inp.value = '';
+    renderLooseItemsPage();
+}
+
+function setLooseSortMode(mode) {
+    if (!['name', 'time', 'distance', 'weight'].includes(mode)) mode = 'time';
+    looseSortMode = mode;
+    try { localStorage.setItem('mf_loose_sort', mode); } catch (e) {}
+    renderLooseItemsPage();
+}
+
 function getFilteredLooseEntries() {
     const orders = getFilteredOrderList(true);
     const targetDateStr = document.getElementById('orderTargetDate').value;
     const weighinRecords = collectWeighinRecordsForDate(targetDateStr);
     const entries = [];
+    let seqCounter = 0;
 
     orders.forEach(ord => {
         const txt = ord.displayContent || ord.content || '';
@@ -315,6 +481,7 @@ function getFilteredLooseEntries() {
             const hasWork = WORK_KEYWORD_REGEX.test(noSpec);
 
             if (hasLoose || hasWork) {
+                seqCounter++;
                 const entryKey = `${ord.itemKey}_L${lineIdx}_${line.substring(0, 14).replace(/\s+/g, '')}`;
                 const vCode = dispatchMap[ord.clientName] || 'UNASSIGNED';
                 let vLabel = '미배차';
@@ -325,7 +492,6 @@ function getFilteredLooseEntries() {
                     vLabel = '방문/택배';
                 }
 
-                // 주문 요구 수량(반박스, 마리분, 두, 팩/판/덩이/kg 등) 추출
                 let reqQty = 1;
                 let reqUnit = '';
                 if (/반박스|0\.5박스/i.test(noSpec)) {
@@ -344,13 +510,11 @@ function getFilteredLooseEntries() {
                     }
                 }
 
-                // 동일 거래처 + 동일 품목의 카톡 계근 기록 자동 매칭
                 const matchedWeighins = weighinRecords.filter(w =>
                     isSameClientEntity(ord.clientName, ord.officialName, w.clientName, w.officialName) &&
                     (w.category === catName || w.rawLine.includes(catName))
                 );
 
-                // 동일 거래처에 계근 기록은 있으나 품목명 축약 등으로 정확 매칭이 안 된 보조 후보
                 const clientOtherWeighins = matchedWeighins.length === 0
                     ? weighinRecords.filter(w => isSameClientEntity(ord.clientName, ord.officialName, w.clientName, w.officialName))
                     : [];
@@ -358,8 +522,6 @@ function getFilteredLooseEntries() {
                 const weighedPieceCount = matchedWeighins.reduce((acc, w) => acc + w.weights.length, 0);
                 const weighedTotalKg = matchedWeighins.reduce((acc, w) => acc + w.totalKg, 0);
 
-                // 계근 검토 상태 판정:
-                // 'MATCHED' (계근완료), 'DIFF' (수량차이/확인필요), 'PARTIAL_CLIENT' (거래처 타품목 계근만 존재), 'UNWEIGHED' (미계근)
                 let weighStatus = 'UNWEIGHED';
                 if (matchedWeighins.length > 0) {
                     if (/키로|kg|킬|k/i.test(reqUnit)) {
@@ -377,12 +539,14 @@ function getFilteredLooseEntries() {
                     ? 'WORKSHOP_TAKEN'
                     : (hasWork ? 'TO_WORKSHOP' : 'SIMPLE_LOOSE');
 
-                entries.push({
+                const entryObj = {
                     entryKey,
+                    seqOrder: seqCounter,
                     clientName: ord.clientName,
                     officialName: ord.officialName,
                     sender: formatSenderShortName(ord.sender),
                     timeStr: ord.timeStr,
+                    timeMins: ord.timeMins || parseTimeToMins(ord.timeStr),
                     delivShort: ord.delivShort,
                     category: catName,
                     lineText: line,
@@ -400,12 +564,58 @@ function getFilteredLooseEntries() {
                     clientOtherWeighins,
                     weighedPieceCount,
                     weighedTotalKg
-                });
+                };
+
+                entryObj.weightScore = getLooseWeightScore(entryObj);
+                entryObj.distKm = getLooseDistanceKm(entryObj, ord.clientObj);
+                entries.push(entryObj);
             }
         });
     });
 
-    return entries;
+    const qNorm = String(looseSearchQuery || '').trim().toLowerCase();
+    const searched = qNorm
+        ? entries.filter(e => {
+            const wText = e.matchedWeighins.map(w => w.rawLine).join(' ');
+            const hay = [
+                e.clientName,
+                e.officialName,
+                e.category,
+                e.lineText,
+                e.vLabel,
+                wText
+            ].join(' ').toLowerCase();
+            return hay.includes(qNorm);
+        })
+        : entries;
+
+    const sorted = [...searched];
+    if (looseSortMode === 'name') {
+        sorted.sort((a, b) =>
+            String(a.clientName || '').localeCompare(String(b.clientName || ''), 'ko') ||
+            (a.seqOrder - b.seqOrder)
+        );
+    } else if (looseSortMode === 'distance') {
+        sorted.sort((a, b) =>
+            ((b.distKm || 0) - (a.distKm || 0)) ||
+            String(a.clientName || '').localeCompare(String(b.clientName || ''), 'ko') ||
+            (a.seqOrder - b.seqOrder)
+        );
+    } else if (looseSortMode === 'weight') {
+        sorted.sort((a, b) =>
+            ((b.weightScore || 0) - (a.weightScore || 0)) ||
+            String(a.clientName || '').localeCompare(String(b.clientName || ''), 'ko') ||
+            (a.seqOrder - b.seqOrder)
+        );
+    } else {
+        // 'time': 시간순
+        sorted.sort((a, b) =>
+            ((a.timeMins || 0) - (b.timeMins || 0)) ||
+            (a.seqOrder - b.seqOrder)
+        );
+    }
+
+    return sorted;
 }
 
 function setLooseTypeFilter(mode) {
@@ -441,6 +651,21 @@ function renderLooseItemsPage() {
     if (!grid) return;
     grid.innerHTML = '';
 
+    const searchInp = document.getElementById('looseSearchInput');
+    if (searchInp && searchInp.value !== looseSearchQuery) {
+        searchInp.value = looseSearchQuery;
+    }
+
+    const looseSortBtnMap = {
+        name: document.getElementById('btnLooseSortName'),
+        time: document.getElementById('btnLooseSortTime'),
+        distance: document.getElementById('btnLooseSortDist'),
+        weight: document.getElementById('btnLooseSortWeight')
+    };
+    Object.keys(looseSortBtnMap).forEach(k => {
+        if (looseSortBtnMap[k]) looseSortBtnMap[k].classList.toggle('active', looseSortMode === k);
+    });
+
     const allEntries = getFilteredLooseEntries();
     const workCnt = allEntries.filter(e => e.isWork).length;
     const simpleCnt = allEntries.filter(e => !e.isWork).length;
@@ -475,7 +700,6 @@ function renderLooseItemsPage() {
         statsEl.innerText = `🔪 낱개·계근 검토: 총 ${allEntries.length}건 (⚖️계근확인 ${weighedOkCnt}건 / 🚨미계근 ${unweighedCnt}건 / ✅체크 ${doneCnt}건)`;
     }
 
-    // 상단 카톡 계근 사진(1~2장) OCR 보완 패널 상태 업데이트
     renderPhotoWeighinLogsList();
 
     if (filtered.length === 0) {
@@ -526,7 +750,7 @@ function renderLooseItemsPage() {
     });
 
     const groups = Array.from(groupMap.values());
-    if (looseGroupMode === 'client') {
+    if (looseGroupMode === 'client' && looseSortMode === 'name') {
         groups.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
     }
 
@@ -536,14 +760,10 @@ function renderLooseItemsPage() {
         let rowsHtml = '';
 
         grp.items.forEach(it => {
-            const tagHtml = it.isWork
-                ? `<span class="loose-tag-work">작업</span>`
-                : `<span class="loose-tag-simple">낱개</span>`;
             const prefixLabel = (looseGroupMode !== 'client')
                 ? `<b style="color:var(--primary);">[${escapeHtml(it.clientName)}]</b> `
                 : '';
 
-            // 작업장 전달 vs 작업장 반출(양과장 계근 = 작업장에서 가져가 작업) 구분 표시
             const workshopRoleTag = it.isWorkshopTakenAndWorked
                 ? `<span style="background:#7c3aed; color:#fff; font-size:9.5px; padding:1px 5px; border-radius:3px; font-weight:bold;">작업장 반출·작업(양과장)</span>`
                 : (it.isWork
@@ -759,8 +979,14 @@ function downloadLooseCsv() {
 }
 
 /* 전역 바인딩 (4_orders_loose.js) */
+window.setOrderSearchQuery = setOrderSearchQuery;
+window.clearOrderSearchQuery = clearOrderSearchQuery;
+window.setOrderSortMode = setOrderSortMode;
 window.setLooseTypeFilter = setLooseTypeFilter;
 window.setLooseGroupMode = setLooseGroupMode;
+window.setLooseSearchQuery = setLooseSearchQuery;
+window.clearLooseSearchQuery = clearLooseSearchQuery;
+window.setLooseSortMode = setLooseSortMode;
 window.toggleLooseEntryDone = toggleLooseEntryDone;
 window.clearLooseChecks = clearLooseChecks;
 window.togglePhotoWeighinPanel = togglePhotoWeighinPanel;

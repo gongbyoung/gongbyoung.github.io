@@ -93,14 +93,22 @@ function populateLoginUserSelect() {
 
 function onLoginUserSelectChange() {}
 
+const PERSISTENT_LOGIN_USER_KEY = 'mf_remembered_user_id_v1';
+
 function initAuthSystem() {
     populateLoginUserSelect();
     try {
-        const savedSessionId = sessionStorage.getItem('mf_logged_in_user_id');
-        const savedSessionToken = sessionStorage.getItem(PRIVATE_KEY_SESSION_STORAGE);
+        const savedSessionId = sessionStorage.getItem('mf_logged_in_user_id') || localStorage.getItem(PERSISTENT_LOGIN_USER_KEY);
+        const savedSessionToken = sessionStorage.getItem(PRIVATE_KEY_SESSION_STORAGE) || localStorage.getItem(PRIVATE_KEY_LOCAL_STORAGE);
         if (savedSessionId && savedSessionToken) {
             const found = userAccountsDB.find(u => u.id === savedSessionId);
             if (found) {
+                try {
+                    sessionStorage.setItem('mf_logged_in_user_id', found.id);
+                    sessionStorage.setItem(PRIVATE_KEY_SESSION_STORAGE, savedSessionToken);
+                    localStorage.setItem(PERSISTENT_LOGIN_USER_KEY, found.id);
+                    localStorage.setItem(PRIVATE_KEY_LOCAL_STORAGE, savedSessionToken);
+                } catch (e) {}
                 completeUserLogin(found, true);
                 return;
             }
@@ -180,11 +188,9 @@ async function handleSystemLogin() {
 
         try {
             sessionStorage.setItem(PRIVATE_KEY_SESSION_STORAGE, tokenVal);
-            if (rememberToken) {
-                localStorage.setItem(PRIVATE_KEY_LOCAL_STORAGE, tokenVal);
-            } else {
-                localStorage.removeItem(PRIVATE_KEY_LOCAL_STORAGE);
-            }
+            sessionStorage.setItem('mf_logged_in_user_id', matchedUser.id);
+            localStorage.setItem(PRIVATE_KEY_LOCAL_STORAGE, tokenVal);
+            localStorage.setItem(PERSISTENT_LOGIN_USER_KEY, matchedUser.id);
         } catch (e) {}
 
         const pinInput = document.getElementById('loginPasswordInput');
@@ -253,6 +259,8 @@ function handleSystemLogout() {
     try {
         sessionStorage.removeItem('mf_logged_in_user_id');
         sessionStorage.removeItem(PRIVATE_KEY_SESSION_STORAGE);
+        localStorage.removeItem(PERSISTENT_LOGIN_USER_KEY);
+        localStorage.removeItem(PRIVATE_KEY_LOCAL_STORAGE);
     } catch (e) {}
     lockSystemScreen();
 }
