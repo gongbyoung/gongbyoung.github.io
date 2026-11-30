@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Excel,Img To Summary</title>
+  <title>Xls img to Summary</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
@@ -467,7 +467,7 @@
     <header>
       <div>
         <h1>회사 재고 파악 & 입고 내역 사진 자동 목록화</h1>
-        <div class="sub">기존 황금·정담 코드 전체 보존 + 빵삼겹(6956)·미후지(6938) 반영 · 0박 거래처 자동 숨김 옵션</div>
+        <div class="sub">황금·정담 항목 유지 + 미후지(포크 6938)·후지(정담 7060)·등심(대산/포크)·안심(포크 6930) 검증 반영 완료</div>
       </div>
       <div id="statusBadge" class="badge">파일 대기 중</div>
     </header>
@@ -523,7 +523,7 @@
             </div>
           </div>
           <p class="sub" style="margin:0 0 8px;">
-            기존 황금·정담 등 모든 코드는 유지되며, 신규 메이커는 <b>+</b> 버튼으로 중간 삽입할 수 있습니다.
+            황금·정담 등 모든 항목은 삭제 없이 유지되며, 신규 메이커는 <b>+</b> 버튼으로 중간 삽입할 수 있습니다.
           </p>
 
           <div class="mapping-table-wrap">
@@ -644,7 +644,7 @@
 
   <script>
     // =========================================================
-    // 1. 전체 상품코드 매핑 (기존 황금·정담 전체 보존 + 빵삼겹 6956, 미후지 6938 추가)
+    // 1. 전체 상품코드 매핑 (황금·정담 항목 모두 보존 + 실물 조회 검증 반영)
     // =========================================================
     const DEFAULT_TEMPLATE = [
       // [1열: 삼겹 · 목살류]
@@ -696,12 +696,12 @@
       { col: 2, item: "등갈비", supplier: "(포크)", codes: "6929", erpName: "돈등갈비(포크)", suffix: "", type: "standard" },
       { col: 2, item: "등갈비", supplier: "(정담)", codes: "7061", erpName: "돈등갈비(정담한돈)", suffix: "", type: "standard" },
 
-      { col: 2, item: "등심", supplier: "(대산)", codes: "1568", erpName: "돈등심(대산)", suffix: "", type: "standard" },
-      { col: 2, item: "등심", supplier: "(포크)", codes: "6931", erpName: "돈등심(포크)", suffix: "", type: "standard" },
-      { col: 2, item: "등심", supplier: "(정담)", codes: "7062", erpName: "돈등심(정담한돈)", suffix: "", type: "standard" },
+      { col: 2, item: "등심", supplier: "(대산)", codes: "1568", erpName: "돈등심f(대산)", suffix: "", type: "standard" },
+      { col: 2, item: "등심", supplier: "(포크)", codes: "6931", erpName: "돈등심f(포크빌리지)", suffix: "", type: "standard" },
+      { col: 2, item: "등심", supplier: "(정담)", codes: "", erpName: "돈등심(정담한돈)", suffix: "", type: "standard" },
 
-      { col: 2, item: "안심", supplier: "(포크)", codes: "6930", erpName: "돈안심(포크)", suffix: "", type: "standard" },
-      { col: 2, item: "안심", supplier: "(정담)", codes: "7068", erpName: "돈안심(정담한돈)", suffix: "", type: "standard" },
+      { col: 2, item: "안심", supplier: "(포크)", codes: "6930", erpName: "돈안심f(포크빌리지)", suffix: "", type: "standard" },
+      { col: 2, item: "안심", supplier: "(정담)", codes: "", erpName: "돈안심(정담한돈)", suffix: "", type: "standard" },
 
       { col: 2, item: "사태", supplier: "(대산)", codes: "1603", erpName: "돈사태(대산)", suffix: "", type: "standard" },
       { col: 2, item: "사태", supplier: "(포크)", codes: "6932", erpName: "돈사태(포크)", suffix: "", type: "standard" },
@@ -724,11 +724,11 @@
       { col: 3, item: "갈매기", supplier: "(정담)", codes: "7052", erpName: "돈갈매기(정담한돈)", suffix: "", type: "standard" },
 
       { col: 3, item: "미후지", supplier: "(황금)", codes: "", erpName: "미후지(황금)", suffix: "", type: "standard" },
-      { col: 3, item: "미후지", supplier: "(포크)", codes: "6938", erpName: "돈미후지(포크)", suffix: "", type: "standard" },
-      { col: 3, item: "미후지", supplier: "(정담)", codes: "7059", erpName: "미박뒷다리살(정담)", suffix: "", type: "standard" },
+      { col: 3, item: "미후지", supplier: "(포크)", codes: "6938", erpName: "돈미후지f(포크빌리지)", suffix: "", type: "standard" },
+      { col: 3, item: "미후지", supplier: "(정담)", codes: "", erpName: "미박뒷다리살(정담)", suffix: "", type: "standard" },
 
-      { col: 3, item: "후지", supplier: "(황금)", codes: "6661", erpName: "후지(황금)", suffix: "", type: "standard" },
-      { col: 3, item: "후지", supplier: "(정담)", codes: "7060", erpName: "뒷다리살(정담한돈)", suffix: "", type: "standard" },
+      { col: 3, item: "후지", supplier: "(황금)", codes: "", erpName: "후지(황금)", suffix: "", type: "standard" },
+      { col: 3, item: "후지", supplier: "(정담)", codes: "7060", erpName: "돈후지3mmf(정담한돈)", suffix: "", type: "standard" },
 
       { col: 3, item: "등뼈", supplier: "(대산)", codes: "1563", erpName: "돈A등뼈(대산)", suffix: "", type: "standard" },
       { col: 3, item: "등뼈", supplier: "(포크)", codes: "6937", erpName: "돈등뼈(포크)", suffix: "", type: "standard" },
@@ -743,7 +743,7 @@
       { col: 3, item: "냉장 수입 올리멜 목살", supplier: "올리멜", codes: "3124", erpName: "냉장 수입 올리멜 목살", suffix: "~12/18", type: "import_inline" }
     ];
 
-    const STORAGE_KEY = "vatpda_inventory_mapping_v14";
+    const STORAGE_KEY = "vatpda_inventory_mapping_v15";
     let templateData = loadMapping();
     let lastParsedWorkbook = null;
     let insertAfterIdx = null;
@@ -1156,7 +1156,6 @@
               : supplierIndent;
             firstLineOfItem = false;
 
-            // 품목 전체가 0박이고 거래처가 1개뿐인 경우 거래처 생략 가능
             const showSup = anyStockInGroup || evaluated.length > 1;
             const supStr = (showSup && entry.supplier) ? `${entry.supplier} ` : "";
             const subDateIndent = makeMinimalIndent(actualSupColUnits + measureUnits(supStr), useFullWidth);
