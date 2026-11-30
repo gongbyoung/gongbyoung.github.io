@@ -467,7 +467,7 @@
     <header>
       <div>
         <h1>회사 재고 파악 & 입고 내역 사진 자동 목록화</h1>
-        <div class="sub">전 품목 상품코드 매핑 완료(특미삼 1825·늑간 4462 포함) · 0박 거래처 자동 숨김 옵션 지원</div>
+        <div class="sub">기존 황금·정담 코드 전체 보존 + 빵삼겹(6956)·미후지(6938) 반영 · 0박 거래처 자동 숨김 옵션</div>
       </div>
       <div id="statusBadge" class="badge">파일 대기 중</div>
     </header>
@@ -496,7 +496,7 @@
             </div>
             <div class="btn-group">
               <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:3px;">
-                <input type="checkbox" id="hideZeroSupplierChk" onchange="reparseCurrent()" />
+                <input type="checkbox" id="hideZeroSupplierChk" checked onchange="reparseCurrent()" />
                 0박 거래처 숨김
               </label>
               <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:3px;">
@@ -523,7 +523,7 @@
             </div>
           </div>
           <p class="sub" style="margin:0 0 8px;">
-            신규 메이커가 들어오면 원하는 줄 우측의 <b>+</b> 버튼을 눌러 바로 아래에 추가하고 상품코드만 입력하세요.
+            기존 황금·정담 등 모든 코드는 유지되며, 신규 메이커는 <b>+</b> 버튼으로 중간 삽입할 수 있습니다.
           </p>
 
           <div class="mapping-table-wrap">
@@ -644,7 +644,7 @@
 
   <script>
     // =========================================================
-    // 1. 검증 완료된 64개 상품코드 매핑 (특미삼 1825, 늑간 4462 반영 완료)
+    // 1. 전체 상품코드 매핑 (기존 황금·정담 전체 보존 + 빵삼겹 6956, 미후지 6938 추가)
     // =========================================================
     const DEFAULT_TEMPLATE = [
       // [1열: 삼겹 · 목살류]
@@ -658,7 +658,7 @@
       { col: 1, item: "특삼겹", supplier: "(대산)", codes: "6627", erpName: "돈삼겹f(특)대산 (육안선별)", suffix: "", type: "standard" },
       { col: 1, item: "특삼겹", supplier: "(포크)", codes: "6921", erpName: "돈삼겹f(특)포크 (육안선별)", suffix: "", type: "standard" },
 
-      { col: 1, item: "빵삼겹", supplier: "(포크)", codes: "", erpName: "빵삼겹(포크) (육안선별)", suffix: "", type: "standard" },
+      { col: 1, item: "빵삼겹", supplier: "(포크)", codes: "6956", erpName: "돈빵삼겹(포크)", suffix: "", type: "standard" },
 
       { col: 1, item: "미삼", supplier: "(대산)", codes: "1572", erpName: "돈미삼겹(대산)", suffix: "", type: "standard" },
       { col: 1, item: "미삼", supplier: "(포크)", codes: "6919", erpName: "돈미삼겹(포크)", suffix: "", type: "standard" },
@@ -724,6 +724,7 @@
       { col: 3, item: "갈매기", supplier: "(정담)", codes: "7052", erpName: "돈갈매기(정담한돈)", suffix: "", type: "standard" },
 
       { col: 3, item: "미후지", supplier: "(황금)", codes: "", erpName: "미후지(황금)", suffix: "", type: "standard" },
+      { col: 3, item: "미후지", supplier: "(포크)", codes: "6938", erpName: "돈미후지(포크)", suffix: "", type: "standard" },
       { col: 3, item: "미후지", supplier: "(정담)", codes: "7059", erpName: "미박뒷다리살(정담)", suffix: "", type: "standard" },
 
       { col: 3, item: "후지", supplier: "(황금)", codes: "6661", erpName: "후지(황금)", suffix: "", type: "standard" },
@@ -742,7 +743,7 @@
       { col: 3, item: "냉장 수입 올리멜 목살", supplier: "올리멜", codes: "3124", erpName: "냉장 수입 올리멜 목살", suffix: "~12/18", type: "import_inline" }
     ];
 
-    const STORAGE_KEY = "vatpda_inventory_mapping_v13";
+    const STORAGE_KEY = "vatpda_inventory_mapping_v14";
     let templateData = loadMapping();
     let lastParsedWorkbook = null;
     let insertAfterIdx = null;
@@ -1143,7 +1144,7 @@
           const anyStockInGroup = evaluated.some(e => e.hasStock);
           const visibleEntries = (hideZeroSup && anyStockInGroup)
             ? evaluated.filter(e => e.hasStock)
-            : evaluated;
+            : (hideZeroSup && !anyStockInGroup ? [evaluated[0]] : evaluated);
 
           let firstLineOfItem = true;
           visibleEntries.forEach(ev => {
@@ -1155,7 +1156,9 @@
               : supplierIndent;
             firstLineOfItem = false;
 
-            const supStr = entry.supplier ? `${entry.supplier} ` : "";
+            // 품목 전체가 0박이고 거래처가 1개뿐인 경우 거래처 생략 가능
+            const showSup = anyStockInGroup || evaluated.length > 1;
+            const supStr = (showSup && entry.supplier) ? `${entry.supplier} ` : "";
             const subDateIndent = makeMinimalIndent(actualSupColUnits + measureUnits(supStr), useFullWidth);
 
             if (formattedParts.length === 0) {
@@ -1399,6 +1402,7 @@
       if (s.includes("원삼겹(암)") || s.includes("삼겹(암)") || s.includes("암삼겹")) return "암삼겹";
       if (s.includes("미삼겹(암)") || s.includes("암미삼")) return "암미삼";
       if (s.includes("특삼겹") || s.includes("(특)")) return "특삼겹";
+      if (s.includes("빵삼겹")) return "빵삼겹";
       if (s.includes("미삼겹") || s.includes("미박삼겹") || s.includes("미삼")) return "미삼";
       if (s.includes("삼겹")) return "삼겹";
 
