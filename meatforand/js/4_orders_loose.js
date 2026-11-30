@@ -152,7 +152,7 @@ try {
     if (Array.isArray(savedLogs)) manualWeighinLogs = savedLogs;
 } catch (e) {}
 
-const LOOSE_UNIT_REGEX = /(?:0\.5박스|\d+(?:\.\d+)?\s*(?:팩|펙|판|봉지|봉|덩어리|덩이|진공|벌|두|마리분|마리|피스|p|개|키로|kg|킬|k)(?![a-zA-Z가-힣]))/i;
+const LOOSE_UNIT_REGEX = /(?:반박스|0\.5박스|(?:한|두|세|네|다섯|\d+(?:\.\d+)?)\s*(?:마리분|두|팩|펙|판|봉지|봉|덩어리|덩이|진공|벌|마리|피스|p|개|키로|kg|킬|k)(?![a-zA-Z가-힣]))/i;
 const WORK_KEYWORD_REGEX = /작업|슬라이스|세절|절단|제육|찌개|찌게|대패|수육|구이용|구이반|깍뚝|반반|소분|다짐|민찌|미리작업|썰어|등분|갈라|쪼개/i;
 
 function detectLooseCategoryName(lineText, fallbackName) {
@@ -325,13 +325,23 @@ function getFilteredLooseEntries() {
                     vLabel = '방문/택배';
                 }
 
-                // 주문 요구 수량(팩/판/덩이/kg 등) 추출
+                // 주문 요구 수량(반박스, 마리분, 두, 팩/판/덩이/kg 등) 추출
                 let reqQty = 1;
                 let reqUnit = '';
-                const qm = noSpec.match(/(\d+(?:\.\d+)?)\s*(팩|펙|판|봉지|봉|덩어리|덩이|진공|벌|두|마리분|마리|피스|p|개|키로|kg|킬|k)/i);
-                if (qm) {
-                    reqQty = parseFloat(qm[1]) || 1;
-                    reqUnit = qm[2];
+                if (/반박스|0\.5박스/i.test(noSpec)) {
+                    reqQty = 0.5;
+                    reqUnit = '반박스';
+                } else {
+                    const qm = noSpec.match(/(\d+(?:\.\d+)?)\s*(마리분|두|팩|펙|판|봉지|봉|덩어리|덩이|진공|벌|마리|피스|p|개|키로|kg|킬|k)/i);
+                    if (qm) {
+                        reqQty = parseFloat(qm[1]) || 1;
+                        reqUnit = qm[2];
+                    } else if (/(한|두|세|네|다섯)\s*(마리분|두)/i.test(noSpec)) {
+                        const kwM = noSpec.match(/(한|두|세|네|다섯)\s*(마리분|두)/i);
+                        const wordMap = { '한': 1, '두': 2, '세': 3, '네': 4, '다섯': 5 };
+                        reqQty = wordMap[kwM[1]] || 1;
+                        reqUnit = kwM[2];
+                    }
                 }
 
                 // 동일 거래처 + 동일 품목의 카톡 계근 기록 자동 매칭
@@ -361,6 +371,12 @@ function getFilteredLooseEntries() {
                     weighStatus = 'PARTIAL_CLIENT';
                 }
 
+                const yangManagerWeighins = matchedWeighins.filter(w => /양과장|양승준/.test(String(w.sender || '')));
+                const isWorkshopTakenAndWorked = yangManagerWeighins.length > 0;
+                const workshopStage = isWorkshopTakenAndWorked
+                    ? 'WORKSHOP_TAKEN'
+                    : (hasWork ? 'TO_WORKSHOP' : 'SIMPLE_LOOSE');
+
                 entries.push({
                     entryKey,
                     clientName: ord.clientName,
@@ -371,6 +387,9 @@ function getFilteredLooseEntries() {
                     category: catName,
                     lineText: line,
                     isWork: hasWork,
+                    isWorkshopTakenAndWorked,
+                    yangManagerWeighins,
+                    workshopStage,
                     reqQty,
                     reqUnit,
                     vCode,
@@ -524,33 +543,42 @@ function renderLooseItemsPage() {
                 ? `<b style="color:var(--primary);">[${escapeHtml(it.clientName)}]</b> `
                 : '';
 
-            // 계근 대조 배지 & 상세 중량 표시
+            // 작업장 전달 vs 작업장 반출(양과장 계근 = 작업장에서 가져가 작업) 구분 표시
+            const workshopRoleTag = it.isWorkshopTakenAndWorked
+                ? `<span style="background:#7c3aed; color:#fff; font-size:9.5px; padding:1px 5px; border-radius:3px; font-weight:bold;">작업장 반출·작업(양과장)</span>`
+                : (it.isWork
+                    ? `<span style="background:#d97706; color:#fff; font-size:9.5px; padding:1px 5px; border-radius:3px; font-weight:bold;">작업장 전달</span>`
+                    : `<span style="background:#0369a1; color:#fff; font-size:9.5px; padding:1px 5px; border-radius:3px; font-weight:bold;">낱개</span>`);
+
             let weighVerifyHtml = '';
             if (it.weighStatus === 'MATCHED') {
-                const wDetail = it.matchedWeighins.map(w => `${w.rawLine} (${w.totalKg.toFixed(2)}kg)`).join(' / ');
+                const wDetail = it.matchedWeighins.map(w => `${w.sender ? '[' + w.sender + '] ' : ''}${w.rawLine} (${w.totalKg.toFixed(2)}kg)`).join(' / ');
                 weighVerifyHtml = `
                     <div class="weigh-verify-box ok">
                         <span>✅ <b>계근일치</b> (${it.weighedPieceCount}건 · 총 <b>${it.weighedTotalKg.toFixed(2)}kg</b>)</span>
                         <div style="font-size:10px; color:#065f46; margin-top:1px;">└ ${escapeHtml(wDetail)}</div>
                     </div>`;
             } else if (it.weighStatus === 'DIFF') {
-                const wDetail = it.matchedWeighins.map(w => w.rawLine).join(' / ');
+                const wDetail = it.matchedWeighins.map(w => `${w.sender ? '[' + w.sender + '] ' : ''}${w.rawLine}`).join(' / ');
                 weighVerifyHtml = `
                     <div class="weigh-verify-box warn">
                         <span>⚠️ <b>수량확인</b> (주문 ${it.reqQty}${escapeHtml(it.reqUnit)} vs 계근 ${it.weighedPieceCount}건 · ${it.weighedTotalKg.toFixed(2)}kg)</span>
                         <div style="font-size:10px; color:#92400e; margin-top:1px;">└ ${escapeHtml(wDetail)}</div>
                     </div>`;
             } else if (it.weighStatus === 'PARTIAL_CLIENT') {
-                const otherDetail = it.clientOtherWeighins.map(w => w.rawLine).join(' / ');
+                const otherDetail = it.clientOtherWeighins.map(w => `${w.sender ? '[' + w.sender + '] ' : ''}${w.rawLine}`).join(' / ');
                 weighVerifyHtml = `
                     <div class="weigh-verify-box warn">
                         <span>🔎 <b>타품목 계근만 있음</b> (해당품목 미확인)</span>
                         <div style="font-size:10px; color:#92400e; margin-top:1px;">└ 참고: ${escapeHtml(otherDetail)}</div>
                     </div>`;
             } else {
+                const missingHint = it.isWork
+                    ? '🚨 <b>미계근</b> (작업장 전달 대상 · 양과장 계근 미확인)'
+                    : '🚨 <b>미계근</b> (카톡 계근문자 없음)';
                 weighVerifyHtml = `
                     <div class="weigh-verify-box missing">
-                        <span>🚨 <b>미계근</b> (카톡 계근문자 없음)</span>
+                        <span>${missingHint}</span>
                     </div>`;
             }
 
@@ -559,7 +587,7 @@ function renderLooseItemsPage() {
                 <div class="${rowCls}" style="flex-direction:column; gap:3px;">
                     <label style="display:flex; align-items:flex-start; gap:5px; cursor:pointer; width:100%;">
                         <input type="checkbox" ${it.isDone ? 'checked' : ''} onchange="toggleLooseEntryDone('${escapeHtml(it.entryKey)}')">
-                        <span>${tagHtml} ${prefixLabel}${escapeHtml(it.lineText)}</span>
+                        <span>${workshopRoleTag} ${prefixLabel}${escapeHtml(it.lineText)}</span>
                     </label>
                     ${weighVerifyHtml}
                 </div>
@@ -724,7 +752,8 @@ function downloadLooseCsv() {
             : e.weighStatus === 'PARTIAL_CLIENT' ? '타품목계근만있음'
             : '미계근';
         const rawW = e.matchedWeighins.map(w => w.rawLine).join(' / ').replace(/"/g, '""');
-        csv += `"${e.delivShort}","${e.vLabel}","${e.clientName}","${e.category}","${e.isWork ? '작업·세절' : '단순낱개'}","${clean}","${stLabel}",${e.weighedPieceCount},${e.weighedTotalKg.toFixed(2)},"${rawW}","${e.isDone ? '완료' : '대기'}"\n`;
+        const wStageLabel = e.isWorkshopTakenAndWorked ? "작업장반출·작업(양과장)" : (e.isWork ? "작업장전달" : "단순낱개");
+        csv += `"${e.delivShort}","${e.vLabel}","${e.clientName}","${e.category}","${wStageLabel}","${clean}","${stLabel}",${e.weighedPieceCount},${e.weighedTotalKg.toFixed(2)},"${rawW}","${e.isDone ? '완료' : '대기'}"\n`;
     });
     downloadBlob(csv, "미트포앤_낱개_계근검토목록.csv");
 }

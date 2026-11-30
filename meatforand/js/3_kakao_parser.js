@@ -510,17 +510,24 @@ function toShortDate(dateFullStr) {
     return `${dateFullStr.substring(5, 7)}/${dateFullStr.substring(8, 10)}`;
 }
 
-function buildOrderDuplicateSignature(item) {
-    const lines = item.content.split('\n').map(l => l.trim()).filter(Boolean);
-    // 첫 줄이 거래처명만 있는 경우 제외하고 품목/메모 본문만 정규화
+function normalizeOrderBodyForDedup(rawText) {
+    const lines = String(rawText || '').split('\n').map(l => l.trim()).filter(Boolean);
     let bodyLines = lines;
     if (lines.length > 1 && !MEAT_ANY_REGEX.test(lines[0]) && !/\d/.test(lines[0])) {
         bodyLines = lines.slice(1);
     }
-    const normBody = bodyLines.join('')
-        .replace(/^(?:월|화|수|목|금|토|일)요일\s*발주\.?/g, '')
-        .replace(/[\s\.\,\-\ㅡ●■\*]/g, '')
+    return bodyLines.join('')
+        .replace(/^(?:전달\s*:?|봇\s*:?|오늘|내일|낼|(?:월|화|수|목|금|토|일)요일)\s*(?:발주|주문)?\.?/g, '')
+        .replace(/반박스/g, '0.5박스')
+        .replace(/한박스/g, '1박스')
+        .replace(/한박/g, '1박')
+        .replace(/박스|빡스/g, '박')
+        .replace(/[\s\.\,\-\ㅡ●■\*\/\(\)\[\]]/g, '')
         .toLowerCase();
+}
+
+function buildOrderDuplicateSignature(item) {
+    const normBody = normalizeOrderBodyForDedup(item.displayContent || item.content);
     return `${item.officialName}|${item.targetDeliveryDate}|${normBody}`;
 }
 
@@ -671,7 +678,7 @@ function inferDeliveryDatesForAllItems() {
         }
     }
 
-    // 2단계 후처리: 동일 거래처·동일 납품일·동일 본문 중복 재발송 자동 제거 (예: 전날 예약발주 + 다음날 14시 동일문자)
+    // 2단계 후처리: 동일 거래처·동일 납품일·동일 본문 중복(봇 전달 + 수동 저장/재발송 등) 자동 제거
     const seenOrderSigs = new Set();
     for (let i = 0; i < allChatItems.length; i++) {
         const cur = allChatItems[i];
@@ -680,7 +687,8 @@ function inferDeliveryDatesForAllItems() {
         if (isAddMsg) continue;
 
         const sig = buildOrderDuplicateSignature(cur);
-        if (seenOrderSigs.has(sig)) {
+        const normOnly = sig.split('|')[2] || '';
+        if (normOnly.length >= 2 && seenOrderSigs.has(sig)) {
             cur.type = '기타';
             cur.delivReason = '중복발주제외';
         } else {
