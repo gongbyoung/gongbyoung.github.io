@@ -57,12 +57,187 @@ function setOrderSortMode(mode) {
     renderOrdersTable();
 }
 
+let deletedOrderKeySet = new Set();
+try {
+    const savedDelKeys = JSON.parse(localStorage.getItem('mf_deleted_order_keys_v1') || '[]');
+    if (Array.isArray(savedDelKeys)) deletedOrderKeySet = new Set(savedDelKeys);
+} catch (e) {}
+
+function getOrderStableKey(item) {
+    return item.itemKey || `${item.dateFull || ''}_${item.timeStr || ''}_${item.clientName || ''}_${(item.idx ?? 0)}`;
+}
+
+function setOrderPrevDay(itemIdx) {
+    const item = allChatItems[itemIdx];
+    if (!item) return;
+    const prevDay = addDaysToDateStr(item.dateFull, -1);
+    const key = getOrderStableKey(item);
+    manualDelivMap[key] = prevDay;
+    try { localStorage.setItem('mf_manual_deliv_dates', JSON.stringify(manualDelivMap)); } catch (e) {}
+    if (typeof inferDeliveryDatesForAllItems === 'function') {
+        inferDeliveryDatesForAllItems();
+    }
+    if (typeof recordLastUpdatedTime === 'function') {
+        recordLastUpdatedTime(`${item.clientName} 납품일 전일(${toShortDate(prevDay)}) 지정`);
+    }
+    onFilterCriteriaChange(true);
+}
+
+const LEARNED_ORDER_EXCLUDES_KEY = 'mf_learned_order_excludes_v1';
+
+function loadLearnedOrderExcludes() {
+    try {
+        const list = JSON.parse(localStorage.getItem(LEARNED_ORDER_EXCLUDES_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveLearnedOrderExcludes(list) {
+    try {
+        localStorage.setItem(LEARNED_ORDER_EXCLUDES_KEY, JSON.stringify(list));
+    } catch (e) {}
+}
+
+function buildSameDayExcludePattern(item) {
+    const official = String(item.officialName || item.clientName || '미확인').trim();
+    const delivDate = String(item.targetDeliveryDate || item.dateFull || '').trim();
+    const rawBody = String(item.displayContent || item.content || '');
+    const normBody = typeof normalizeOrderBodyForDedup === 'function'
+        ? normalizeOrderBodyForDedup(rawBody)
+        : rawBody.replace(/[\s\.\,\-\ㅡ●■\*\/\(\)\[\]]/g, '').toLowerCase();
+    const sig = `${official}|${delivDate}|${normBody}`;
+    const preview = rawBody.replace(/\s+/g, ' ').trim().slice(0, 60);
+    return {
+        id: 'LEX_' + btoa(unescape(encodeURIComponent(sig))).replace(/[^A-Za-z0-9]/g, '').slice(0, 20),
+        sig,
+        officialName: official,
+        clientName: String(item.clientName || official).trim(),
+        targetDeliveryDate: delivDate,
+        normBody,
+        preview,
+        enabled: true
+    };
+}
+
+function deleteOrderItem(itemIdx) {
+    const item = allChatItems[itemIdx];
+    if (!item) return;
+    const key = getOrderStableKey(item);
+    deletedOrderKeySet.add(key);
+    item._isDeletedFromOrder = true;
+    try { localStorage.setItem('mf_deleted_order_keys_v1', JSON.stringify([...deletedOrderKeySet])); } catch (e) {}
+
+    // 동일 납품일(targetDeliveryDate) + 동일 거래처 + 동일 본문 패턴을 알고리즘 제외 규칙에 학습 저장
+    const pat = buildSameDayExcludePattern(item);
+    if (pat.normBody && pat.normBody.length >= 2 && pat.targetDeliveryDate) {
+        const rules = loadLearnedOrderExcludes();
+        const existingIdx = rules.findIndex(r => r && r.sig === pat.sig);
+        if (existingIdx >= 0) {
+            rules[existingIdx].enabled = true;
+        } else {
+            rules.unshift(pat);
+        }
+        saveLearnedOrderExcludes(rules);
+    }
+
+    if (typeof inferDeliveryDatesForAllItems === 'function') {
+        inferDeliveryDatesForAllItems();
+    }
+    if (typeof recordLastUpdatedTime === 'function') {
+        recordLastUpdatedTime(`${item.clientName} 발주목록 제외 규칙 학습`);
+    }
+    renderOrdersTable();
+    renderLearnedOrderExcludesAdmin();
+    if (typeof renderLooseItemsPage === 'function') renderLooseItemsPage();
+    if (typeof renderDiffTable === 'function') renderDiffTable();
+}
+
+function renderLearnedOrderExcludesAdmin() {
+    const tbody = document.getElementById('learnedOrderExcludeTableBody');
+    const badge = document.getElementById('learnedOrderExcludeCountBadge');
+    if (!tbody) return;
+
+    const rules = loadLearnedOrderExcludes();
+    if (badge) {
+        const activeCnt = rules.filter(r => r && r.enabled !== false).length;
+        badge.innerText = `활성 ${activeCnt} / 총 ${rules.length}건`;
+    }
+
+    tbody.innerHTML = '';
+    if (rules.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:14px; color:#64748b;">발주목록 [✕]로 학습된 동일 납품일 제외 규칙이 없습니다.</td></tr>`;
+        return;
+    }
+
+    rules.forEach(r => {
+        if (!r) return;
+        const isOn = r.enabled !== false;
+        const tr = document.createElement('tr');
+        if (!isOn) tr.style.opacity = '0.55';
+        tr.innerHTML = `
+            <td style="text-align:center;">
+                <input type="checkbox" ${isOn ? 'checked' : ''} onchange="toggleLearnedOrderExcludeRule('${escapeHtml(r.id)}', this.checked)" title="규칙 사용 여부">
+            </td>
+            <td style="white-space:nowrap; font-family:monospace; font-size:11px;">${escapeHtml(r.targetDeliveryDate || '-')}</td>
+            <td style="white-space:nowrap; font-weight:bold; color:var(--primary);">${escapeHtml(r.clientName || r.officialName || '-')}</td>
+            <td style="font-size:11.5px; color:#111827;">${escapeHtml(r.preview || r.normBody || '')}</td>
+            <td style="font-size:10.5px; font-family:monospace; color:#475569; word-break:break-all;">${escapeHtml(r.normBody || '')}</td>
+            <td style="text-align:center; white-space:nowrap;">
+                <button type="button" class="btn green sm" style="padding:3px 8px;" onclick="deleteLearnedOrderExcludeRule('${escapeHtml(r.id)}')">되돌리기(삭제)</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function toggleLearnedOrderExcludeRule(ruleId, checked) {
+    const rules = loadLearnedOrderExcludes();
+    const target = rules.find(r => r && r.id === ruleId);
+    if (!target) return;
+    target.enabled = Boolean(checked);
+    saveLearnedOrderExcludes(rules);
+    if (typeof inferDeliveryDatesForAllItems === 'function') inferDeliveryDatesForAllItems();
+    renderLearnedOrderExcludesAdmin();
+    renderOrdersTable();
+    if (typeof renderLooseItemsPage === 'function') renderLooseItemsPage();
+    if (typeof renderDiffTable === 'function') renderDiffTable();
+}
+
+function deleteLearnedOrderExcludeRule(ruleId) {
+    const rules = loadLearnedOrderExcludes().filter(r => r && r.id !== ruleId);
+    saveLearnedOrderExcludes(rules);
+    if (typeof inferDeliveryDatesForAllItems === 'function') inferDeliveryDatesForAllItems();
+    renderLearnedOrderExcludesAdmin();
+    renderOrdersTable();
+    if (typeof renderLooseItemsPage === 'function') renderLooseItemsPage();
+    if (typeof renderDiffTable === 'function') renderDiffTable();
+}
+
+function clearAllLearnedOrderExcludeRules() {
+    if (!confirm('학습된 발주 제외 규칙을 모두 삭제하고 원래대로 되돌릴까요?')) return;
+    saveLearnedOrderExcludes([]);
+    if (typeof inferDeliveryDatesForAllItems === 'function') inferDeliveryDatesForAllItems();
+    renderLearnedOrderExcludesAdmin();
+    renderOrdersTable();
+    if (typeof renderLooseItemsPage === 'function') renderLooseItemsPage();
+    if (typeof renderDiffTable === 'function') renderDiffTable();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderLearnedOrderExcludesAdmin);
+} else {
+    setTimeout(renderLearnedOrderExcludesAdmin, 0);
+}
+
 function getFilteredOrderList(forceOnlyOrder = false) {
     const targetDateStr = document.getElementById('orderTargetDate').value;
     const mode = document.getElementById('orderTimeMode').value;
     const qNorm = String(orderSearchQuery || '').trim().toLowerCase();
 
     const baseList = allChatItems.filter(item => {
+        if (item._isDeletedFromOrder || deletedOrderKeySet.has(getOrderStableKey(item))) return false;
         if ((showOnlyOrder || forceOnlyOrder) && item.type !== '발주') return false;
         if (showOnlyKnownClient && !item.isKnownClient) return false;
 
@@ -199,13 +374,17 @@ function renderOrdersTable() {
             : '';
 
         let delivIconHtml = '';
-        if (item.type === '발주') {
-            const isNextDay = item.targetDeliveryDate !== item.dateFull;
-            const extraCls = item.isManualDeliv ? 'manual' : (isNextDay ? 'next-day' : '');
-            const iconText = isNextDay ? '⏭익' : '🚚당';
-            const tipText = `납품일: ${item.delivShort} (${item.delivReason}) — 클릭하면 당일(${item.dateShort}) ↔ 익일 전환`;
-            delivIconHtml = `<button type="button" class="deliv-icon-btn ${extraCls}" onclick="toggleItemDeliveryDate(${item.idx})" title="${escapeHtml(tipText)}">${iconText}</button>`;
-        }
+        const isNextDay = item.targetDeliveryDate !== item.dateFull;
+        const extraCls = item.isManualDeliv ? 'manual' : (isNextDay ? 'next-day' : '');
+        const iconText = isNextDay ? '⏭익' : '🚚당';
+        const tipText = `납품일: ${item.delivShort} (${item.delivReason}) — 클릭하면 당일(${item.dateShort}) ↔ 익일 전환`;
+        const prevDayStr = addDaysToDateStr(item.dateFull, -1);
+        delivIconHtml = `
+            <span style="display:inline-flex; align-items:center; gap:2px; flex-shrink:0;">
+                <button type="button" class="deliv-icon-btn ${extraCls}" onclick="toggleItemDeliveryDate(${item.idx})" title="${escapeHtml(tipText)}">${iconText}</button>
+                <button type="button" class="deliv-icon-btn" style="background:#f1f5f9; color:#334155; border-color:#cbd5e1;" onclick="setOrderPrevDay(${item.idx})" title="전일(${toShortDate(prevDayStr)}) 납품으로 지정">⏮전일</button>
+                <button type="button" class="deliv-icon-btn" style="background:#fef2f2; color:#dc2626; border-color:#fca5a5;" onclick="deleteOrderItem(${item.idx})" title="이 항목을 발주목록에서 삭제">✕</button>
+            </span>`;
 
         const bodyText = item.displayContent || item.content;
 
@@ -995,3 +1174,11 @@ window.applyPhotoWeighinTextToLoose = applyPhotoWeighinTextToLoose;
 window.deleteManualWeighinLog = deleteManualWeighinLog;
 window.copyKakaoLooseListText = copyKakaoLooseListText;
 window.downloadLooseCsv = downloadLooseCsv;
+
+window.setOrderPrevDay = setOrderPrevDay;
+window.deleteOrderItem = deleteOrderItem;
+
+window.renderLearnedOrderExcludesAdmin = renderLearnedOrderExcludesAdmin;
+window.toggleLearnedOrderExcludeRule = toggleLearnedOrderExcludeRule;
+window.deleteLearnedOrderExcludeRule = deleteLearnedOrderExcludeRule;
+window.clearAllLearnedOrderExcludeRules = clearAllLearnedOrderExcludeRules;

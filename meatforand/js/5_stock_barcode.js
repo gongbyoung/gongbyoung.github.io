@@ -1394,3 +1394,302 @@ window.assignLotToRack = assignLotToRack;
 window.applyPhysicalStockToMain = applyPhysicalStockToMain;
 window.copyKakaoStockOrgReport = copyKakaoStockOrgReport;
 window.downloadStockOrgCsv = downloadStockOrgCsv;
+
+
+/* =========================================================================
+   14. 매입방 입고 품목 승인/제외 (`#pageStockOrg`) & 직원방 공지 목록 (`#page5`)
+   ========================================================================= */
+const INBOUND_DECISION_KEY = 'mf_inbound_room_decisions_v1';
+const STAFF_NOTICE_REMOVED_KEY = 'mf_staff_notice_removed_v1';
+
+let inboundRoomDecisions = {};
+try { inboundRoomDecisions = JSON.parse(localStorage.getItem(INBOUND_DECISION_KEY) || '{}'); } catch (e) {}
+
+let removedStaffNoticeIds = [];
+try {
+    const savedRem = JSON.parse(localStorage.getItem(STAFF_NOTICE_REMOVED_KEY) || '[]');
+    if (Array.isArray(savedRem)) removedStaffNoticeIds = savedRem;
+} catch (e) {}
+
+function getIncomingKakaoLogList() {
+    if (Array.isArray(window.mfIncomingKakaoLogs) && window.mfIncomingKakaoLogs.length > 0) {
+        return window.mfIncomingKakaoLogs;
+    }
+    try {
+        const cached = JSON.parse(localStorage.getItem('mf_incoming_kakao_logs_v1') || '[]');
+        if (Array.isArray(cached) && cached.length > 0) {
+            window.mfIncomingKakaoLogs = cached;
+            return cached;
+        }
+    } catch (e) {}
+    return [];
+}
+
+function formatKstDateTimeDot(isoStr) {
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return String(isoStr || '');
+    const kst = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+    const mm = String(kst.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(kst.getUTCDate()).padStart(2, '0');
+    const hh = String(kst.getUTCHours()).padStart(2, '0');
+    const min = String(kst.getUTCMinutes()).padStart(2, '0');
+    return `${mm}.${dd} ${hh}:${min}`;
+}
+
+function parseMakerFromLineOrMsg(line, fullMsg) {
+    const combined = `${line} ${fullMsg}`;
+    if (/대산/.test(combined)) return '대산';
+    if (/포크|농협|둔포/.test(combined)) return '포크';
+    if (/정담/.test(combined)) return '정담';
+    if (/황금/.test(combined)) return '황금';
+    if (/토레인/.test(combined)) return '토레인';
+    if (/올리멜/.test(combined)) return '올리멜';
+    if (/테니쉬|데니쉬/.test(combined)) return '테니쉬';
+    if (/두메코/.test(combined)) return '두메코';
+    if (/IBP/i.test(combined)) return 'IBP';
+    if (/엑셀/.test(combined)) return '엑셀';
+    return '기타';
+}
+
+function parseItemNameFromInboundLine(line) {
+    if (typeof matchLineItemsClean === 'function') {
+        const matched = matchLineItemsClean(line);
+        if (matched && matched.length > 0) return matched[0].key;
+    }
+    const m = String(line || '').match(/^([가-힣A-Za-z0-9()·\s]+?)(?=\s*\d|\s*$)/);
+    return (m ? m[1] : line).replace(/^(?:입고|매입|추가|■|●|-)\s*/g, '').trim() || '품목';
+}
+
+function parseQtyAndNoteFromInboundLine(line) {
+    const raw = String(line || '').trim();
+    const qtyParts = [];
+    const boxM = raw.match(/(\d+(?:\.\d+)?)\s*(?:박스|빡스|박|box|b)(?![a-zA-Z가-힣])/i);
+    const kgM = raw.match(/(\d+(?:\.\d+)?)\s*(?:kg|키로|킬|k)(?![a-zA-Z가-힣])/i);
+    const looseM = raw.match(/(\d+(?:\.\d+)?)\s*(?:팩|펙|판|봉지|봉|덩어리|덩이|두|마리분|개)(?![a-zA-Z가-힣])/i);
+
+    if (boxM) qtyParts.push(`${boxM[1]}박`);
+    if (looseM) qtyParts.push(`${looseM[1]}${looseM[2]}`);
+    if (kgM) qtyParts.push(`${kgM[1]}kg`);
+
+    const qtyText = qtyParts.length > 0 ? qtyParts.join(' · ') : (raw.match(/\d+(?:\.\d+)?/) ? `${raw.match(/\d+(?:\.\d+)?/)[0]}박` : '수량확인');
+    const noteText = raw.replace(/\s+/g, ' ').trim();
+    return { qtyText, noteText };
+}
+
+function extractInboundProposalsFromRoom() {
+    const list = getIncomingKakaoLogList();
+    const proposals = [];
+
+    list.forEach((entry, idx) => {
+        if (!entry || !entry.message) return;
+        const room = String(entry.room || '');
+        if (!/매입/.test(room)) return;
+
+        const msgText = String(entry.message || '').trim();
+        if (!msgText || msgText.includes('재고현황')) return;
+
+        const lines = msgText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        let itemSeq = 0;
+
+        lines.forEach(line => {
+            if (/^매입방|^입고내역|^안녕하세요|^감사합니다|^이상입니다/.test(line)) return;
+            const hasItemHint = (typeof MEAT_ANY_REGEX !== 'undefined' && MEAT_ANY_REGEX.test(line)) || /\d/.test(line);
+            if (!hasItemHint) return;
+
+            itemSeq++;
+            const maker = parseMakerFromLineOrMsg(line, msgText);
+            const itemName = parseItemNameFromInboundLine(line);
+            const { qtyText, noteText } = parseQtyAndNoteFromInboundLine(line);
+            const propId = `INB_${entry.id || idx}_${itemSeq}_${line.substring(0, 12).replace(/\s+/g, '')}`;
+            const decision = inboundRoomDecisions[propId] || 'PENDING'; // 'PENDING' | 'APPROVED' | 'EXCLUDED'
+
+            proposals.push({
+                propId,
+                maker,
+                itemName,
+                qtyText,
+                noteText,
+                sender: formatSenderShortName(entry.sender || '매입방'),
+                timeLabel: formatKstDateTimeDot(entry.receivedAt),
+                decision
+            });
+        });
+    });
+
+    return proposals;
+}
+
+function approveInboundProposal(propId) {
+    const proposals = extractInboundProposalsFromRoom();
+    const target = proposals.find(p => p.propId === propId);
+    inboundRoomDecisions[propId] = 'APPROVED';
+    try { localStorage.setItem(INBOUND_DECISION_KEY, JSON.stringify(inboundRoomDecisions)); } catch (e) {}
+
+    if (target && typeof getOrCreateStockItem === 'function') {
+        const stItem = getOrCreateStockItem(target.itemName);
+        const brKey = (target.maker === '대산' || target.maker === '포크') ? target.maker : '기타';
+        const boxNumMatch = String(target.qtyText).match(/(\d+(?:\.\d+)?)\s*박/);
+        const addBoxes = boxNumMatch ? (parseFloat(boxNumMatch[1]) || 0) : 0;
+        if (addBoxes > 0) {
+            stItem.brands[brKey].boxes = (Number(stItem.brands[brKey].boxes) || 0) + addBoxes;
+        }
+        stItem.brands[brKey].details.push(`[매입승인] ${target.qtyText} (${target.noteText})`);
+        if (typeof renderStockTable === 'function') renderStockTable();
+        if (typeof renderDiffTable === 'function') renderDiffTable();
+    }
+
+    if (typeof recordLastUpdatedTime === 'function') {
+        recordLastUpdatedTime(`매입 승인: ${target ? target.itemName : propId}`);
+    }
+    renderInboundPurchaseProposals();
+    if (typeof renderStockOrgTable === 'function') renderStockOrgTable();
+}
+
+function excludeInboundProposal(propId) {
+    inboundRoomDecisions[propId] = 'EXCLUDED';
+    try { localStorage.setItem(INBOUND_DECISION_KEY, JSON.stringify(inboundRoomDecisions)); } catch (e) {}
+    if (typeof recordLastUpdatedTime === 'function') {
+        recordLastUpdatedTime(`매입 제외: ${propId}`);
+    }
+    renderInboundPurchaseProposals();
+}
+
+function renderInboundPurchaseProposals() {
+    const tbody = document.getElementById('inboundRoomTableBody');
+    const summaryEl = document.getElementById('inboundRoomSummaryBadge');
+    if (!tbody) return;
+
+    const proposals = extractInboundProposalsFromRoom().filter(p => p.decision !== 'EXCLUDED');
+    const approvedCnt = proposals.filter(p => p.decision === 'APPROVED').length;
+    const pendingCnt = proposals.filter(p => p.decision === 'PENDING').length;
+
+    if (summaryEl) {
+        summaryEl.innerText = `대기 ${pendingCnt}건 · 승인 ${approvedCnt}건`;
+    }
+
+    tbody.innerHTML = '';
+    if (proposals.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:16px; color:#64748b;">매입방에서 수신된 대기/승인 입고 품목이 없습니다.</td></tr>`;
+        return;
+    }
+
+    proposals.forEach(p => {
+        const isApproved = p.decision === 'APPROVED';
+        const statusBadge = isApproved
+            ? `<span class="badge b-order" style="margin-left:4px;">승인됨</span>`
+            : `<span class="badge b-weight" style="margin-left:4px;">검토대기</span>`;
+
+        const tr = document.createElement('tr');
+        if (isApproved) tr.style.background = '#ecfdf5';
+        tr.innerHTML = `
+            <td><b>${escapeHtml(p.maker)}</b></td>
+            <td><b style="color:var(--primary);">${escapeHtml(p.itemName)}</b>${statusBadge}</td>
+            <td><b>${escapeHtml(p.qtyText)}</b></td>
+            <td style="font-size:11px; color:#374151;">${escapeHtml(p.noteText)}</td>
+            <td style="text-align:center; white-space:nowrap;">
+                ${isApproved ? `<span style="color:#047857; font-weight:bold; font-size:11px; margin-right:4px;">✓ 반영완료</span>` : `<button type="button" class="btn green sm" style="padding:3px 8px; margin-right:3px;" onclick="approveInboundProposal('${escapeHtml(p.propId)}')">승인</button>`}
+                <button type="button" class="btn red sm" style="padding:3px 8px;" onclick="excludeInboundProposal('${escapeHtml(p.propId)}')">빼기</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function isStaffNoticeMessage(entry) {
+    if (!entry || !entry.message) return false;
+    const room = String(entry.room || '');
+    const msg = String(entry.message || '').trim();
+    if (!msg) return false;
+    if (/직원/.test(room)) {
+        if (msg.includes('재고현황')) return false;
+        return true;
+    }
+    return false;
+}
+
+function collectStaffNoticesList() {
+    const list = getIncomingKakaoLogList();
+    const removedSet = new Set(removedStaffNoticeIds);
+    const notices = [];
+
+    list.forEach((entry, idx) => {
+        if (!isStaffNoticeMessage(entry)) return;
+        const noticeId = String(entry.id || `${entry.receivedAt || ''}_${idx}_${String(entry.message || '').substring(0, 14)}`);
+        if (removedSet.has(noticeId)) return;
+
+        notices.push({
+            noticeId,
+            dateTimeStr: formatKstDateTimeDot(entry.receivedAt),
+            sender: formatSenderShortName(entry.sender || '직원방'),
+            content: String(entry.message || '').replace(/\r?\n+/g, ' ').trim()
+        });
+    });
+
+    return notices;
+}
+
+function removeStaffNotice(noticeId) {
+    if (!noticeId) return;
+    if (!removedStaffNoticeIds.includes(noticeId)) {
+        removedStaffNoticeIds.push(noticeId);
+        try { localStorage.setItem(STAFF_NOTICE_REMOVED_KEY, JSON.stringify(removedStaffNoticeIds)); } catch (e) {}
+    }
+    if (typeof recordLastUpdatedTime === 'function') {
+        recordLastUpdatedTime('직원방 공지 목록에서 제외');
+    }
+    renderStaffNoticesList();
+}
+
+function restoreHiddenStaffNotices() {
+    removedStaffNoticeIds = [];
+    try { localStorage.removeItem(STAFF_NOTICE_REMOVED_KEY); } catch (e) {}
+    renderStaffNoticesList();
+}
+
+function renderStaffNoticesList() {
+    const tbody = document.getElementById('staffNoticeListBody');
+    const badgeEl = document.getElementById('staffNoticeCountBadge');
+    if (!tbody) return;
+
+    const notices = collectStaffNoticesList();
+    if (badgeEl) badgeEl.innerText = `${notices.length}건`;
+
+    tbody.innerHTML = '';
+    if (notices.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:14px; color:#64748b;">표시할 직원방 공지 사항이 없습니다.</td></tr>`;
+        return;
+    }
+
+    notices.forEach(n => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td style="white-space:nowrap; font-family:monospace; font-size:11px;">${escapeHtml(n.dateTimeStr)}</td>
+            <td style="white-space:nowrap; font-weight:bold; color:var(--primary);">${escapeHtml(n.sender)}</td>
+            <td style="font-size:11.5px; color:#111827;">${escapeHtml(n.content)}</td>
+            <td style="text-align:center; white-space:nowrap;">
+                <button type="button" class="btn red sm" style="padding:3px 8px;" onclick="removeStaffNotice('${escapeHtml(n.noticeId)}')">목록에서 빼기</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+// Hook into renderStockOrganizationPage & renderDiffTable so they stay automatically refreshed
+const _origRenderStockOrgPage = typeof renderStockOrganizationPage === 'function' ? renderStockOrganizationPage : null;
+renderStockOrganizationPage = function() {
+    if (_origRenderStockOrgPage) _origRenderStockOrgPage();
+    renderInboundPurchaseProposals();
+};
+
+const _origRenderDiffTable = typeof renderDiffTable === 'function' ? renderDiffTable : null;
+renderDiffTable = function() {
+    if (_origRenderDiffTable) _origRenderDiffTable();
+    renderStaffNoticesList();
+};
+
+window.renderInboundPurchaseProposals = renderInboundPurchaseProposals;
+window.approveInboundProposal = approveInboundProposal;
+window.excludeInboundProposal = excludeInboundProposal;
+window.renderStaffNoticesList = renderStaffNoticesList;
+window.removeStaffNotice = removeStaffNotice;
+window.restoreHiddenStaffNotices = restoreHiddenStaffNotices;

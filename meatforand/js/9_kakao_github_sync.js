@@ -230,6 +230,8 @@
 
       const rawList = await res.json();
       const list = Array.isArray(rawList) ? rawList : [];
+      window.mfIncomingKakaoLogs = list;
+      try { localStorage.setItem("mf_incoming_kakao_logs_v1", JSON.stringify(list.slice(-300))); } catch (e) {}
 
       // 1) 매입방·직원방에 공유된 최신 재고현황 자동 반영
       const stockUpdated = applyAutoStockFromKakao(list);
@@ -306,6 +308,12 @@
       }
       if (typeof onFilterCriteriaChange === "function") {
         onFilterCriteriaChange(true);
+      }
+      if (typeof window.renderInboundPurchaseProposals === "function") {
+        window.renderInboundPurchaseProposals();
+      }
+      if (typeof window.renderStaffNoticesList === "function") {
+        window.renderStaffNoticesList();
       }
     } catch (err) {
       if (statusEl) statusEl.textContent = "⚠️ " + (err.message || "자동 동기화 실패");

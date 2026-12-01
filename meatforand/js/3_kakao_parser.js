@@ -664,6 +664,34 @@ function inferDeliveryDatesForAllItems() {
         }
     }
 
+    // 0-B단계 후처리: 발주목록 [✕]로 학습된 동일 납품일(targetDeliveryDate) + 동일 본문 제외 규칙 적용
+    let learnedExcludes = [];
+    try {
+        const rawExp = JSON.parse(localStorage.getItem('mf_learned_order_excludes_v1') || '[]');
+        if (Array.isArray(rawExp)) learnedExcludes = rawExp;
+    } catch (e) {}
+
+    if (learnedExcludes.length > 0) {
+        const expSigSet = new Set(
+            learnedExcludes
+                .filter(r => r && r.enabled !== false && r.sig)
+                .map(r => String(r.sig))
+        );
+        if (expSigSet.size > 0) {
+            for (let i = 0; i < allChatItems.length; i++) {
+                const it = allChatItems[i];
+                if (it.type !== '발주') continue;
+                const sig = typeof buildOrderDuplicateSignature === 'function'
+                    ? buildOrderDuplicateSignature(it)
+                    : `${it.officialName}|${it.targetDeliveryDate}|${String(it.content || '').replace(/\s+/g, '').toLowerCase()}`;
+                if (expSigSet.has(sig)) {
+                    it.type = '기타';
+                    it.delivReason = '제외규칙일치';
+                }
+            }
+        }
+    }
+
     // 1단계 후처리: '●이거로 정정요'가 있으면 같은 거래처·같은 납품일의 직전 주문을 대체(기타) 처리
     for (let i = 0; i < allChatItems.length; i++) {
         const cur = allChatItems[i];
