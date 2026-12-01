@@ -1398,6 +1398,8 @@ window.downloadStockOrgCsv = downloadStockOrgCsv;
 
 /* =========================================================================
    14. 매입방 카톡 매입기록 목록 (`#pageStockOrg`) & 직원방 분류 목록 (`#page5`)
+       - `매입.txt` / `직원.txt` 카톡 대화 내보내기 형식(--------------- YYYY년 M월 D일 요일 --------------- / [발신자] [오전/오후 H:MM] 내용)
+         및 실시간 동기화 로그를 모두 파싱하여 목록화·분류·기록합니다.
    ========================================================================= */
 const INBOUND_DECISION_KEY = 'mf_inbound_room_decisions_v1';
 const INBOUND_TAG_KEY = 'mf_inbound_room_tags_v1';
@@ -1436,29 +1438,139 @@ try {
 
 let currentStaffCategoryFilter = 'ALL';
 
-function getIncomingKakaoLogList() {
-    if (Array.isArray(window.mfIncomingKakaoLogs) && window.mfIncomingKakaoLogs.length > 0) {
-        return window.mfIncomingKakaoLogs;
+function parseKakaoExportTextToEntries(rawText, defaultRoom) {
+    if (!rawText || typeof rawText !== 'string') return [];
+    const lines = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+    let curDate = '';
+    const entries = [];
+    let cur = null;
+
+    const dateHdrRe = /-+\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/;
+    const msgHdrRe = /^\[([^\]]+)\]\s*\[(오전|오후)\s*(\d{1,2}):(\d{2})\]\s*(.*)$/;
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('매입방 님과') || trimmed.startsWith('직원방 님과') || trimmed.startsWith('저장한 날짜')) {
+            continue;
+        }
+        const dm = dateHdrRe.exec(trimmed);
+        if (dm) {
+            curDate = `${String(parseInt(dm[1], 10)).padStart(4, '0')}-${String(parseInt(dm[2], 10)).padStart(2, '0')}-${String(parseInt(dm[3], 10)).padStart(2, '0')}`;
+            continue;
+        }
+        const mm = msgHdrRe.exec(line);
+        if (mm) {
+            if (cur) entries.push(cur);
+            const sender = mm[1].trim();
+            const ampm = mm[2];
+            let hh = parseInt(mm[3], 10);
+            const mins = String(parseInt(mm[4], 10)).padStart(2, '0');
+            if (ampm === '오후' && hh < 12) hh += 12;
+            else if (ampm === '오전' && hh === 12) hh = 0;
+            const dPart = curDate || '2026-12-01';
+            const isoKst = `${dPart}T${String(hh).padStart(2, '0')}:${mins}:00+09:00`;
+            cur = {
+                id: `${defaultRoom}_${entries.length + 1}_${dPart}_${String(hh).padStart(2, '0')}${mins}`,
+                room: defaultRoom,
+                sender,
+                receivedAt: isoKst,
+                message: mm[5]
+            };
+        } else if (cur !== null) {
+            cur.message = `${cur.message}\n${line}`.trim();
+        }
+    }
+    if (cur) entries.push(cur);
+    return entries;
+}
+
+function getIncomingKakaoLogList(preferredRoom) {
+    const combined = [];
+    const seen = new Set();
+
+    const pushUnique = (item) => {
+        if (!item || !item.message) return;
+        const key = `${item.room || ''}|${item.receivedAt || ''}|${item.sender || ''}|${String(item.message).trim().slice(0, 80)}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        combined.push(item);
+    };
+
+    if (Array.isArray(window.mfIncomingKakaoLogs)) {
+        window.mfIncomingKakaoLogs.forEach(pushUnique);
     }
     try {
         const cached = JSON.parse(localStorage.getItem('mf_incoming_kakao_logs_v1') || '[]');
-        if (Array.isArray(cached) && cached.length > 0) {
-            window.mfIncomingKakaoLogs = cached;
-            return cached;
-        }
+        if (Array.isArray(cached)) cached.forEach(pushUnique);
     } catch (e) {}
-    return [];
+
+    if (Array.isArray(window.mfManualRoomLogs)) {
+        window.mfManualRoomLogs.forEach(pushUnique);
+    }
+
+    if (preferredRoom === '매입' && combined.filter(x => /매입/.test(String(x.room || ''))).length === 0) {
+        const ta = document.getElementById('inboundRawChatInput')?.value || '';
+        if (ta.trim()) parseKakaoExportTextToEntries(ta, '매입방').forEach(pushUnique);
+    }
+    if (preferredRoom === '직원' && combined.filter(x => /직원/.test(String(x.room || ''))).length === 0) {
+        const ta = document.getElementById('staffRawChatInput')?.value || '';
+        if (ta.trim()) parseKakaoExportTextToEntries(ta, '직원방').forEach(pushUnique);
+    }
+
+    return combined;
+}
+
+function loadRawChatFileForRoom(roomKind, event) {
+    const file = event?.target?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const text = String(e.target.result || '');
+        const roomLabel = roomKind === '매입' ? '매입방' : '직원방';
+        const parsed = parseKakaoExportTextToEntries(text, roomLabel);
+        window.mfManualRoomLogs = (window.mfManualRoomLogs || []).filter(x => x.room !== roomLabel).concat(parsed);
+        if (typeof recordLastUpdatedTime === 'function') {
+            recordLastUpdatedTime(`${roomLabel} 대화파일(${file.name}) ${parsed.length}건 불러옴`);
+        }
+        if (roomKind === '매입') renderInboundPurchaseProposals();
+        else renderStaffNoticesList();
+        alert(`✅ '${file.name}'에서 ${roomLabel} 카톡 ${parsed.length}건을 불러와 목록화했습니다.`);
+    };
+    reader.readAsText(file, 'utf-8');
+    event.target.value = '';
 }
 
 function formatKstDateTimeDot(isoStr) {
-    const d = new Date(isoStr);
-    if (isNaN(d.getTime())) return String(isoStr || '');
+    if (!isoStr) return '';
+    const str = String(isoStr).trim();
+    // Direct match for YYYY-MM-DDTHH:MM:SS+09:00
+    const m = str.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    if (m) {
+        return `${m[2]}.${m[3]} ${m[4]}:${m[5]}`;
+    }
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return str;
     const kst = new Date(d.getTime() + 9 * 60 * 60 * 1000);
     const mm = String(kst.getUTCMonth() + 1).padStart(2, '0');
     const dd = String(kst.getUTCDate()).padStart(2, '0');
     const hh = String(kst.getUTCHours()).padStart(2, '0');
     const min = String(kst.getUTCMinutes()).padStart(2, '0');
     return `${mm}.${dd} ${hh}:${min}`;
+}
+
+function isDailyStockDumpText(msgText) {
+    const t = String(msgText || '');
+    return (/재고현황/.test(t) && /삼겹/.test(t) && /암삼겹/.test(t) && /미전지/.test(t))
+        || (/한우사골/.test(t) && /돈냉동삼겹/.test(t));
+}
+
+function isPureNoiseMessage(msgText) {
+    const t = String(msgText || '').trim();
+    if (!t || t === '메시지가 삭제되었습니다.') return true;
+    if (/^사진(?:\s+\d+장)?$/.test(t)) return true;
+    if (/^(?:네|네!|네 알겠습니다\.?|넵|완료|분류전입니다\.?|전체거래처요|정정요|추가요|\.+)$/i.test(t)) return true;
+    return false;
 }
 
 function parseMakerFromLineOrMsg(line, fullMsg) {
@@ -1469,10 +1581,21 @@ function parseMakerFromLineOrMsg(line, fullMsg) {
     if (/황금/.test(combined)) return '황금';
     if (/토레인/.test(combined)) return '토레인';
     if (/올리멜/.test(combined)) return '올리멜';
-    if (/테니쉬|데니쉬/.test(combined)) return '테니쉬';
+    if (/테니쉬|테니스|데니쉬/.test(combined)) return '테니스';
     if (/두메코/.test(combined)) return '두메코';
     if (/IBP/i.test(combined)) return 'IBP';
     if (/엑셀/.test(combined)) return '엑셀';
+    if (/삼정/.test(combined)) return '삼정';
+    if (/이나미트/.test(combined)) return '이나미트';
+    if (/신선채/.test(combined)) return '신선채';
+    if (/고향미트/.test(combined)) return '고향미트';
+    if (/참좋은미트/.test(combined)) return '참좋은미트';
+    if (/좋은축산/.test(combined)) return '좋은축산';
+    if (/도누리/.test(combined)) return '도누리';
+    if (/자연순/.test(combined)) return '자연순';
+    if (/돈울림/.test(combined)) return '돈울림';
+    if (/홍왕생/.test(combined)) return '홍왕생';
+    if (/천하제일/.test(combined)) return '천하제일';
     return '기타';
 }
 
@@ -1481,28 +1604,29 @@ function parseItemNameFromInboundLine(line) {
         const matched = matchLineItemsClean(line);
         if (matched && matched.length > 0) return matched[0].key;
     }
-    const m = String(line || '').match(/^([가-힣A-Za-z0-9()·\s]+?)(?=\s*\d|\s*$)/);
-    return (m ? m[1] : line).replace(/^(?:입고|매입|추가|■|●|-)\s*/g, '').trim() || '품목';
+    const clean = String(line || '').replace(/^(?:입고|매입|출고|추가|정정|반품|■|●|-|\*)\s*/g, '').trim();
+    const m = clean.match(/^([가-힣A-Za-z0-9()·\s]+?)(?=\s*\d|\s*$)/);
+    return (m ? m[1] : clean).trim() || '품목';
 }
 
 function parseQtyAndNoteFromInboundLine(line) {
     const raw = String(line || '').trim();
     const qtyParts = [];
     const boxM = raw.match(/(\d+(?:\.\d+)?)\s*(?:박스|빡스|박|box|b)(?![a-zA-Z가-힣])/i);
-    const kgM = raw.match(/(\d+(?:\.\d+)?)\s*(?:kg|키로|킬|k)(?![a-zA-Z가-힣])/i);
-    const looseM = raw.match(/(\d+(?:\.\d+)?)\s*(?:팩|펙|판|봉지|봉|덩어리|덩이|두|마리분|개)(?![a-zA-Z가-힣])/i);
+    const kgM = raw.match(/(\d+(?:\.\d+)?)\s*(?:kg|키로|킬|k|톤)(?![a-zA-Z가-힣])/i);
+    const looseM = raw.match(/(\d+(?:\.\d+)?)\s*(?:팩|펙|판|봉지|봉|덩어리|덩이|두|마리분|벌|개)(?![a-zA-Z가-힣])/i);
 
     if (boxM) qtyParts.push(`${boxM[1]}박`);
     if (looseM) qtyParts.push(`${looseM[1]}${looseM[2]}`);
-    if (kgM) qtyParts.push(`${kgM[1]}kg`);
+    if (kgM) qtyParts.push(`${kgM[1]}${kgM[2]}`);
 
-    const qtyText = qtyParts.length > 0 ? qtyParts.join(' · ') : (raw.match(/\d+(?:\.\d+)?/) ? `${raw.match(/\d+(?:\.\d+)?/)[0]}박` : '수량확인');
+    const qtyText = qtyParts.length > 0 ? qtyParts.join(' · ') : (raw.match(/\d+(?:\.\d+)?/) ? `${raw.match(/\d+(?:\.\d+)?/)[0]}박` : '내역확인');
     const noteText = raw.replace(/\s+/g, ' ').trim();
     return { qtyText, noteText };
 }
 
 function extractInboundProposalsFromRoom() {
-    const list = getIncomingKakaoLogList();
+    const list = getIncomingKakaoLogList('매입');
     const proposals = [];
 
     list.forEach((entry, idx) => {
@@ -1511,14 +1635,16 @@ function extractInboundProposalsFromRoom() {
         if (!/매입/.test(room)) return;
 
         const msgText = String(entry.message || '').trim();
-        if (!msgText) return;
+        if (isPureNoiseMessage(msgText) || isDailyStockDumpText(msgText)) return;
 
         const lines = msgText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         let itemSeq = 0;
 
         lines.forEach(line => {
             if (/^매입방|^입고내역|^안녕하세요|^감사합니다|^이상입니다/.test(line)) return;
-            const hasItemHint = (typeof MEAT_ANY_REGEX !== 'undefined' && MEAT_ANY_REGEX.test(line)) || /\d/.test(line) || /공지|안내|반품|주의|입고/.test(line);
+            const hasItemHint = (typeof MEAT_ANY_REGEX !== 'undefined' && MEAT_ANY_REGEX.test(line))
+                || /\d/.test(line)
+                || /반품|입고|출고|추가|정정|전표|라벨|바코드|공지|안내|쇼트|장족|미니족|덜미|사골|잡뼈|우족|꼬리|홍두깨|차돌/.test(line);
             if (!hasItemHint) return;
 
             itemSeq++;
@@ -1526,7 +1652,7 @@ function extractInboundProposalsFromRoom() {
             const itemName = parseItemNameFromInboundLine(line);
             const { qtyText, noteText } = parseQtyAndNoteFromInboundLine(line);
             const propId = `INB_${entry.id || idx}_${itemSeq}_${line.substring(0, 12).replace(/\s+/g, '')}`;
-            const decision = inboundRoomDecisions[propId] || 'PENDING'; // 'PENDING' | 'APPROVED' | 'EXCLUDED'
+            const decision = inboundRoomDecisions[propId] || 'PENDING';
             const tagLabel = inboundRoomTags[propId] || '기록';
 
             proposals.push({
@@ -1697,7 +1823,7 @@ function renderInboundPurchaseProposals() {
 
     tbody.innerHTML = '';
     if (proposals.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:16px; color:#64748b;">매입방에서 수신된 품목이 없습니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:16px; color:#64748b;">매입방에서 수신된 품목이 없습니다. (매입.txt 업로드 또는 카톡 동기화 확인)</td></tr>`;
         renderPurchaseArchiveTable();
         return;
     }
@@ -1733,8 +1859,8 @@ function classifyStaffMessageCategory(msgText, noticeId) {
     }
     const t = String(msgText || '').trim();
     if (/반품|회수|교환|되가져|반입/.test(t)) return '반품';
-    if (/공지|알림|참고|주의|필독|마감|연락|출근|퇴근|휴무|변경/.test(t)) return '공지';
-    if (/기록|계근|중량|입고|출고|재고|수량|정리|완료/.test(t)) return '기록';
+    if (/공지|알림|참고|주의|필독|마감|연락|출근|퇴근|휴무|변경|타이어|검사|회식|전표|라벨|바코드|패스|쇼트|예약|행사/.test(t)) return '공지';
+    if (/기록|계근|중량|입고|출고|재고|수량|정리|완료|교체|반품장|팩스/.test(t)) return '기록';
     return '기타';
 }
 
@@ -1758,12 +1884,12 @@ function isStaffRoomMessage(entry) {
     if (!entry || !entry.message) return false;
     const room = String(entry.room || '');
     const msg = String(entry.message || '').trim();
-    if (!msg) return false;
+    if (isPureNoiseMessage(msg) || isDailyStockDumpText(msg)) return false;
     return /직원/.test(room);
 }
 
 function collectStaffNoticesList() {
-    const list = getIncomingKakaoLogList();
+    const list = getIncomingKakaoLogList('직원');
     const removedSet = new Set(removedStaffNoticeIds);
     const notices = [];
 
@@ -1912,7 +2038,7 @@ function renderStaffNoticesList() {
 
     tbody.innerHTML = '';
     if (notices.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:14px; color:#64748b;">표시할 직원방 항목이 없습니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:14px; color:#64748b;">표시할 직원방 항목이 없습니다. (직원.txt 업로드 또는 카톡 동기화 확인)</td></tr>`;
         renderStaffArchiveTable();
         return;
     }
@@ -1949,6 +2075,8 @@ renderDiffTable = function() {
     renderStaffNoticesList();
 };
 
+window.parseKakaoExportTextToEntries = parseKakaoExportTextToEntries;
+window.loadRawChatFileForRoom = loadRawChatFileForRoom;
 window.renderInboundPurchaseProposals = renderInboundPurchaseProposals;
 window.approveInboundProposal = approveInboundProposal;
 window.excludeInboundProposal = excludeInboundProposal;
