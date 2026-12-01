@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>xls img to Summary</title>
+  <title>회사 재고 파악 & 입고 사진 자동 목록화</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
@@ -82,7 +82,6 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    /* 탭 1 상단 그리드: 좌측 카톡 출력 / 우측 재고현황 전체 요약표 */
     .stock-top-grid {
       display: grid;
       grid-template-columns: 0.82fr 1.18fr;
@@ -92,7 +91,6 @@
     }
     .stock-top-grid > * { min-width: 0; }
 
-    /* 탭 2 그리드: 좌측 이미지 로딩 전용(좁게) / 우측 입고 목록표 + 추출 결과(넓게) */
     .inbound-grid {
       display: grid;
       grid-template-columns: 0.65fr 1.35fr;
@@ -164,6 +162,8 @@
     .btn-kakao:hover { background: #fada0a; }
     .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-hover); }
+    .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn-green:hover { background: var(--green-hover); }
     .btn-sm { padding: 4px 8px; font-size: 11.5px; }
 
     textarea#output {
@@ -205,8 +205,33 @@
       background: #dbeafe;
       color: #1e40af;
     }
+    .json-status-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .json-status-badge.modified {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #fcd34d;
+    }
+    .custom-tag {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fde68a;
+      margin-left: 4px;
+    }
 
-    /* 매핑 설정표 (하단 전체 폭) */
     .mapping-table-wrap {
       max-height: 460px;
       overflow-y: auto;
@@ -231,6 +256,7 @@
       text-align: center;
     }
     table.map-tbl tr:hover { background: #f8fafc; }
+    table.map-tbl tr.row-custom { background: #fffbeb; }
     input.tbl-input, select.tbl-select {
       width: 100%;
       padding: 4px 6px;
@@ -304,7 +330,6 @@
       cursor: pointer;
     }
 
-    /* OCR 진행바 & 여러 줄 이미지 미리보기 */
     .ocr-progress {
       display: none;
       background: #ecfdf5;
@@ -356,7 +381,6 @@
       border-radius: 6px;
     }
 
-    /* 한장 요약표 (상단 우측 배치) */
     .sheet-section {
       background: #ffffff;
       border: 1px solid var(--border-light);
@@ -509,7 +533,10 @@
         <h1>회사 재고 파악 & 입고 내역 사진 자동 목록화</h1>
         <div class="sub-warning">25일 이후부터는 이월된 전표로 수량 불일치 有</div>
       </div>
-      <div id="statusBadge" class="badge">파일 대기 중</div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span id="jsonStatusBadge" class="json-status-badge">🔒 고정 JSON 적용됨</span>
+        <div id="statusBadge" class="badge">파일 대기 중</div>
+      </div>
     </header>
 
     <div class="tab-bar no-print">
@@ -519,11 +546,9 @@
 
     <!-- =========================================================
          탭 1: 재고현황 엑셀 자동완성
-         (상단 좌: 카톡 출력 / 상단 우: 전체 요약표 / 하단: 상품코드 매핑 설정)
          ========================================================= -->
     <div id="panelStock" class="tab-panel active">
       <div class="stock-top-grid">
-        <!-- 상단 좌측: 파일 업로드 및 카톡 공유 결과 -->
         <div class="card">
           <div id="dropzone" class="dropzone">
             <strong>📂 재고현황 엑셀 파일을 끌어다 놓거나 클릭하세요</strong>
@@ -551,7 +576,6 @@
           <textarea id="output" placeholder="엑셀 파일을 올리면 카카오톡 공유용 줄맞춤 텍스트가 이곳에 자동 완성됩니다."></textarea>
         </div>
 
-        <!-- 상단 우측: 재고현황 전체 요약표 -->
         <div id="onePageSection" class="sheet-section">
           <div class="sheet-header">
             <div class="sheet-title-wrap">
@@ -569,18 +593,23 @@
         </div>
       </div>
 
-      <!-- 하단 전체 영역: 상품코드 매핑 설정 -->
+      <!-- 하단: 영구 고정 JSON 연동 & 추가/수정 설정표 -->
       <div class="card bottom-mapping-card">
         <div class="toolbar">
-          <strong>⚙️ 상품코드 매핑 설정 (행별 + 로 중간 삽입)</strong>
+          <div>
+            <strong>⚙️ 상품코드 매핑 설정 (영구 JSON 기준 + 추가/수정 가능)</strong>
+          </div>
           <div class="btn-group">
             <button class="btn btn-primary btn-sm" onclick="openInsertAt(-1)">+ 맨 위 추가</button>
             <button class="btn btn-sm" onclick="openInsertAt(templateData.length - 1)">+ 맨 아래 추가</button>
-            <button class="btn btn-sm" onclick="resetMapping()">초기화</button>
+            <button class="btn btn-green btn-sm" onclick="exportMappingJSON()">💾 JSON 파일로 영구 저장</button>
+            <button class="btn btn-sm" onclick="document.getElementById('jsonFileInput').click()">📂 JSON 불러오기</button>
+            <button class="btn btn-sm" onclick="resetToPermanentJSON()">🔄 고정 JSON 기준 복원</button>
+            <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="importMappingJSON(event)" />
           </div>
         </div>
         <p class="sub" style="margin:0 0 8px;">
-          황금·정담 등 모든 항목은 삭제 없이 유지되며, 신규 메이커가 추가될 때만 원하는 줄 우측의 <b>+</b> 버튼을 눌러 중간 삽입할 수 있습니다.
+          고정된 JSON 기준으로 동작하며, 신규 메이커 추가(<b>+</b>)나 코드 수정 후 <b>[💾 JSON 파일로 영구 저장]</b>을 누르면 <code>inventory_mapping.json</code> 파일로 영구 보관할 수 있습니다.
         </p>
 
         <div class="mapping-table-wrap">
@@ -590,10 +619,10 @@
                 <th style="width:15%">품목</th>
                 <th style="width:13%">메이커</th>
                 <th style="width:14%">상품코드</th>
-                <th style="width:28%">ERP 상품명 메모</th>
-                <th style="width:12%">고정표기</th>
+                <th style="width:26%">ERP 상품명 메모</th>
+                <th style="width:10%">고정표기</th>
                 <th style="width:8%">요약열</th>
-                <th style="width:10%">관리</th>
+                <th style="width:14%">관리</th>
               </tr>
             </thead>
             <tbody id="mappingBody"></tbody>
@@ -606,11 +635,9 @@
 
     <!-- =========================================================
          탭 2: 입고 내역 사진 → 목록 자동화
-         (좌측: 이미지 로딩 전용 / 우측: 인식된 입고 내역 목록표 + 아래 추출 결과)
          ========================================================= -->
     <div id="panelInbound" class="tab-panel">
       <div class="inbound-grid">
-        <!-- 좌측: 이미지 로딩 영역만 배치 (여러 줄 썸네일) -->
         <div class="card">
           <div class="toolbar" style="margin-bottom:6px;">
             <strong>📷 입고 명세서 사진 올리기</strong>
@@ -626,7 +653,6 @@
           <div id="thumbStrip" class="thumb-strip"></div>
         </div>
 
-        <!-- 우측: 인식된 입고 내역 목록표 + 하단 추출 텍스트 -->
         <div style="display:flex; flex-direction:column; gap:16px; min-width:0;">
           <div class="card">
             <div class="toolbar">
@@ -664,7 +690,6 @@
             </div>
           </div>
 
-          <!-- 인식된 입고 내역 목록 아래에 추출된 텍스트 결과 배치 -->
           <div class="card">
             <div class="toolbar">
               <strong>📝 추출된 입고 목록 텍스트 (카톡 공유용)</strong>
@@ -693,10 +718,9 @@
 
   <script>
     // =========================================================
-    // 1. 전체 상품코드 매핑 (황금·정담 항목 모두 보존 + 실물 조회 검증 반영)
+    // 1. 영구 고정 JSON 기준 데이터 (외부 inventory_mapping.json과 동일)
     // =========================================================
-    const DEFAULT_TEMPLATE = [
-      // [1열: 삼겹 · 목살류]
+    const EMBEDDED_PERMANENT_MAPPINGS = [
       { col: 1, item: "삼겹", supplier: "(대산)", codes: "1564", erpName: "돈원삼겹(대산)", suffix: "", type: "standard" },
       { col: 1, item: "삼겹", supplier: "(포크)", codes: "6917", erpName: "돈삼겹살(포크/둔포)", suffix: "", type: "standard" },
       { col: 1, item: "삼겹", supplier: "(정담)", codes: "7046", erpName: "돈삼겹f(정담한돈)", suffix: "", type: "standard" },
@@ -709,12 +733,12 @@
 
       { col: 1, item: "빵삼겹", supplier: "(포크)", codes: "6956", erpName: "돈빵삼겹(포크)", suffix: "", type: "standard" },
 
-      { col: 1, item: "미삼", supplier: "(대산)", codes: "1572", erpName: "돈미삼겹(대산)", suffix: "", type: "standard" },
+      { col: 1, item: "미삼", "supplier": "(대산)", codes: "1572", erpName: "돈미삼겹(대산)", suffix: "", type: "standard" },
       { col: 1, item: "미삼", supplier: "(포크)", codes: "6919", erpName: "돈미삼겹(포크)", suffix: "", type: "standard" },
       { col: 1, item: "미삼", supplier: "(정담)", codes: "7047", erpName: "돈미박삼겹살(정담)", suffix: "", type: "standard" },
 
       { col: 1, item: "암미삼", supplier: "(대산)", codes: "1609", erpName: "돈미삼겹(암)대산", suffix: "", type: "standard" },
-      { col: 1, item: "암미삼", supplier: "(포크)", codes: "6920", erpName: "돈암미삼(포크)", suffix: "", type: "standard" },
+      { col: 1, item: "암미삼", supplier: "(포크)", "codes": "6920", erpName: "돈암미삼(포크)", suffix: "", type: "standard" },
 
       { col: 1, item: "특미삼", supplier: "(대산)", codes: "1825", erpName: "돈특미삼(대산) (육안선별)", suffix: "", type: "standard" },
       { col: 1, item: "특미삼", supplier: "(포크)", codes: "6922", erpName: "돈특미삼(포크) (육안선별)", suffix: "", type: "standard" },
@@ -728,7 +752,6 @@
 
       { col: 1, item: "B목살", supplier: "(정담)", codes: "7066", erpName: "돈B목심(정담한돈)", suffix: "", type: "standard" },
 
-      // [2열: 전지 · 갈비 · 등심 · 안심 · 사태 · 앞미사태]
       { col: 2, item: "미전지", supplier: "(대산)", codes: "1573", erpName: "돈미전지(대산)", suffix: "", type: "standard" },
       { col: 2, item: "미전지", supplier: "(포크)", codes: "6925", erpName: "돈미전지(포크)", suffix: "", type: "standard" },
       { col: 2, item: "미전지", supplier: "(정담)", codes: "7050", erpName: "미박앞다리살(정담)", suffix: "", type: "standard" },
@@ -740,6 +763,7 @@
 
       { col: 2, item: "갈비", supplier: "(대산)", codes: "1566", erpName: "돈갈비(대산)", suffix: "", type: "standard" },
       { col: 2, item: "갈비", supplier: "(포크)", codes: "6928", erpName: "돈갈비(포크)", suffix: "", type: "standard" },
+      { col: 2, item: "갈비", supplier: "(정담)", codes: "7058", erpName: "돈갈비(정담한돈)", suffix: "", type: "standard" },
 
       { col: 2, item: "등갈비", supplier: "(대산)", codes: "1574", erpName: "돈등갈비(대산)", suffix: "", type: "standard" },
       { col: 2, item: "등갈비", supplier: "(포크)", codes: "6929", erpName: "돈등갈비(포크)", suffix: "", type: "standard" },
@@ -750,16 +774,15 @@
       { col: 2, item: "등심", supplier: "(정담)", codes: "", erpName: "돈등심(정담한돈)", suffix: "", type: "standard" },
 
       { col: 2, item: "안심", supplier: "(포크)", codes: "6930", erpName: "돈안심f(포크빌리지)", suffix: "", type: "standard" },
-      { col: 2, item: "안심", supplier: "(정담)", codes: "", erpName: "돈안심(정담한돈)", suffix: "", type: "standard" },
+      { col: 2, item: "안심", supplier: "(정담)", codes: "7068", erpName: "돈안심(정담한돈)", suffix: "", type: "standard" },
 
       { col: 2, item: "사태", supplier: "(대산)", codes: "1603", erpName: "돈사태(대산)", suffix: "", type: "standard" },
       { col: 2, item: "사태", supplier: "(포크)", codes: "6932", erpName: "돈사태(포크)", suffix: "", type: "standard" },
-      { col: 2, item: "사태", supplier: "(정담)", codes: "7053", erpName: "돈사태(정담한돈)", suffix: "", type: "standard" },
+      { col: 2, item: "사태", supplier: "(정담)", codes: "7053", erpName: "돈사태(정담한돈)", suffix: "", "type": "standard" },
 
       { col: 2, item: "앞미사태", supplier: "(대산)", codes: "1670", erpName: "돈(앞)미사태(대산)", suffix: "", type: "standard" },
       { col: 2, item: "앞미사태", supplier: "(포크)", codes: "6933", erpName: "돈미사태(앞)포크", suffix: "", type: "standard" },
 
-      // [3열: 특수부위 · 후지 · 등뼈 · 수입육]
       { col: 3, item: "항정", supplier: "(대산)", codes: "1570", erpName: "돈항정(대산)", suffix: "", type: "standard" },
       { col: 3, item: "항정", supplier: "(포크)", codes: "6934", erpName: "돈항정(포크)", suffix: "", type: "standard" },
       { col: 3, item: "항정", supplier: "(정담)", codes: "7055", erpName: "돈항정살(정담한돈)", suffix: "", type: "standard" },
@@ -774,7 +797,7 @@
 
       { col: 3, item: "미후지", supplier: "(황금)", codes: "", erpName: "미후지(황금)", suffix: "", type: "standard" },
       { col: 3, item: "미후지", supplier: "(포크)", codes: "6938", erpName: "돈미후지f(포크빌리지)", suffix: "", type: "standard" },
-      { col: 3, item: "미후지", supplier: "(정담)", codes: "", erpName: "미박뒷다리살(정담)", suffix: "", type: "standard" },
+      { col: 3, item: "미후지", supplier: "(정담)", codes: "7059", erpName: "미박뒷다리살(정담)", suffix: "", type: "standard" },
 
       { col: 3, item: "후지", supplier: "(황금)", codes: "", erpName: "후지(황금)", suffix: "", type: "standard" },
       { col: 3, item: "후지", supplier: "(정담)", codes: "7060", erpName: "돈후지3mmf(정담한돈)", suffix: "", type: "standard" },
@@ -788,43 +811,175 @@
       { col: 3, item: "냉장 알목심f PR", supplier: "IBP", codes: "4775", erpName: "냉장 알목심f PR", suffix: "", type: "import_block" },
       { col: 3, item: "냉장 살치f PR", supplier: "엑셀", codes: "4243", erpName: "냉장 살치f PR", suffix: "", type: "import_block" },
       { col: 3, item: "냉장 늑간f CH NBP", supplier: "-", codes: "4462", erpName: "냉장 늑간f CH NBP", suffix: "", type: "import_inline" },
-      { col: 3, item: "냉장 수입 올리멜 삼겹", supplier: "올리멜", codes: "3086", erpName: "냉장 수입 올리멜 삼겹", suffix: "~12/18", type: "import_inline" },
-      { col: 3, item: "냉장 수입 올리멜 목살", supplier: "올리멜", codes: "3124", erpName: "냉장 수입 올리멜 목살", suffix: "~12/18", type: "import_inline" }
+      { col: 3, item: "냉장 수입 올리멜 삼겹", supplier: "올리멜", codes: "3086", erpName: "냉장 수입 올리멜 삼겹", suffix: "", type: "import_inline" },
+      { col: 3, item: "냉장 수입 올리멜 목살", supplier: "올리멜", codes: "3124", erpName: "냉장 수입 올리멜 목살", suffix: "", type: "import_inline" }
     ];
 
-    const STORAGE_KEY = "vatpda_inventory_mapping_v16";
-    let templateData = loadMapping();
+    const OVERRIDE_STORAGE_KEY = "vatpda_mapping_user_override_v1";
+    let permanentBaseMappings = JSON.parse(JSON.stringify(EMBEDDED_PERMANENT_MAPPINGS));
+    let templateData = JSON.parse(JSON.stringify(permanentBaseMappings));
+    let isExternalJsonLoaded = false;
     let lastParsedWorkbook = null;
     let insertAfterIdx = null;
     let inboundItems = [];
+
+    // 시작 시 같은 경로의 inventory_mapping.json 자동 로드 시도 (GitHub Pages / 웹서버 환경)
+    async function initMappings() {
+      try {
+        const res = await fetch("./inventory_mapping.json?v=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : (Array.isArray(data.mappings) ? data.mappings : null);
+          if (list && list.length > 0) {
+            permanentBaseMappings = JSON.parse(JSON.stringify(list));
+            isExternalJsonLoaded = true;
+          }
+        }
+      } catch (e) {
+        // 로컬 file:// 실행 시 내장 고정 JSON 사용
+      }
+
+      // 사용자가 브라우저에서 추가/수정한 임시 오버라이드가 있으면 불러오기
+      try {
+        const savedOverride = localStorage.getItem(OVERRIDE_STORAGE_KEY);
+        if (savedOverride) {
+          const parsed = JSON.parse(savedOverride);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            templateData = parsed;
+          } else {
+            templateData = JSON.parse(JSON.stringify(permanentBaseMappings));
+          }
+        } else {
+          templateData = JSON.parse(JSON.stringify(permanentBaseMappings));
+        }
+      } catch (e) {
+        templateData = JSON.parse(JSON.stringify(permanentBaseMappings));
+      }
+
+      updateJsonStatusBadge();
+      renderMappingTable();
+      renderEmptySummary();
+    }
+
+    function isRowDifferentFromBase(row) {
+      return !permanentBaseMappings.some(b =>
+        b.col === row.col &&
+        b.item === row.item &&
+        b.supplier === row.supplier &&
+        b.codes === row.codes &&
+        (b.suffix || "") === (row.suffix || "") &&
+        b.type === row.type
+      );
+    }
+
+    function hasAnyCustomModification() {
+      if (templateData.length !== permanentBaseMappings.length) return true;
+      return templateData.some((row, i) => {
+        const b = permanentBaseMappings[i];
+        return !b || b.col !== row.col || b.item !== row.item || b.supplier !== row.supplier ||
+               b.codes !== row.codes || (b.suffix || "") !== (row.suffix || "") || b.type !== row.type;
+      });
+    }
+
+    function updateJsonStatusBadge() {
+      const badge = document.getElementById("jsonStatusBadge");
+      const modified = hasAnyCustomModification();
+      if (modified) {
+        badge.className = "json-status-badge modified";
+        badge.textContent = "✏️ JSON 기준 + 추가/수정됨 (영구저장 가능)";
+      } else {
+        badge.className = "json-status-badge";
+        badge.textContent = isExternalJsonLoaded
+          ? "🔒 inventory_mapping.json 고정 적용됨"
+          : "🔒 고정 JSON 기준 적용됨";
+      }
+    }
+
+    function saveUserOverride() {
+      if (hasAnyCustomModification()) {
+        localStorage.setItem(OVERRIDE_STORAGE_KEY, JSON.stringify(templateData));
+      } else {
+        localStorage.removeItem(OVERRIDE_STORAGE_KEY);
+      }
+      updateJsonStatusBadge();
+    }
+
+    // 현재 수정/추가된 매핑을 inventory_mapping.json 파일로 영구 저장(다운로드)
+    function exportMappingJSON() {
+      const payload = {
+        version: "1.0",
+        updatedAt: new Date().toISOString().slice(0, 10),
+        description: "미트포앤 재고현황 고정 상품코드 매핑표",
+        mappings: templateData.map(r => ({
+          col: Number(r.col) || 1,
+          item: r.item || "",
+          supplier: r.supplier || "",
+          codes: r.codes || "",
+          erpName: r.erpName || "",
+          suffix: r.suffix || "",
+          type: r.type || "standard"
+        }))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "inventory_mapping.json";
+      a.click();
+
+      // 다운로드한 상태를 새 고정 기준으로 반영
+      permanentBaseMappings = JSON.parse(JSON.stringify(payload.mappings));
+      localStorage.removeItem(OVERRIDE_STORAGE_KEY);
+      updateJsonStatusBadge();
+      renderMappingTable();
+      showToast("inventory_mapping.json 파일이 저장되었습니다!");
+    }
+
+    // 저장해둔 inventory_mapping.json 파일 불러오기
+    function importMappingJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.mappings) ? parsed.mappings : null);
+          if (!list || list.length === 0) {
+            showToast("올바른 매핑 JSON 파일이 아닙니다.");
+            return;
+          }
+          permanentBaseMappings = JSON.parse(JSON.stringify(list));
+          templateData = JSON.parse(JSON.stringify(list));
+          isExternalJsonLoaded = true;
+          localStorage.removeItem(OVERRIDE_STORAGE_KEY);
+          updateJsonStatusBadge();
+          renderMappingTable();
+          reparseCurrent();
+          showToast(`'${file.name}' 매핑(${list.length}개)을 불러왔습니다!`);
+        } catch (err) {
+          showToast("JSON 파일을 읽는 중 오류가 발생했습니다.");
+        }
+      };
+      reader.readAsText(file, "utf-8");
+      event.target.value = "";
+    }
+
+    // 브라우저 임시 추가/수정분을 버리고 고정 JSON 기준으로 복원
+    function resetToPermanentJSON() {
+      if (!confirm("임시 수정·추가한 내용을 초기화하고 고정된 JSON 기준으로 되돌릴까요?")) return;
+      templateData = JSON.parse(JSON.stringify(permanentBaseMappings));
+      insertAfterIdx = null;
+      localStorage.removeItem(OVERRIDE_STORAGE_KEY);
+      updateJsonStatusBadge();
+      renderMappingTable();
+      reparseCurrent();
+      showToast("고정 JSON 기준으로 복원되었습니다.");
+    }
 
     function switchTab(tab) {
       document.getElementById("tabBtnStock").classList.toggle("active", tab === "stock");
       document.getElementById("tabBtnInbound").classList.toggle("active", tab === "inbound");
       document.getElementById("panelStock").classList.toggle("active", tab === "stock");
       document.getElementById("panelInbound").classList.toggle("active", tab === "inbound");
-    }
-
-    function loadMapping() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) return JSON.parse(saved);
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_TEMPLATE));
-    }
-
-    function saveMapping() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(templateData));
-    }
-
-    function resetMapping() {
-      if (!confirm("상품코드 매핑 설정을 기본값으로 초기화할까요?")) return;
-      templateData = JSON.parse(JSON.stringify(DEFAULT_TEMPLATE));
-      insertAfterIdx = null;
-      saveMapping();
-      renderMappingTable();
-      reparseCurrent();
-      showToast("기본값으로 초기화되었습니다.");
     }
 
     function openInsertAt(idx) {
@@ -858,7 +1013,7 @@
 
       templateData.splice(insertAfterIdx + 1, 0, { col, item, supplier, codes, erpName, suffix, type });
       insertAfterIdx = null;
-      saveMapping();
+      saveUserOverride();
       renderMappingTable();
       reparseCurrent();
       showToast(`'${item} ${supplier}' 항목이 추가되었습니다!`);
@@ -870,7 +1025,7 @@
       const temp = templateData[idx];
       templateData[idx] = templateData[target];
       templateData[target] = temp;
-      saveMapping();
+      saveUserOverride();
       renderMappingTable();
       reparseCurrent();
     }
@@ -880,7 +1035,7 @@
       if (!confirm(`'${row.item} ${row.supplier}' 항목을 삭제할까요?`)) return;
       templateData.splice(idx, 1);
       if (insertAfterIdx === idx) insertAfterIdx = null;
-      saveMapping();
+      saveUserOverride();
       renderMappingTable();
       reparseCurrent();
       showToast("삭제되었습니다.");
@@ -935,12 +1090,19 @@
       if (insertAfterIdx === -1) tbody.appendChild(createInsertEditorRow(-1));
 
       templateData.forEach((row, idx) => {
+        const isCustom = isRowDifferentFromBase(row);
         const tr = document.createElement("tr");
+        if (isCustom) tr.className = "row-custom";
         tr.innerHTML = `
           <td><input class="tbl-input bold" value="${row.item}" data-idx="${idx}" data-field="item" /></td>
           <td><input class="tbl-input" value="${row.supplier}" data-idx="${idx}" data-field="supplier" placeholder="(거래처)" /></td>
           <td><input class="tbl-input" value="${row.codes}" data-idx="${idx}" data-field="codes" placeholder="코드" /></td>
-          <td><input class="tbl-input" value="${row.erpName || ""}" data-idx="${idx}" data-field="erpName" placeholder="ERP상품명" /></td>
+          <td>
+            <div style="display:flex; align-items:center; gap:4px;">
+              <input class="tbl-input" value="${row.erpName || ""}" data-idx="${idx}" data-field="erpName" placeholder="ERP상품명" />
+              ${isCustom ? '<span class="custom-tag">추가/수정</span>' : ''}
+            </div>
+          </td>
           <td><input class="tbl-input" value="${row.suffix}" data-idx="${idx}" data-field="suffix" placeholder="~12/18" /></td>
           <td>
             <select class="tbl-select" data-idx="${idx}" data-field="col">
@@ -968,9 +1130,10 @@
           const idx = Number(e.target.dataset.idx);
           const field = e.target.dataset.field;
           templateData[idx][field] = field === "col" ? Number(e.target.value) : e.target.value.trim();
-          saveMapping();
+          saveUserOverride();
+          renderMappingTable();
           reparseCurrent();
-          showToast("설정이 저장되었습니다.");
+          showToast("수정 사항이 반영되었습니다.");
         });
       });
     }
@@ -1461,11 +1624,18 @@
       const extracted = [];
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
+      let docMonth = String(new Date().getMonth() + 1);
       let docDay = fallbackDay || String(new Date().getDate());
       const mDate = text.match(/202\d[-./](\d{2})[-./](\d{2})/);
-      if (mDate) docDay = String(parseInt(mDate[2], 10));
-      const mTraceDate = text.match(/L1\d{4}(\d{2})\d{7}/);
-      if (mTraceDate) docDay = String(parseInt(mTraceDate[1], 10));
+      if (mDate) {
+        docMonth = String(parseInt(mDate[1], 10));
+        docDay = String(parseInt(mDate[2], 10));
+      }
+      const mTraceDate = text.match(/L1\d{2}(\d{2})(\d{2})\d{7}/);
+      if (mTraceDate) {
+        docMonth = String(parseInt(mTraceDate[1], 10));
+        docDay = String(parseInt(mTraceDate[2], 10));
+      }
 
       let supplier = "(포크)";
       if ((text.includes("이력") && text.includes("집계")) || text.includes("6807")) {
@@ -1486,7 +1656,7 @@
           const rawName = mDaesan[1].trim();
           const box = parseInt(mDaesan[2], 10);
           const kg = parseFloat(mDaesan[3].replace(/,/g, ""));
-          extracted.push({ day: docDay, supplier: "(대산)", stdItem: normalizeCutName(rawName), rawName, box, kg });
+          extracted.push({ month: docMonth, day: docDay, supplier: "(대산)", stdItem: normalizeCutName(rawName), rawName, box, kg });
           continue;
         }
 
@@ -1495,7 +1665,7 @@
           const rawName = mJeongdam[1].trim();
           const box = parseInt(mJeongdam[2], 10);
           const kg = parseFloat(mJeongdam[3].replace(/,/g, ""));
-          extracted.push({ day: docDay, supplier: "(정담)", stdItem: normalizeCutName(rawName), rawName, box, kg });
+          extracted.push({ month: docMonth, day: docDay, supplier: "(정담)", stdItem: normalizeCutName(rawName), rawName, box, kg });
           continue;
         }
 
@@ -1509,6 +1679,7 @@
           seenSignatures.add(sig);
 
           extracted.push({
+            month: docMonth,
             day: docDay,
             supplier,
             stdItem: normalizeCutName(rawName),
@@ -1529,6 +1700,7 @@
           seenSignatures.add(sig);
 
           extracted.push({
+            month: docMonth,
             day: docDay,
             supplier,
             stdItem: normalizeCutName(rawName),
@@ -1620,6 +1792,7 @@
       row.kg = Number((row.kg - moveKg).toFixed(2));
 
       inboundItems.splice(idx + 1, 0, {
+        month: row.month,
         day: row.day,
         supplier: row.supplier,
         stdItem: targetCutName,
@@ -1664,8 +1837,16 @@
     }
 
     function addInboundRow() {
-      const today = String(new Date().getDate());
-      inboundItems.push({ day: today, supplier: "(포크)", stdItem: "삼겹", rawName: "둔포축산(직접입력)", box: 1, kg: 0 });
+      const now = new Date();
+      inboundItems.push({
+        month: String(now.getMonth() + 1),
+        day: String(now.getDate()),
+        supplier: "(포크)",
+        stdItem: "삼겹",
+        rawName: "둔포축산(직접입력)",
+        box: 1,
+        kg: 0
+      });
       renderInboundUI();
     }
 
@@ -1730,7 +1911,8 @@
         });
       });
 
-      const dayLabel = inboundItems[0]?.day ? `11월 ${inboundItems[0].day}일 입고현황` : "입고현황";
+      const mLabel = inboundItems[0]?.month || String(new Date().getMonth() + 1);
+      const dayLabel = inboundItems[0]?.day ? `${mLabel}월 ${inboundItems[0].day}일 입고현황` : "입고현황";
       const bySupplier = new Map();
       inboundItems.forEach(r => {
         if (!bySupplier.has(r.supplier)) bySupplier.set(r.supplier, new Map());
@@ -1765,15 +1947,15 @@
         showToast("저장할 입고 내역이 없습니다.");
         return;
       }
-      const header = ["일자", "거래처", "표준품목", "원본품목명", "박스", "중량(kg)"];
+      const header = ["월", "일자", "거래처", "표준품목", "원본품목명", "박스", "중량(kg)"];
       const csvRows = [header.join(",")];
       inboundItems.forEach(r => {
-        csvRows.push([r.day, r.supplier, r.stdItem, `"${r.rawName}"`, r.box, r.kg].join(","));
+        csvRows.push([r.month || "", r.day, r.supplier, r.stdItem, `"${r.rawName}"`, r.box, r.kg].join(","));
       });
       const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `입고내역_${inboundItems[0]?.day || "정리"}.csv`;
+      a.download = `입고내역_${inboundItems[0]?.month || ""}월_${inboundItems[0]?.day || "정리"}일.csv`;
       a.click();
     }
 
@@ -1811,8 +1993,8 @@
       setTimeout(() => t.classList.remove("show"), 2200);
     }
 
-    renderMappingTable();
-    renderEmptySummary();
+    // 초기화 실행
+    initMappings();
   </script>
 </body>
 </html>
