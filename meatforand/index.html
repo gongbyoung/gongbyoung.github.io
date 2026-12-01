@@ -1311,6 +1311,36 @@
                 </div>
             </details>
         </div>
+        <div class="section-card" style="border-color:#93c5fd;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <h3 style="margin:0;">🧠 발주목록 [✕] 제외 알고리즘 규칙 관리 (동일 납품일 기준)</h3>
+                    <span id="learnedOrderExcludeCountBadge" class="badge b-client">활성 0 / 총 0건</span>
+                </div>
+                <button type="button" class="btn gray sm" onclick="clearAllLearnedOrderExcludeRules()">전체 규칙 초기화</button>
+            </div>
+            <p style="margin:0 0 8px 0; font-size:11.5px; color:#475569;">
+                • 발주목록에서 <b>[✕]</b>로 뺀 건의 <b>납품일(targetDeliveryDate) + 거래처 + 정규화 본문</b> 패턴이 알고리즘에 저장되어, 같은 납품일에 동일 내용이 들어오면 자동으로 제외됩니다. 잘못 뺀 규칙은 체크 해제하거나 <b>되돌리기(삭제)</b>로 복구할 수 있습니다.
+            </p>
+            <div class="table-wrap" style="max-height:220px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:52px; text-align:center;">적용</th>
+                            <th style="width:105px;">납품일</th>
+                            <th style="width:110px;">거래처</th>
+                            <th>원문 요약</th>
+                            <th style="width:170px;">정규화 패턴</th>
+                            <th style="width:115px; text-align:center;">복구</th>
+                        </tr>
+                    </thead>
+                    <tbody id="learnedOrderExcludeTableBody">
+                        <tr><td colspan="6" style="text-align:center; padding:12px; color:#64748b;">학습된 발주 제외 규칙이 없습니다.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
         <div class="section-card">
             <h3>🏢 3단계: 거래처 목록 CSV 관리 (로컬 `clients.csv` 병합 & VWorld 지도 주소 연동)</h3>
             <p>
@@ -1514,8 +1544,32 @@
         <div id="looseTileGrid" class="order-tile-grid"></div>
     </div>
 
-    <!-- ==================== [페이지 4: 재고정리·창고랙 & 바코드 시스템 (신설)] ==================== -->
+    <!-- ==================== [페이지 4: 재고정리·창고랙 & 바코드 시스템] ==================== -->
     <div id="pageStockOrg" class="tab-page">
+        <!-- 0. 매입방 입고 품목 승인 / 빼기 목록 -->
+        <div class="section-card" style="padding:10px; margin-bottom:10px; border-color:#93c5fd;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                <h3 style="margin:0;">📥 매입방 입고 품목 검토 (메이커 · 품목 · 수량 · 비고)</h3>
+                <span id="inboundRoomSummaryBadge" class="badge b-weight">대기 0건 · 승인 0건</span>
+            </div>
+            <div class="table-wrap" style="max-height:220px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:90px;">메이커</th>
+                            <th style="width:140px;">품목</th>
+                            <th style="width:110px;">수량</th>
+                            <th>비고</th>
+                            <th style="width:125px; text-align:center;">처리</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inboundRoomTableBody">
+                        <tr><td colspan="5" style="text-align:center; padding:14px; color:#64748b;">매입방 입고 품목 대기 중...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
         <!-- 1. 바코드 실시간 스캔 및 입·출고/랙배정 배너 -->
         <div class="barcode-scanner-banner">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
@@ -1621,8 +1675,33 @@
         </div>
     </div>
 
-    <!-- ==================== [페이지 5: 발주차감 잔여재고] ==================== -->
+    <!-- ==================== [페이지 5: 발주차감 잔여재고 & 직원방 공지 목록] ==================== -->
     <div id="page5" class="tab-page">
+        <div class="section-card" style="padding:10px; margin-bottom:10px; border-color:#93c5fd;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <h3 style="margin:0;">📢 직원방 공지 사항 목록</h3>
+                    <span id="staffNoticeCountBadge" class="badge b-client">0건</span>
+                </div>
+                <button type="button" class="btn gray sm" onclick="restoreHiddenStaffNotices()">제외된 공지 복원</button>
+            </div>
+            <div class="table-wrap" style="max-height:200px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:115px;">날짜.시간</th>
+                            <th style="width:95px;">발신자</th>
+                            <th>내용</th>
+                            <th style="width:105px; text-align:center;">목록관리</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staffNoticeListBody">
+                        <tr><td colspan="4" style="text-align:center; padding:12px; color:#64748b;">직원방 공지 대기 중...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
         <div class="filter-bar">
             <div>
                 <b style="color:var(--primary); font-size:14px;">⚖️ 발주 차감 잔여재고 계산표 (현재 재고 - 당일 발주)</b>
@@ -1935,15 +2014,15 @@
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
-<script src="js/1_state_utils.js?v=20261130a"></script>
-<script src="js/2_auth_admin.js?v=20261130a"></script>
-<script src="js/3_kakao_parser.js?v=20261130a"></script>
-<script src="js/4_orders_loose.js?v=20261130a"></script>
-<script src="js/5_stock_barcode.js?v=20261130a"></script>
-<script src="js/6_excel_stock_page.js?v=20261130a"></script>
-<script src="js/7_dispatch_map.js?v=20261130a"></script>
-<script src="js/8_bgm_nav_init.js?v=20261130a"></script>
-<script src="js/9_kakao_github_sync.js?v=20261130a"></script>
+<script src="js/1_state_utils.js?v=20261201c"></script>
+<script src="js/2_auth_admin.js?v=20261201c"></script>
+<script src="js/3_kakao_parser.js?v=20261201c"></script>
+<script src="js/4_orders_loose.js?v=20261201c"></script>
+<script src="js/5_stock_barcode.js?v=20261201c"></script>
+<script src="js/6_excel_stock_page.js?v=20261201c"></script>
+<script src="js/7_dispatch_map.js?v=20261201c"></script>
+<script src="js/8_bgm_nav_init.js?v=20261201c"></script>
+<script src="js/9_kakao_github_sync.js?v=20261201c"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');
