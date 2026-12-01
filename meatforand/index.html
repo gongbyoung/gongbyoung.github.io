@@ -1206,6 +1206,107 @@
       font-size: 17px !important;
     }
   }
+
+  /* =========================================================================
+     [하단 고정 탭바 (팝업 메뉴 대체 · 원터치 탭 이동)]
+     ========================================================================= */
+  .mf-bottom-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9450;
+    background: #0f172a;
+    border-top: 2px solid #334155;
+    box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.28);
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 4px 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mf-bottom-tabbar-scroll {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .mf-bottom-tabbar-btn {
+    flex: 1 0 auto;
+    min-width: 74px;
+    min-height: 46px;
+    padding: 5px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    white-space: nowrap;
+    transition: all 0.14s;
+  }
+  .mf-bottom-tabbar-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .mf-bottom-tabbar-btn.active {
+    background: #2563eb;
+    border-color: #60a5fa;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);
+  }
+  .mf-bottom-tabbar-btn.disabled-perm {
+    display: none !important;
+  }
+  .mf-bottom-tabbar-btn .tb-num {
+    font-size: 10.5px;
+    opacity: 0.85;
+    line-height: 1.1;
+  }
+  .mf-bottom-tabbar-btn .tb-lbl {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .mf-bottom-tabbar-utils {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .mf-tabbar-util-btn {
+    min-height: 46px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mf-tabbar-util-btn.bgm {
+    color: #fde68a;
+  }
+  .mf-tabbar-util-btn.bgm.playing {
+    background: #059669;
+    color: #ffffff;
+    border-color: #34d399;
+  }
+  @media (max-width: 900px) {
+    body { padding-bottom: 76px !important; }
+    .mf-bottom-tabbar-btn { min-width: 68px; min-height: 50px; padding: 5px 6px; }
+    .mf-bottom-tabbar-btn .tb-lbl { font-size: 12px; }
+  }
 </style>
 </head>
 <body class="ui-desktop">
@@ -1359,14 +1460,17 @@
         </div>
     </div>
 
-    <!-- ==================== [페이지 2: 엑셀 재고파악 & 카톡공유용 요약표] ==================== -->
+    <!-- ==================== [페이지 2: 엑셀 재고파악 & 한장 요약표 + 금일 전체 발주량 표] ==================== -->
     <div id="pageExcelStock" class="tab-page">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <div>
                 <b style="font-size:15px; color:var(--primary);">📊 엑셀 재고 파악 자동 완성 & 한장 요약표</b>
-                <span style="font-size:11.5px; color:#4b5563; margin-left:6px;">(ERP 재고현황 엑셀 업로드 → 카톡공유용 텍스트 자동생성 & 전산재고 원클릭 반영)</span>
+                <span style="font-size:11.5px; color:#b45309; font-weight:bold; margin-left:6px;">(25일 이후부터는 이월된 전표로 수량 불일치 有)</span>
             </div>
-            <span id="pdsStatusBadge" class="badge" style="background:#2563eb; padding:4px 10px;">엑셀 파일 대기 중</span>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <span id="pdsJsonStatusBadge" class="badge b-order">🔒 고정 JSON 기준 적용됨</span>
+                <span id="pdsStatusBadge" class="badge" style="background:#2563eb; padding:4px 10px;">엑셀 파일 대기 중</span>
+            </div>
         </div>
 
         <div class="pds-top-grid">
@@ -1381,43 +1485,52 @@
                 <div class="filter-bar" style="margin-bottom:8px;">
                     <div class="filter-group">
                         <button type="button" class="btn btn-kakao sm" onclick="pdsCopyOutput()">💬 카톡 공유용 복사</button>
-                        <button type="button" class="btn green sm" onclick="pdsApplyToErpStock()">✅ 사내 전산재고에 바로 반영</button>
+                        <button type="button" class="btn green sm" onclick="pdsApplyToErpStock()">✅ 사내 전산재고 반영</button>
                         <button type="button" class="btn sm" onclick="pdsReparseCurrent()">🔄 다시 생성</button>
                     </div>
-                    <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:4px;">
-                        <input type="checkbox" id="pdsKakaoAlignChk" checked onchange="pdsReparseCurrent()" />
-                        카톡 전각 줄맞춤
-                    </label>
+                    <div class="filter-group">
+                        <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                            <input type="checkbox" id="pdsHideZeroSupplierChk" checked onchange="pdsReparseCurrent()" />
+                            0박 거래처 숨김
+                        </label>
+                        <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                            <input type="checkbox" id="pdsKakaoAlignChk" checked onchange="pdsReparseCurrent()" />
+                            카톡 줄맞춤
+                        </label>
+                    </div>
                 </div>
 
                 <textarea id="pdsOutput" placeholder="엑셀 파일을 올리면 카카오톡 공유용 줄맞춤 텍스트가 이곳에 자동 완성됩니다."></textarea>
             </div>
 
-            <!-- 우측: 상품코드 매핑 설정 -->
+            <!-- 우측: 상품코드 매핑 설정 (영구 JSON 연동) -->
             <div class="section-card" style="margin-bottom:0;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-                    <b style="color:var(--primary); font-size:13px;">⚙️ 상품코드 매핑 설정 (행별 + 로 중간 삽입)</b>
+                    <b style="color:var(--primary); font-size:13px;">⚙️ 상품코드 매핑 설정 (고정 JSON 기준 + 추가/수정)</b>
                     <div class="filter-group">
-                        <button type="button" class="btn sm" onclick="pdsOpenInsertAt(-1)">+ 맨 위 추가</button>
-                        <button type="button" class="btn sm" onclick="pdsOpenInsertAt(pdsTemplateData.length - 1)">+ 맨 아래 추가</button>
-                        <button type="button" class="btn gray sm" onclick="pdsResetMapping()">초기화</button>
+                        <button type="button" class="btn sm" onclick="pdsOpenInsertAt(-1)">+ 맨 위</button>
+                        <button type="button" class="btn sm" onclick="pdsOpenInsertAt(pdsTemplateData.length - 1)">+ 맨 아래</button>
+                        <button type="button" class="btn green sm" onclick="pdsExportMappingJSON()">💾 JSON 저장</button>
+                        <button type="button" class="btn sm" onclick="document.getElementById('pdsJsonFileInput').click()">📂 JSON 열기</button>
+                        <button type="button" class="btn gray sm" onclick="pdsResetToPermanentJSON()">🔄 복원</button>
+                        <input type="file" id="pdsJsonFileInput" accept=".json" style="display:none;" onchange="pdsImportMappingJSON(event)" />
                     </div>
                 </div>
                 <p style="margin:0 0 6px 0; font-size:11px;">
-                    원하는 줄 우측의 <b>+</b> 버튼을 누르면 <b>바로 그 줄 아래</b>에 다른 메이커/품목을 끼워 넣을 수 있습니다.
+                    고정 JSON 기준으로 동작하며, 행별 <b>+</b>로 신규 메이커를 끼워 넣거나 <b>[💾 JSON 저장]</b>으로 영구 보관할 수 있습니다.
                 </p>
 
                 <div class="pds-mapping-wrap">
                     <table class="pds-map-tbl">
                         <thead>
                             <tr>
-                                <th style="width:17%">품목</th>
-                                <th style="width:14%">메이커</th>
-                                <th style="width:15%">상품코드</th>
-                                <th style="width:21%">ERP 상품명 메모</th>
-                                <th style="width:12%">고정표기</th>
+                                <th style="width:16%">품목</th>
+                                <th style="width:13%">메이커</th>
+                                <th style="width:14%">상품코드</th>
+                                <th style="width:24%">ERP 상품명 메모</th>
+                                <th style="width:11%">고정표기</th>
                                 <th style="width:9%">열</th>
-                                <th style="width:12%">관리</th>
+                                <th style="width:13%">관리</th>
                             </tr>
                         </thead>
                         <tbody id="pdsMappingBody"></tbody>
@@ -1428,12 +1541,12 @@
             </div>
         </div>
 
-        <!-- 하단: 전체 표 한장 요약 페이지 -->
-        <div id="pdsOnePageSection" class="pds-sheet-section">
+        <!-- 중단: 전체 재고 현황 요약표 (한장 보기) -->
+        <div id="pdsOnePageSection" class="pds-sheet-section" style="margin-bottom:12px;">
             <div class="pds-sheet-header">
                 <div style="display:flex; align-items:baseline; gap:8px;">
                     <h3 id="pdsSheetTitle" style="margin:0; font-size:15px; color:#0f172a;">전체 재고 현황 요약표 (한장 보기)</h3>
-                    <span style="font-size:11px; color:#64748b;">재고 보유 품목 강조 · 0박 품목 흐림 처리</span>
+                    <span style="font-size:11px; color:#64748b;">보유 강조 · 0박 흐림</span>
                 </div>
                 <div class="filter-group">
                     <span style="background:#f1f5f9; border:1px solid #cbd5e1; padding:3px 7px; border-radius:5px; font-size:11px; font-weight:bold;">
@@ -1451,6 +1564,39 @@
             </div>
 
             <div id="pdsOnepageGrid" class="pds-onepage-grid"></div>
+        </div>
+
+        <!-- 하단: 금일 전체 발주량 표 -->
+        <div class="section-card" style="padding:12px; border-color:#93c5fd;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <h3 style="margin:0;">📦 금일 전체 발주량 표 (품목별 총 발주 박스 · 낱개 합계)</h3>
+                    <span id="todayOrderVolumeSummaryBadge" class="badge b-client">0개 품목 · 총 0박스</span>
+                </div>
+                <div class="filter-group">
+                    <button type="button" class="btn orange sm" onclick="copyKakaoOrderCheckText()">💬 발주체크 카톡복사</button>
+                    <button type="button" class="btn green sm" onclick="downloadTodayOrderVolumeCsv()">📥 금일 발주량 CSV</button>
+                    <button type="button" class="btn gray sm" onclick="renderTodayOrderVolumeTable()">🔄 새로고침</button>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:130px;">품목명</th>
+                            <th style="width:85px; text-align:right;">대산 (박스)</th>
+                            <th style="width:85px; text-align:right;">포크 (박스)</th>
+                            <th style="width:85px; text-align:right;">기타 (박스)</th>
+                            <th style="width:105px; text-align:right;">총 발주 (박스)</th>
+                            <th style="width:95px; text-align:right;">낱개/소분</th>
+                            <th>발주 거래처 내역</th>
+                        </tr>
+                    </thead>
+                    <tbody id="todayOrderVolumeBody">
+                        <tr><td colspan="7" style="text-align:center; padding:14px; color:#64748b;">금일 발주 데이터 집계 중...</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
@@ -1770,10 +1916,10 @@
             <span>4. 낱개 목록</span><span style="font-size:11px; opacity:0.8;">작업·세절·소분체크</span>
         </button>
         <button type="button" class="bottom-tab-item" data-page="pageStockOrg" onclick="switchTab('pageStockOrg', this)">
-            <span>5. 재고정리·창고랙</span><span style="font-size:11px; opacity:0.8;">3단랙·FIFO·바코드</span>
+            <span>5. 매입방 입고·기록</span><span style="font-size:11px; opacity:0.8;">3단랙·FIFO·바코드</span>
         </button>
         <button type="button" class="bottom-tab-item" data-page="page5" onclick="switchTab('page5', this)">
-            <span>6. 발주차감 잔여재고</span><span style="font-size:11px; opacity:0.8;">재고-발주 차감표</span>
+            <span>6. 직원방 반품·공지분류</span><span style="font-size:11px; opacity:0.8;">재고-발주 차감표</span>
         </button>
         <button type="button" class="bottom-tab-item" data-page="page6" onclick="switchTab('page6', this)">
             <span>7. 배송처 목록·배차</span><span style="font-size:11px; opacity:0.8;">6호차·지도·냉창</span>
@@ -1829,8 +1975,8 @@
                     <th style="text-align:center;">2.엑셀</th>
                     <th style="text-align:center;">3.발주</th>
                     <th style="text-align:center;">4.낱개</th>
-                    <th style="text-align:center;">5.재고정리</th>
-                    <th style="text-align:center;">6.잔여</th>
+                    <th style="text-align:center;">5.매입기록</th>
+                    <th style="text-align:center;">6.직원분류</th>
                     <th style="text-align:center;">7.배차</th>
                     <th style="text-align:center;">삭제</th>
                 </tr>
@@ -1945,18 +2091,35 @@
         </div>
     </div>
 </div>
-<div id="bottomFloatingDock" class="bottom-floating-dock protected-shell locked" role="navigation" aria-label="하단 빠른 메뉴 및 BGM 바">
-    <button type="button" id="btnBottomMenuTrigger" class="dock-main-btn" onclick="toggleBottomTabPopup()">
-        📑 메뉴 · 1. 데이터 입력 ▲
-    </button>
-    <button type="button" id="btnBottomSettingsTrigger" class="dock-settings-btn" onclick="openMfSettingsModal()">⚙️ 설정</button>
-    <button type="button" id="btnBottomBgmTrigger" class="dock-bgm-btn" onclick="toggleBottomBgmPopup()">
-        🎵 BGM
-    </button>
-    <button type="button" id="btnDockBgmPrev" class="dock-mini-ctrl" style="display:none;" onclick="bgmPrevTrack()" title="이전 곡">⏮</button>
-    <button type="button" id="btnDockBgmToggle" class="dock-mini-ctrl" style="display:none;" onclick="bgmTogglePlayPause()" title="재생/일시정지">⏯</button>
-    <button type="button" id="btnDockBgmNext" class="dock-mini-ctrl" style="display:none;" onclick="bgmNextTrack()" title="다음 곡">⏭</button>
-</div>
+<nav id="bottomFloatingDock" class="mf-bottom-tabbar protected-shell locked" role="navigation" aria-label="하단 고정 탭바">
+    <div class="mf-bottom-tabbar-scroll">
+        <button type="button" class="mf-bottom-tabbar-btn active" data-page="page1" onclick="switchTab('page1', this)">
+            <span class="tb-num">1</span><span class="tb-lbl">데이터입력</span>
+        </button>
+        <button type="button" class="mf-bottom-tabbar-btn" data-page="pageExcelStock" onclick="switchTab('pageExcelStock', this)">
+            <span class="tb-num">2</span><span class="tb-lbl">재고·발주량</span>
+        </button>
+        <button type="button" class="mf-bottom-tabbar-btn" data-page="page2" onclick="switchTab('page2', this)">
+            <span class="tb-num">3</span><span class="tb-lbl">발주목록</span>
+        </button>
+        <button type="button" class="mf-bottom-tabbar-btn" data-page="pageLoose" onclick="switchTab('pageLoose', this)">
+            <span class="tb-num">4</span><span class="tb-lbl">낱개목록</span>
+        </button>
+        <button type="button" class="mf-bottom-tabbar-btn" data-page="pageStockOrg" onclick="switchTab('pageStockOrg', this)">
+            <span class="tb-num">5</span><span class="tb-lbl">매입입고·기록</span>
+        </button>
+        <button type="button" class="mf-bottom-tabbar-btn" data-page="page5" onclick="switchTab('page5', this)">
+            <span class="tb-num">6</span><span class="tb-lbl">직원반품·공지</span>
+        </button>
+        <button type="button" class="mf-bottom-tabbar-btn" data-page="page6" onclick="switchTab('page6', this)">
+            <span class="tb-num">7</span><span class="tb-lbl">배송·배차</span>
+        </button>
+    </div>
+    <div class="mf-bottom-tabbar-utils">
+        <button type="button" id="btnBottomSettingsTrigger" class="mf-tabbar-util-btn" onclick="openMfSettingsModal()">⚙️ 설정</button>
+        <button type="button" id="btnBottomBgmTrigger" class="mf-tabbar-util-btn bgm" onclick="toggleBottomBgmPopup()">🎵 BGM</button>
+    </div>
+</nav>
 
 <!-- 바코드 인쇄 전용 영역 -->
 <div id="barcodePrintSheet" style="display:none; padding:16px;"></div>
@@ -1966,15 +2129,15 @@
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
-<script src="js/1_state_utils.js?v=20261201e"></script>
-<script src="js/2_auth_admin.js?v=20261201e"></script>
-<script src="js/3_kakao_parser.js?v=20261201e"></script>
-<script src="js/4_orders_loose.js?v=20261201e"></script>
-<script src="js/5_stock_barcode.js?v=20261201e"></script>
-<script src="js/6_excel_stock_page.js?v=20261201e"></script>
-<script src="js/7_dispatch_map.js?v=20261201e"></script>
-<script src="js/8_bgm_nav_init.js?v=20261201e"></script>
-<script src="js/9_kakao_github_sync.js?v=20261201e"></script>
+<script src="js/1_state_utils.js?v=20261201f"></script>
+<script src="js/2_auth_admin.js?v=20261201f"></script>
+<script src="js/3_kakao_parser.js?v=20261201f"></script>
+<script src="js/4_orders_loose.js?v=20261201f"></script>
+<script src="js/5_stock_barcode.js?v=20261201f"></script>
+<script src="js/6_excel_stock_page.js?v=20261201f"></script>
+<script src="js/7_dispatch_map.js?v=20261201f"></script>
+<script src="js/8_bgm_nav_init.js?v=20261201f"></script>
+<script src="js/9_kakao_github_sync.js?v=20261201f"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');
