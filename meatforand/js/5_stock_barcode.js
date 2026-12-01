@@ -1398,16 +1398,18 @@ window.downloadStockOrgCsv = downloadStockOrgCsv;
 
 /* =========================================================================
    14. 매입방 카톡 매입기록 목록 (`#pageStockOrg`) & 직원방 분류 목록 (`#page5`)
-       - `매입.txt` / `직원.txt` 카톡 대화 내보내기 형식(--------------- YYYY년 M월 D일 요일 --------------- / [발신자] [오전/오후 H:MM] 내용)
-         및 실시간 동기화 로그를 모두 파싱하여 목록화·분류·기록합니다.
+       - 매입방: 업체별 매입·입고 필수 건(참좋은미트, 황금비앤피, 토레인, 대산, 포크, 정담 등) +
+         나머지 분류(매입필수 / 입출고 / 반품 / 단가·시세 / 공지·기타) + [승인][삭제][공지][기록]
+       - 직원방: 필수 항목(매입발주 / 공지·차량 / 반품 / 기록 / 기타) 자동 분류 필터 +
+         [기록] 보관 목록 & [목록에서 빼기]
    ========================================================================= */
-const INBOUND_DECISION_KEY = 'mf_inbound_room_decisions_v1';
-const INBOUND_TAG_KEY = 'mf_inbound_room_tags_v1';
-const PURCHASE_ARCHIVE_KEY = 'mf_purchase_archive_records_v1';
+const INBOUND_DECISION_KEY = 'mf_inbound_room_decisions_v2';
+const INBOUND_TAG_KEY = 'mf_inbound_room_tags_v2';
+const PURCHASE_ARCHIVE_KEY = 'mf_purchase_archive_records_v2';
 
-const STAFF_NOTICE_REMOVED_KEY = 'mf_staff_notice_removed_v1';
-const STAFF_CATEGORY_OVERRIDE_KEY = 'mf_staff_category_override_v1';
-const STAFF_ARCHIVE_KEY = 'mf_staff_archive_records_v1';
+const STAFF_NOTICE_REMOVED_KEY = 'mf_staff_notice_removed_v2';
+const STAFF_CATEGORY_OVERRIDE_KEY = 'mf_staff_category_override_v2';
+const STAFF_ARCHIVE_KEY = 'mf_staff_archive_records_v2';
 
 let inboundRoomDecisions = {};
 try { inboundRoomDecisions = JSON.parse(localStorage.getItem(INBOUND_DECISION_KEY) || '{}'); } catch (e) {}
@@ -1436,6 +1438,7 @@ try {
     if (Array.isArray(sa)) staffArchiveList = sa;
 } catch (e) {}
 
+let currentPurchaseCatFilter = 'ALL';
 let currentStaffCategoryFilter = 'ALL';
 
 function parseKakaoExportTextToEntries(rawText, defaultRoom) {
@@ -1485,13 +1488,13 @@ function parseKakaoExportTextToEntries(rawText, defaultRoom) {
     return entries;
 }
 
-function getIncomingKakaoLogList(preferredRoom) {
+function getIncomingKakaoLogList() {
     const combined = [];
     const seen = new Set();
 
     const pushUnique = (item) => {
         if (!item || !item.message) return;
-        const key = `${item.room || ''}|${item.receivedAt || ''}|${item.sender || ''}|${String(item.message).trim().slice(0, 80)}`;
+        const key = `${item.room || ''}|${item.receivedAt || ''}|${item.sender || ''}|${String(item.message).trim().slice(0, 90)}`;
         if (seen.has(key)) return;
         seen.add(key);
         combined.push(item);
@@ -1507,15 +1510,6 @@ function getIncomingKakaoLogList(preferredRoom) {
 
     if (Array.isArray(window.mfManualRoomLogs)) {
         window.mfManualRoomLogs.forEach(pushUnique);
-    }
-
-    if (preferredRoom === '매입' && combined.filter(x => /매입/.test(String(x.room || ''))).length === 0) {
-        const ta = document.getElementById('inboundRawChatInput')?.value || '';
-        if (ta.trim()) parseKakaoExportTextToEntries(ta, '매입방').forEach(pushUnique);
-    }
-    if (preferredRoom === '직원' && combined.filter(x => /직원/.test(String(x.room || ''))).length === 0) {
-        const ta = document.getElementById('staffRawChatInput')?.value || '';
-        if (ta.trim()) parseKakaoExportTextToEntries(ta, '직원방').forEach(pushUnique);
     }
 
     return combined;
@@ -1535,7 +1529,7 @@ function loadRawChatFileForRoom(roomKind, event) {
         }
         if (roomKind === '매입') renderInboundPurchaseProposals();
         else renderStaffNoticesList();
-        alert(`✅ '${file.name}'에서 ${roomLabel} 카톡 ${parsed.length}건을 불러와 목록화했습니다.`);
+        alert(`✅ '${file.name}'에서 ${roomLabel} 카톡 ${parsed.length}건을 불러왔습니다.`);
     };
     reader.readAsText(file, 'utf-8');
     event.target.value = '';
@@ -1544,7 +1538,6 @@ function loadRawChatFileForRoom(roomKind, event) {
 function formatKstDateTimeDot(isoStr) {
     if (!isoStr) return '';
     const str = String(isoStr).trim();
-    // Direct match for YYYY-MM-DDTHH:MM:SS+09:00
     const m = str.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
     if (m) {
         return `${m[2]}.${m[3]} ${m[4]}:${m[5]}`;
@@ -1573,30 +1566,116 @@ function isPureNoiseMessage(msgText) {
     return false;
 }
 
-function parseMakerFromLineOrMsg(line, fullMsg) {
-    const combined = `${line} ${fullMsg}`;
-    if (/대산/.test(combined)) return '대산';
-    if (/포크|농협|둔포/.test(combined)) return '포크';
-    if (/정담/.test(combined)) return '정담';
-    if (/황금/.test(combined)) return '황금';
-    if (/토레인/.test(combined)) return '토레인';
-    if (/올리멜/.test(combined)) return '올리멜';
-    if (/테니쉬|테니스|데니쉬/.test(combined)) return '테니스';
-    if (/두메코/.test(combined)) return '두메코';
-    if (/IBP/i.test(combined)) return 'IBP';
-    if (/엑셀/.test(combined)) return '엑셀';
-    if (/삼정/.test(combined)) return '삼정';
-    if (/이나미트/.test(combined)) return '이나미트';
-    if (/신선채/.test(combined)) return '신선채';
-    if (/고향미트/.test(combined)) return '고향미트';
-    if (/참좋은미트/.test(combined)) return '참좋은미트';
-    if (/좋은축산/.test(combined)) return '좋은축산';
-    if (/도누리/.test(combined)) return '도누리';
-    if (/자연순/.test(combined)) return '자연순';
-    if (/돈울림/.test(combined)) return '돈울림';
-    if (/홍왕생/.test(combined)) return '홍왕생';
-    if (/천하제일/.test(combined)) return '천하제일';
+const KNOWN_PURCHASE_MAKERS = [
+    { key: '참좋은미트', re: /참좋은미트/ },
+    { key: '황금비앤피', re: /황금비앤피|황금비앤비|황금/ },
+    { key: '토레인', re: /토레인/ },
+    { key: '대산', re: /대산/ },
+    { key: '포크빌리지', re: /포크빌리지|포크|농협|둔포/ },
+    { key: '정담한돈', re: /정담한돈|정담푸드|정담/ },
+    { key: '이나미트', re: /이나미트/ },
+    { key: '삼정푸드', re: /삼정푸드|삼정/ },
+    { key: '하나에프에스', re: /하나에프에스/ },
+    { key: '신선채', re: /신선채/ },
+    { key: '신선에프엔비', re: /신선에프엔비|신선/ },
+    { key: '고향미트', re: /고향미트/ },
+    { key: '좋은축산', re: /좋은축산/ },
+    { key: '도누리', re: /도누리/ },
+    { key: '자연순', re: /자연순/ },
+    { key: '두메코', re: /두메코/ },
+    { key: '테니스', re: /테니쉬|테니스|데니쉬/ },
+    { key: 'IBP', re: /IBP/i },
+    { key: '엑셀', re: /엑셀/ }
+];
+
+function detectPurchaseMaker(text) {
+    const t = String(text || '');
+    for (const m of KNOWN_PURCHASE_MAKERS) {
+        if (m.re.test(t)) return m.key;
+    }
     return '기타';
+}
+
+function detectPurchaseCategoryAndItems(msgText) {
+    const t = String(msgText || '').trim();
+    const lines = t.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+    // 1. 단가·시세표
+    if (/원가내역|단가표|판매합니다|시세\s*\d/.test(t)) {
+        return {
+            category: '단가·시세',
+            isEssential: false,
+            itemSummary: lines[0].slice(0, 22),
+            qtySummary: '-',
+            noteSummary: lines.slice(0, 3).join(' / ')
+        };
+    }
+
+    // 2. 반품
+    if (/반품/.test(t)) {
+        return {
+            category: '반품',
+            isEssential: false,
+            itemSummary: parseItemNameFromInboundLine(t),
+            qtySummary: parseQtyAndNoteFromInboundLine(t).qtyText,
+            noteSummary: lines.join(' / ')
+        };
+    }
+
+    // 3. 꼭 가져와야 하는 매입·입고 필수 건:
+    //    예) "참좋은미트 \n 내일 저희 \n 모돈삼겹 30박스 주세요"
+    //    예) "황금비앤피 \n 내일 \n 아침에 돼지잡육3박스"
+    //    예) "토레인 \n 내일 \n 삼겹 8박스", "이나미트 \n 알레한드로 \n 삼겹 10박...", "하나에프에스 내일입고 \n 왕구이(고) 10박스"
+    const hasMaker = detectPurchaseMaker(t) !== '기타';
+    const hasQty = /\d+\s*(?:박스|빡스|박|box|kg|키로|킬|팩|판|봉|덩이|두|마리분|벌|톤)/i.test(t);
+    const hasOrderIntent = /주세요|주셔요|부탁|입고|추가|정정|갖을러|가질러|가지러|챙겨|예정|출발|상차|도착/.test(t);
+    const isEssentialPurchase = (hasMaker && hasQty) || (hasQty && hasOrderIntent && !/입금/.test(t));
+
+    // 품목 및 수량 요약 추출 (여러 줄이면 품목·수량을 묶어서 한눈에 표시)
+    const itemPairs = [];
+    lines.forEach(ln => {
+        if (KNOWN_PURCHASE_MAKERS.some(m => m.re.test(ln)) && !/\d/.test(ln)) return;
+        if (/^(?:내일|오늘|아침에|오후에|내일\s*아침에|내일\s*저희|이렇게|감사합니다|네\s*알겠습니다)/.test(ln) && !/\d/.test(ln)) return;
+        const mQty = ln.match(/([가-힣A-Za-z0-9()]+)\s*(\d+(?:\.\d+)?\s*(?:박스|빡스|박|box|kg|키로|킬|팩|판|봉지|봉|덩이|두|마리분|벌|톤))/i);
+        if (mQty) {
+            itemPairs.push(`${mQty[1]} ${mQty[2]}`);
+        }
+    });
+
+    const firstItem = itemPairs.length > 0
+        ? itemPairs.map(p => p.split(/\s+/)[0]).join(', ')
+        : parseItemNameFromInboundLine(t);
+    const qtySummary = itemPairs.length > 0
+        ? itemPairs.map(p => p.replace(/^[^\s]+\s+/, '')).join(' / ')
+        : parseQtyAndNoteFromInboundLine(t).qtyText;
+
+    if (isEssentialPurchase) {
+        return {
+            category: '매입(필수)',
+            isEssential: true,
+            itemSummary: firstItem,
+            qtySummary,
+            noteSummary: lines.join(' / ')
+        };
+    }
+
+    if (/입고|출고|전표|입고증|냉동전환|바코드|PDA|파렛트|창고/i.test(t)) {
+        return {
+            category: '입고·출고',
+            isEssential: false,
+            itemSummary: firstItem,
+            qtySummary,
+            noteSummary: lines.join(' / ')
+        };
+    }
+
+    return {
+        category: '공지·기타',
+        isEssential: false,
+        itemSummary: firstItem,
+        qtySummary: '-',
+        noteSummary: lines.join(' / ')
+    };
 }
 
 function parseItemNameFromInboundLine(line) {
@@ -1605,8 +1684,8 @@ function parseItemNameFromInboundLine(line) {
         if (matched && matched.length > 0) return matched[0].key;
     }
     const clean = String(line || '').replace(/^(?:입고|매입|출고|추가|정정|반품|■|●|-|\*)\s*/g, '').trim();
-    const m = clean.match(/^([가-힣A-Za-z0-9()·\s]+?)(?=\s*\d|\s*$)/);
-    return (m ? m[1] : clean).trim() || '품목';
+    const m = clean.match(/([가-힣A-Za-z0-9()·]+)(?=\s*\d)/);
+    return (m ? m[1] : clean.split(/\r?\n/)[0]).trim().slice(0, 20) || '내역';
 }
 
 function parseQtyAndNoteFromInboundLine(line) {
@@ -1620,13 +1699,13 @@ function parseQtyAndNoteFromInboundLine(line) {
     if (looseM) qtyParts.push(`${looseM[1]}${looseM[2]}`);
     if (kgM) qtyParts.push(`${kgM[1]}${kgM[2]}`);
 
-    const qtyText = qtyParts.length > 0 ? qtyParts.join(' · ') : (raw.match(/\d+(?:\.\d+)?/) ? `${raw.match(/\d+(?:\.\d+)?/)[0]}박` : '내역확인');
+    const qtyText = qtyParts.length > 0 ? qtyParts.join(' · ') : '-';
     const noteText = raw.replace(/\s+/g, ' ').trim();
     return { qtyText, noteText };
 }
 
 function extractInboundProposalsFromRoom() {
-    const list = getIncomingKakaoLogList('매입');
+    const list = getIncomingKakaoLogList();
     const proposals = [];
 
     list.forEach((entry, idx) => {
@@ -1637,39 +1716,37 @@ function extractInboundProposalsFromRoom() {
         const msgText = String(entry.message || '').trim();
         if (isPureNoiseMessage(msgText) || isDailyStockDumpText(msgText)) return;
 
-        const lines = msgText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        let itemSeq = 0;
+        const maker = detectPurchaseMaker(msgText);
+        const parsed = detectPurchaseCategoryAndItems(msgText);
+        const propId = `INB_${entry.id || idx}_${maker}_${msgText.substring(0, 14).replace(/\s+/g, '')}`;
+        const decision = inboundRoomDecisions[propId] || 'PENDING';
+        const tagLabel = inboundRoomTags[propId] || parsed.category;
 
-        lines.forEach(line => {
-            if (/^매입방|^입고내역|^안녕하세요|^감사합니다|^이상입니다/.test(line)) return;
-            const hasItemHint = (typeof MEAT_ANY_REGEX !== 'undefined' && MEAT_ANY_REGEX.test(line))
-                || /\d/.test(line)
-                || /반품|입고|출고|추가|정정|전표|라벨|바코드|공지|안내|쇼트|장족|미니족|덜미|사골|잡뼈|우족|꼬리|홍두깨|차돌/.test(line);
-            if (!hasItemHint) return;
-
-            itemSeq++;
-            const maker = parseMakerFromLineOrMsg(line, msgText);
-            const itemName = parseItemNameFromInboundLine(line);
-            const { qtyText, noteText } = parseQtyAndNoteFromInboundLine(line);
-            const propId = `INB_${entry.id || idx}_${itemSeq}_${line.substring(0, 12).replace(/\s+/g, '')}`;
-            const decision = inboundRoomDecisions[propId] || 'PENDING';
-            const tagLabel = inboundRoomTags[propId] || '기록';
-
-            proposals.push({
-                propId,
-                maker,
-                itemName,
-                qtyText,
-                noteText,
-                sender: formatSenderShortName(entry.sender || '매입방'),
-                timeLabel: formatKstDateTimeDot(entry.receivedAt),
-                decision,
-                tagLabel
-            });
+        proposals.push({
+            propId,
+            maker,
+            itemName: parsed.itemSummary,
+            qtyText: parsed.qtySummary,
+            noteText: parsed.noteSummary,
+            category: parsed.category,
+            isEssential: parsed.isEssential,
+            sender: formatSenderShortName(entry.sender || '매입방'),
+            timeLabel: formatKstDateTimeDot(entry.receivedAt),
+            decision,
+            tagLabel
         });
     });
 
     return proposals;
+}
+
+function setPurchaseCatFilter(cat) {
+    currentPurchaseCatFilter = cat || 'ALL';
+    ['ALL', '매입(필수)', '입고·출고', '반품', '단가·시세', '공지·기타'].forEach(k => {
+        const btn = document.getElementById(`btnPurCat_${k}`);
+        if (btn) btn.classList.toggle('active', currentPurchaseCatFilter === k);
+    });
+    renderInboundPurchaseProposals();
 }
 
 function appendPurchaseArchiveRecord(prop, actionLabel) {
@@ -1811,19 +1888,28 @@ function downloadPurchaseRecordCsv() {
 function renderInboundPurchaseProposals() {
     const tbody = document.getElementById('inboundRoomTableBody');
     const summaryEl = document.getElementById('inboundRoomSummaryBadge');
+    const breakdownEl = document.getElementById('purchaseCategoryBreakdownText');
     if (!tbody) return;
 
-    const proposals = extractInboundProposalsFromRoom().filter(p => p.decision !== 'EXCLUDED');
-    const approvedCnt = proposals.filter(p => p.decision === 'APPROVED').length;
-    const pendingCnt = proposals.filter(p => p.decision === 'PENDING').length;
+    const allProposals = extractInboundProposalsFromRoom().filter(p => p.decision !== 'EXCLUDED');
+    const counts = { '매입(필수)': 0, '입고·출고': 0, '반품': 0, '단가·시세': 0, '공지·기타': 0 };
+    allProposals.forEach(p => { counts[p.category] = (counts[p.category] || 0) + 1; });
 
+    const proposals = currentPurchaseCatFilter === 'ALL'
+        ? allProposals
+        : allProposals.filter(p => p.category === currentPurchaseCatFilter);
+
+    const approvedCnt = allProposals.filter(p => p.decision === 'APPROVED').length;
     if (summaryEl) {
-        summaryEl.innerText = `대기 ${pendingCnt}건 · 승인 ${approvedCnt}건 · 기록 ${purchaseArchiveList.length}건`;
+        summaryEl.innerText = `매입필수 ${counts['매입(필수)']}건 · 전체 ${allProposals.length}건 · 승인 ${approvedCnt}건 · 기록 ${purchaseArchiveList.length}건`;
+    }
+    if (breakdownEl) {
+        breakdownEl.innerText = `전체 ${allProposals.length}건 · 매입(필수) ${counts['매입(필수)']} · 입고·출고 ${counts['입고·출고']} · 반품 ${counts['반품']} · 단가·시세 ${counts['단가·시세']} · 공지·기타 ${counts['공지·기타']}`;
     }
 
     tbody.innerHTML = '';
     if (proposals.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:16px; color:#64748b;">매입방에서 수신된 품목이 없습니다. (매입.txt 업로드 또는 카톡 동기화 확인)</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:16px; color:#64748b;">표시할 매입방 카톡 목록이 없습니다. (카톡 자동 동기화 또는 [📄 매입.txt 불러오기] 이용)</td></tr>`;
         renderPurchaseArchiveTable();
         return;
     }
@@ -1832,13 +1918,21 @@ function renderInboundPurchaseProposals() {
         const isApproved = p.decision === 'APPROVED';
         const tr = document.createElement('tr');
         if (isApproved) tr.style.background = '#ecfdf5';
+        else if (p.isEssential) tr.style.background = '#eff6ff';
+
+        const badgeCls = p.tagLabel === '공지' ? 'b-weight'
+            : (isApproved ? 'b-order' : (p.isEssential ? 'b-urgent' : 'b-client'));
+
         tr.innerHTML = `
-            <td><b>${escapeHtml(p.maker)}</b></td>
+            <td>
+                <b>${escapeHtml(p.maker)}</b>
+                <div style="font-size:10px; color:#64748b; font-family:monospace;">${escapeHtml(p.timeLabel)}</div>
+            </td>
             <td><b style="color:var(--primary);">${escapeHtml(p.itemName)}</b></td>
             <td><b>${escapeHtml(p.qtyText)}</b></td>
-            <td style="font-size:11.5px; color:#374151;">${escapeHtml(p.noteText)}</td>
+            <td style="font-size:11.5px; color:#111827;">${escapeHtml(p.noteText)}</td>
             <td style="text-align:center; white-space:nowrap;">
-                <span class="badge ${p.tagLabel === '공지' ? 'b-weight' : (isApproved ? 'b-order' : 'b-client')}">${escapeHtml(p.tagLabel || (isApproved ? '승인' : '기록'))}</span>
+                <span class="badge ${badgeCls}">${escapeHtml(p.tagLabel)}</span>
             </td>
             <td style="text-align:center; white-space:nowrap;">
                 ${isApproved ? `<span style="color:#047857; font-weight:bold; font-size:11px; margin-right:3px;">✓승인</span>` : `<button type="button" class="btn green sm" style="padding:2px 6px; margin-right:2px;" onclick="approveInboundProposal('${escapeHtml(p.propId)}')">승인</button>`}
@@ -1853,20 +1947,37 @@ function renderInboundPurchaseProposals() {
     renderPurchaseArchiveTable();
 }
 
+/* =========================================================================
+   직원방 필수 분류 알고리즘 (`매입발주` / `공지·차량` / `반품` / `기록` / `기타`)
+   ========================================================================= */
 function classifyStaffMessageCategory(msgText, noticeId) {
     if (noticeId && staffCategoryOverrideMap[noticeId]) {
         return staffCategoryOverrideMap[noticeId];
     }
     const t = String(msgText || '').trim();
-    if (/반품|회수|교환|되가져|반입/.test(t)) return '반품';
-    if (/공지|알림|참고|주의|필독|마감|연락|출근|퇴근|휴무|변경|타이어|검사|회식|전표|라벨|바코드|패스|쇼트|예약|행사/.test(t)) return '공지';
-    if (/기록|계근|중량|입고|출고|재고|수량|정리|완료|교체|반품장|팩스/.test(t)) return '기록';
+
+    // 1. 매입발주 (필수): "12월 2일 수요일발주요. 삼겹 60박스...", "발주체크", "앞장족 되는데로 전량추가요" 등
+    if (/발주요|발주체크|생산분되는거에서|특수부위는\s*10키로|겉박스에\s*빵\.특|앞장족\s*\d+|전량추가/.test(t)) {
+        return '매입발주';
+    }
+    // 2. 반품: 반품/회수/교환 건
+    if (/반품|회수|교환|되가져|반입/.test(t)) {
+        return '반품';
+    }
+    // 3. 공지·차량 (필수): 타이어 현황/교체, 구루마 구매, 회식, 출근/휴무, 라벨/바코드/전표/비밀번호/행사/예약 등
+    if (/미트포앤\s*타이어|윈터|스노우\s*타이어|월피타이어|구루마|공지|알림|참고|주의|필독|마감|연락|출근|퇴근|휴무|변경|검사|회식|전표|라벨|바코드|패스|쇼트|예약|행사|블랙아이스|공기압/.test(t)) {
+        return '공지·차량';
+    }
+    // 4. 기록: 계근/중량/선입선출/재고/수량/팩스/반품장 처리 기록
+    if (/기록|계근|중량|입고|출고|재고|수량|정리|완료|반품장|팩스|선입선출/.test(t)) {
+        return '기록';
+    }
     return '기타';
 }
 
 function setStaffCategoryFilter(cat) {
     currentStaffCategoryFilter = cat || 'ALL';
-    ['ALL', '반품', '공지', '기록', '기타'].forEach(k => {
+    ['ALL', '매입발주', '공지·차량', '반품', '기록', '기타'].forEach(k => {
         const btn = document.getElementById(`btnStaffCat_${k}`);
         if (btn) btn.classList.toggle('active', currentStaffCategoryFilter === k);
     });
@@ -1889,7 +2000,7 @@ function isStaffRoomMessage(entry) {
 }
 
 function collectStaffNoticesList() {
-    const list = getIncomingKakaoLogList('직원');
+    const list = getIncomingKakaoLogList();
     const removedSet = new Set(removedStaffNoticeIds);
     const notices = [];
 
@@ -2024,7 +2135,7 @@ function renderStaffNoticesList() {
     if (!tbody) return;
 
     const allNotices = collectStaffNoticesList();
-    const counts = { '반품': 0, '공지': 0, '기록': 0, '기타': 0 };
+    const counts = { '매입발주': 0, '공지·차량': 0, '반품': 0, '기록': 0, '기타': 0 };
     allNotices.forEach(n => { counts[n.category] = (counts[n.category] || 0) + 1; });
 
     const notices = currentStaffCategoryFilter === 'ALL'
@@ -2033,20 +2144,24 @@ function renderStaffNoticesList() {
 
     if (badgeEl) badgeEl.innerText = `${notices.length}건`;
     if (breakdownEl) {
-        breakdownEl.innerText = `전체 ${allNotices.length}건 · 반품 ${counts['반품']} · 공지 ${counts['공지']} · 기록 ${counts['기록']} · 기타 ${counts['기타']}`;
+        breakdownEl.innerText = `전체 ${allNotices.length}건 · 매입발주 ${counts['매입발주']} · 공지·차량 ${counts['공지·차량']} · 반품 ${counts['반품']} · 기록 ${counts['기록']} · 기타 ${counts['기타']}`;
     }
 
     tbody.innerHTML = '';
     if (notices.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:14px; color:#64748b;">표시할 직원방 항목이 없습니다. (직원.txt 업로드 또는 카톡 동기화 확인)</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:14px; color:#64748b;">표시할 직원방 항목이 없습니다. (카톡 자동 동기화 또는 [📄 직원.txt 불러오기] 이용)</td></tr>`;
         renderStaffArchiveTable();
         return;
     }
 
-    const cats = ['반품', '공지', '기록', '기타'];
+    const cats = ['매입발주', '공지·차량', '반품', '기록', '기타'];
     notices.forEach(n => {
         const optsHtml = cats.map(c => `<option value="${c}" ${n.category === c ? 'selected' : ''}>${c}</option>`).join('');
         const tr = document.createElement('tr');
+        if (n.category === '매입발주') tr.style.background = '#eff6ff';
+        else if (n.category === '공지·차량') tr.style.background = '#fefce8';
+        else if (n.category === '반품') tr.style.background = '#fef2f2';
+
         tr.innerHTML = `
             <td style="white-space:nowrap; font-family:monospace; font-size:11px;">${escapeHtml(n.dateTimeStr)}</td>
             <td style="white-space:nowrap; font-weight:bold; color:var(--primary);">${escapeHtml(n.sender)}</td>
@@ -2077,6 +2192,7 @@ renderDiffTable = function() {
 
 window.parseKakaoExportTextToEntries = parseKakaoExportTextToEntries;
 window.loadRawChatFileForRoom = loadRawChatFileForRoom;
+window.setPurchaseCatFilter = setPurchaseCatFilter;
 window.renderInboundPurchaseProposals = renderInboundPurchaseProposals;
 window.approveInboundProposal = approveInboundProposal;
 window.excludeInboundProposal = excludeInboundProposal;

@@ -231,7 +231,11 @@
       const rawList = await res.json();
       const list = Array.isArray(rawList) ? rawList : [];
       window.mfIncomingKakaoLogs = list;
-      try { localStorage.setItem("mf_incoming_kakao_logs_v1", JSON.stringify(list.slice(-300))); } catch (e) {}
+      try {
+        var roomLogs = list.filter(function (x) { return x && /(매입|직원)/.test(String(x.room || "")); }).slice(-400);
+        var otherLogs = list.filter(function (x) { return x && !/(매입|직원)/.test(String(x.room || "")); }).slice(-200);
+        localStorage.setItem("mf_incoming_kakao_logs_v1", JSON.stringify(roomLogs.concat(otherLogs)));
+      } catch (e) {}
 
       // 1) 매입방·직원방에 공유된 최신 재고현황 자동 반영
       const stockUpdated = applyAutoStockFromKakao(list);
