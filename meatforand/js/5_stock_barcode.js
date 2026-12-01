@@ -1397,19 +1397,44 @@ window.downloadStockOrgCsv = downloadStockOrgCsv;
 
 
 /* =========================================================================
-   14. 매입방 입고 품목 승인/제외 (`#pageStockOrg`) & 직원방 공지 목록 (`#page5`)
+   14. 매입방 카톡 매입기록 목록 (`#pageStockOrg`) & 직원방 분류 목록 (`#page5`)
    ========================================================================= */
 const INBOUND_DECISION_KEY = 'mf_inbound_room_decisions_v1';
+const INBOUND_TAG_KEY = 'mf_inbound_room_tags_v1';
+const PURCHASE_ARCHIVE_KEY = 'mf_purchase_archive_records_v1';
+
 const STAFF_NOTICE_REMOVED_KEY = 'mf_staff_notice_removed_v1';
+const STAFF_CATEGORY_OVERRIDE_KEY = 'mf_staff_category_override_v1';
+const STAFF_ARCHIVE_KEY = 'mf_staff_archive_records_v1';
 
 let inboundRoomDecisions = {};
 try { inboundRoomDecisions = JSON.parse(localStorage.getItem(INBOUND_DECISION_KEY) || '{}'); } catch (e) {}
+
+let inboundRoomTags = {};
+try { inboundRoomTags = JSON.parse(localStorage.getItem(INBOUND_TAG_KEY) || '{}'); } catch (e) {}
+
+let purchaseArchiveList = [];
+try {
+    const pa = JSON.parse(localStorage.getItem(PURCHASE_ARCHIVE_KEY) || '[]');
+    if (Array.isArray(pa)) purchaseArchiveList = pa;
+} catch (e) {}
 
 let removedStaffNoticeIds = [];
 try {
     const savedRem = JSON.parse(localStorage.getItem(STAFF_NOTICE_REMOVED_KEY) || '[]');
     if (Array.isArray(savedRem)) removedStaffNoticeIds = savedRem;
 } catch (e) {}
+
+let staffCategoryOverrideMap = {};
+try { staffCategoryOverrideMap = JSON.parse(localStorage.getItem(STAFF_CATEGORY_OVERRIDE_KEY) || '{}'); } catch (e) {}
+
+let staffArchiveList = [];
+try {
+    const sa = JSON.parse(localStorage.getItem(STAFF_ARCHIVE_KEY) || '[]');
+    if (Array.isArray(sa)) staffArchiveList = sa;
+} catch (e) {}
+
+let currentStaffCategoryFilter = 'ALL';
 
 function getIncomingKakaoLogList() {
     if (Array.isArray(window.mfIncomingKakaoLogs) && window.mfIncomingKakaoLogs.length > 0) {
@@ -1486,14 +1511,14 @@ function extractInboundProposalsFromRoom() {
         if (!/매입/.test(room)) return;
 
         const msgText = String(entry.message || '').trim();
-        if (!msgText || msgText.includes('재고현황')) return;
+        if (!msgText) return;
 
         const lines = msgText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         let itemSeq = 0;
 
         lines.forEach(line => {
             if (/^매입방|^입고내역|^안녕하세요|^감사합니다|^이상입니다/.test(line)) return;
-            const hasItemHint = (typeof MEAT_ANY_REGEX !== 'undefined' && MEAT_ANY_REGEX.test(line)) || /\d/.test(line);
+            const hasItemHint = (typeof MEAT_ANY_REGEX !== 'undefined' && MEAT_ANY_REGEX.test(line)) || /\d/.test(line) || /공지|안내|반품|주의|입고/.test(line);
             if (!hasItemHint) return;
 
             itemSeq++;
@@ -1502,6 +1527,7 @@ function extractInboundProposalsFromRoom() {
             const { qtyText, noteText } = parseQtyAndNoteFromInboundLine(line);
             const propId = `INB_${entry.id || idx}_${itemSeq}_${line.substring(0, 12).replace(/\s+/g, '')}`;
             const decision = inboundRoomDecisions[propId] || 'PENDING'; // 'PENDING' | 'APPROVED' | 'EXCLUDED'
+            const tagLabel = inboundRoomTags[propId] || '기록';
 
             proposals.push({
                 propId,
@@ -1511,7 +1537,8 @@ function extractInboundProposalsFromRoom() {
                 noteText,
                 sender: formatSenderShortName(entry.sender || '매입방'),
                 timeLabel: formatKstDateTimeDot(entry.receivedAt),
-                decision
+                decision,
+                tagLabel
             });
         });
     });
@@ -1519,39 +1546,140 @@ function extractInboundProposalsFromRoom() {
     return proposals;
 }
 
+function appendPurchaseArchiveRecord(prop, actionLabel) {
+    if (!prop) return;
+    const rec = {
+        recId: `PARC_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        dateTimeStr: prop.timeLabel || formatKstDateTimeDot(new Date().toISOString()),
+        maker: prop.maker || '기타',
+        itemName: prop.itemName || '품목',
+        qtyText: prop.qtyText || '',
+        noteText: prop.noteText || '',
+        tagLabel: actionLabel || prop.tagLabel || '기록'
+    };
+    purchaseArchiveList.unshift(rec);
+    try { localStorage.setItem(PURCHASE_ARCHIVE_KEY, JSON.stringify(purchaseArchiveList.slice(0, 300))); } catch (e) {}
+}
+
+function tagInboundProposal(propId, tagName) {
+    inboundRoomTags[propId] = tagName;
+    try { localStorage.setItem(INBOUND_TAG_KEY, JSON.stringify(inboundRoomTags)); } catch (e) {}
+    const proposals = extractInboundProposalsFromRoom();
+    const target = proposals.find(p => p.propId === propId);
+    if (target) {
+        appendPurchaseArchiveRecord(target, tagName);
+    }
+    if (typeof recordLastUpdatedTime === 'function') {
+        recordLastUpdatedTime(`매입 ${tagName} 기록: ${target ? target.itemName : propId}`);
+    }
+    renderInboundPurchaseProposals();
+    renderPurchaseArchiveTable();
+}
+
 function approveInboundProposal(propId) {
     const proposals = extractInboundProposalsFromRoom();
     const target = proposals.find(p => p.propId === propId);
     inboundRoomDecisions[propId] = 'APPROVED';
-    try { localStorage.setItem(INBOUND_DECISION_KEY, JSON.stringify(inboundRoomDecisions)); } catch (e) {}
+    inboundRoomTags[propId] = '승인';
+    try {
+        localStorage.setItem(INBOUND_DECISION_KEY, JSON.stringify(inboundRoomDecisions));
+        localStorage.setItem(INBOUND_TAG_KEY, JSON.stringify(inboundRoomTags));
+    } catch (e) {}
 
-    if (target && typeof getOrCreateStockItem === 'function') {
-        const stItem = getOrCreateStockItem(target.itemName);
-        const brKey = (target.maker === '대산' || target.maker === '포크') ? target.maker : '기타';
-        const boxNumMatch = String(target.qtyText).match(/(\d+(?:\.\d+)?)\s*박/);
-        const addBoxes = boxNumMatch ? (parseFloat(boxNumMatch[1]) || 0) : 0;
-        if (addBoxes > 0) {
-            stItem.brands[brKey].boxes = (Number(stItem.brands[brKey].boxes) || 0) + addBoxes;
-        }
-        stItem.brands[brKey].details.push(`[매입승인] ${target.qtyText} (${target.noteText})`);
-        if (typeof renderStockTable === 'function') renderStockTable();
-        if (typeof renderDiffTable === 'function') renderDiffTable();
+    if (target) {
+        appendPurchaseArchiveRecord(target, '승인');
     }
 
     if (typeof recordLastUpdatedTime === 'function') {
         recordLastUpdatedTime(`매입 승인: ${target ? target.itemName : propId}`);
     }
     renderInboundPurchaseProposals();
-    if (typeof renderStockOrgTable === 'function') renderStockOrgTable();
+    renderPurchaseArchiveTable();
 }
 
 function excludeInboundProposal(propId) {
     inboundRoomDecisions[propId] = 'EXCLUDED';
-    try { localStorage.setItem(INBOUND_DECISION_KEY, JSON.stringify(inboundRoomDecisions)); } catch (e) {}
+    inboundRoomTags[propId] = '삭제';
+    try {
+        localStorage.setItem(INBOUND_DECISION_KEY, JSON.stringify(inboundRoomDecisions));
+        localStorage.setItem(INBOUND_TAG_KEY, JSON.stringify(inboundRoomTags));
+    } catch (e) {}
     if (typeof recordLastUpdatedTime === 'function') {
-        recordLastUpdatedTime(`매입 제외: ${propId}`);
+        recordLastUpdatedTime(`매입 삭제: ${propId}`);
     }
     renderInboundPurchaseProposals();
+}
+
+function restoreExcludedPurchaseItems() {
+    Object.keys(inboundRoomDecisions).forEach(k => {
+        if (inboundRoomDecisions[k] === 'EXCLUDED') {
+            delete inboundRoomDecisions[k];
+        }
+    });
+    try { localStorage.setItem(INBOUND_DECISION_KEY, JSON.stringify(inboundRoomDecisions)); } catch (e) {}
+    renderInboundPurchaseProposals();
+}
+
+function deletePurchaseArchiveRecord(recId) {
+    purchaseArchiveList = purchaseArchiveList.filter(r => r && r.recId !== recId);
+    try { localStorage.setItem(PURCHASE_ARCHIVE_KEY, JSON.stringify(purchaseArchiveList)); } catch (e) {}
+    renderPurchaseArchiveTable();
+}
+
+function clearPurchaseArchive() {
+    if (!confirm('보관된 매입기록 목록을 모두 비울까요?')) return;
+    purchaseArchiveList = [];
+    try { localStorage.removeItem(PURCHASE_ARCHIVE_KEY); } catch (e) {}
+    renderPurchaseArchiveTable();
+}
+
+function renderPurchaseArchiveTable() {
+    const tbody = document.getElementById('purchaseArchiveTableBody');
+    const badge = document.getElementById('purchaseArchiveCountBadge');
+    if (!tbody) return;
+    if (badge) badge.innerText = `${purchaseArchiveList.length}건`;
+
+    tbody.innerHTML = '';
+    if (purchaseArchiveList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:12px; color:#64748b;">남겨진 매입기록이 없습니다.</td></tr>`;
+        return;
+    }
+
+    purchaseArchiveList.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td style="white-space:nowrap; font-family:monospace; font-size:11px;">${escapeHtml(r.dateTimeStr || '')}</td>
+            <td><b>${escapeHtml(r.maker || '')}</b></td>
+            <td><b style="color:var(--primary);">${escapeHtml(r.itemName || '')}</b></td>
+            <td><b>${escapeHtml(r.qtyText || '')}</b></td>
+            <td style="font-size:11.5px; color:#111827;">${escapeHtml(r.noteText || '')}</td>
+            <td style="text-align:center;"><span class="badge b-order">${escapeHtml(r.tagLabel || '기록')}</span></td>
+            <td style="text-align:center;"><button type="button" class="btn red sm" style="padding:2px 7px;" onclick="deletePurchaseArchiveRecord('${escapeHtml(r.recId)}')">삭제</button></td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function copyPurchaseRecordText() {
+    if (purchaseArchiveList.length === 0) {
+        alert('복사할 매입기록이 없습니다.');
+        return;
+    }
+    const lines = [`[매입방 기록 목록 (${purchaseArchiveList.length}건)]`];
+    purchaseArchiveList.forEach(r => {
+        lines.push(`• [${r.tagLabel || '기록'}] ${r.dateTimeStr} | ${r.maker} | ${r.itemName} | ${r.qtyText} | ${r.noteText}`);
+    });
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        alert('매입기록 목록이 클립보드에 복사되었습니다!');
+    });
+}
+
+function downloadPurchaseRecordCsv() {
+    let csv = "\uFEFF날짜시간,메이커,품목,수량,비고,표시\n";
+    purchaseArchiveList.forEach(r => {
+        csv += `"${r.dateTimeStr || ''}","${r.maker || ''}","${r.itemName || ''}","${r.qtyText || ''}","${String(r.noteText || '').replace(/"/g, '""')}","${r.tagLabel || '기록'}"\n`;
+    });
+    downloadBlob(csv, "미트포앤_매입방_기록목록.csv");
 }
 
 function renderInboundPurchaseProposals() {
@@ -1564,47 +1692,74 @@ function renderInboundPurchaseProposals() {
     const pendingCnt = proposals.filter(p => p.decision === 'PENDING').length;
 
     if (summaryEl) {
-        summaryEl.innerText = `대기 ${pendingCnt}건 · 승인 ${approvedCnt}건`;
+        summaryEl.innerText = `대기 ${pendingCnt}건 · 승인 ${approvedCnt}건 · 기록 ${purchaseArchiveList.length}건`;
     }
 
     tbody.innerHTML = '';
     if (proposals.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:16px; color:#64748b;">매입방에서 수신된 대기/승인 입고 품목이 없습니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:16px; color:#64748b;">매입방에서 수신된 품목이 없습니다.</td></tr>`;
+        renderPurchaseArchiveTable();
         return;
     }
 
     proposals.forEach(p => {
         const isApproved = p.decision === 'APPROVED';
-        const statusBadge = isApproved
-            ? `<span class="badge b-order" style="margin-left:4px;">승인됨</span>`
-            : `<span class="badge b-weight" style="margin-left:4px;">검토대기</span>`;
-
         const tr = document.createElement('tr');
         if (isApproved) tr.style.background = '#ecfdf5';
         tr.innerHTML = `
             <td><b>${escapeHtml(p.maker)}</b></td>
-            <td><b style="color:var(--primary);">${escapeHtml(p.itemName)}</b>${statusBadge}</td>
+            <td><b style="color:var(--primary);">${escapeHtml(p.itemName)}</b></td>
             <td><b>${escapeHtml(p.qtyText)}</b></td>
-            <td style="font-size:11px; color:#374151;">${escapeHtml(p.noteText)}</td>
+            <td style="font-size:11.5px; color:#374151;">${escapeHtml(p.noteText)}</td>
             <td style="text-align:center; white-space:nowrap;">
-                ${isApproved ? `<span style="color:#047857; font-weight:bold; font-size:11px; margin-right:4px;">✓ 반영완료</span>` : `<button type="button" class="btn green sm" style="padding:3px 8px; margin-right:3px;" onclick="approveInboundProposal('${escapeHtml(p.propId)}')">승인</button>`}
-                <button type="button" class="btn red sm" style="padding:3px 8px;" onclick="excludeInboundProposal('${escapeHtml(p.propId)}')">빼기</button>
+                <span class="badge ${p.tagLabel === '공지' ? 'b-weight' : (isApproved ? 'b-order' : 'b-client')}">${escapeHtml(p.tagLabel || (isApproved ? '승인' : '기록'))}</span>
+            </td>
+            <td style="text-align:center; white-space:nowrap;">
+                ${isApproved ? `<span style="color:#047857; font-weight:bold; font-size:11px; margin-right:3px;">✓승인</span>` : `<button type="button" class="btn green sm" style="padding:2px 6px; margin-right:2px;" onclick="approveInboundProposal('${escapeHtml(p.propId)}')">승인</button>`}
+                <button type="button" class="btn red sm" style="padding:2px 6px; margin-right:2px;" onclick="excludeInboundProposal('${escapeHtml(p.propId)}')">삭제</button>
+                <button type="button" class="btn orange sm" style="padding:2px 6px; margin-right:2px;" onclick="tagInboundProposal('${escapeHtml(p.propId)}', '공지')">공지</button>
+                <button type="button" class="btn sm" style="padding:2px 6px;" onclick="tagInboundProposal('${escapeHtml(p.propId)}', '기록')">기록</button>
             </td>
         `;
         tbody.appendChild(tr);
     });
+
+    renderPurchaseArchiveTable();
 }
 
-function isStaffNoticeMessage(entry) {
+function classifyStaffMessageCategory(msgText, noticeId) {
+    if (noticeId && staffCategoryOverrideMap[noticeId]) {
+        return staffCategoryOverrideMap[noticeId];
+    }
+    const t = String(msgText || '').trim();
+    if (/반품|회수|교환|되가져|반입/.test(t)) return '반품';
+    if (/공지|알림|참고|주의|필독|마감|연락|출근|퇴근|휴무|변경/.test(t)) return '공지';
+    if (/기록|계근|중량|입고|출고|재고|수량|정리|완료/.test(t)) return '기록';
+    return '기타';
+}
+
+function setStaffCategoryFilter(cat) {
+    currentStaffCategoryFilter = cat || 'ALL';
+    ['ALL', '반품', '공지', '기록', '기타'].forEach(k => {
+        const btn = document.getElementById(`btnStaffCat_${k}`);
+        if (btn) btn.classList.toggle('active', currentStaffCategoryFilter === k);
+    });
+    renderStaffNoticesList();
+}
+
+function changeStaffMessageCategory(noticeId, newCat) {
+    if (!noticeId || !newCat) return;
+    staffCategoryOverrideMap[noticeId] = newCat;
+    try { localStorage.setItem(STAFF_CATEGORY_OVERRIDE_KEY, JSON.stringify(staffCategoryOverrideMap)); } catch (e) {}
+    renderStaffNoticesList();
+}
+
+function isStaffRoomMessage(entry) {
     if (!entry || !entry.message) return false;
     const room = String(entry.room || '');
     const msg = String(entry.message || '').trim();
     if (!msg) return false;
-    if (/직원/.test(room)) {
-        if (msg.includes('재고현황')) return false;
-        return true;
-    }
-    return false;
+    return /직원/.test(room);
 }
 
 function collectStaffNoticesList() {
@@ -1613,19 +1768,79 @@ function collectStaffNoticesList() {
     const notices = [];
 
     list.forEach((entry, idx) => {
-        if (!isStaffNoticeMessage(entry)) return;
+        if (!isStaffRoomMessage(entry)) return;
         const noticeId = String(entry.id || `${entry.receivedAt || ''}_${idx}_${String(entry.message || '').substring(0, 14)}`);
         if (removedSet.has(noticeId)) return;
+
+        const content = String(entry.message || '').replace(/\r?\n+/g, ' ').trim();
+        const category = classifyStaffMessageCategory(content, noticeId);
 
         notices.push({
             noticeId,
             dateTimeStr: formatKstDateTimeDot(entry.receivedAt),
             sender: formatSenderShortName(entry.sender || '직원방'),
-            content: String(entry.message || '').replace(/\r?\n+/g, ' ').trim()
+            category,
+            content
         });
     });
 
     return notices;
+}
+
+function recordStaffMessageToArchive(noticeId) {
+    const all = collectStaffNoticesList();
+    const target = all.find(n => n.noticeId === noticeId);
+    if (!target) return;
+    staffArchiveList.unshift({
+        recId: `SARC_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        dateTimeStr: target.dateTimeStr,
+        sender: target.sender,
+        category: target.category,
+        content: target.content
+    });
+    try { localStorage.setItem(STAFF_ARCHIVE_KEY, JSON.stringify(staffArchiveList.slice(0, 300))); } catch (e) {}
+    if (typeof recordLastUpdatedTime === 'function') {
+        recordLastUpdatedTime(`직원방 [${target.category}] 기록 저장`);
+    }
+    renderStaffArchiveTable();
+}
+
+function deleteStaffArchiveRecord(recId) {
+    staffArchiveList = staffArchiveList.filter(r => r && r.recId !== recId);
+    try { localStorage.setItem(STAFF_ARCHIVE_KEY, JSON.stringify(staffArchiveList)); } catch (e) {}
+    renderStaffArchiveTable();
+}
+
+function clearStaffArchive() {
+    if (!confirm('보관된 직원방 기록 목록을 모두 비울까요?')) return;
+    staffArchiveList = [];
+    try { localStorage.removeItem(STAFF_ARCHIVE_KEY); } catch (e) {}
+    renderStaffArchiveTable();
+}
+
+function renderStaffArchiveTable() {
+    const tbody = document.getElementById('staffArchiveTableBody');
+    const badge = document.getElementById('staffArchiveCountBadge');
+    if (!tbody) return;
+    if (badge) badge.innerText = `${staffArchiveList.length}건`;
+
+    tbody.innerHTML = '';
+    if (staffArchiveList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:12px; color:#64748b;">남겨진 직원방 기록이 없습니다.</td></tr>`;
+        return;
+    }
+
+    staffArchiveList.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td style="white-space:nowrap; font-family:monospace; font-size:11px;">${escapeHtml(r.dateTimeStr || '')}</td>
+            <td style="white-space:nowrap; font-weight:bold; color:var(--primary);">${escapeHtml(r.sender || '')}</td>
+            <td style="text-align:center;"><span class="badge b-client">${escapeHtml(r.category || '기록')}</span></td>
+            <td style="font-size:11.5px; color:#111827;">${escapeHtml(r.content || '')}</td>
+            <td style="text-align:center;"><button type="button" class="btn red sm" style="padding:2px 7px;" onclick="deleteStaffArchiveRecord('${escapeHtml(r.recId)}')">삭제</button></td>
+        `;
+        tbody.appendChild(tr);
+    });
 }
 
 function removeStaffNotice(noticeId) {
@@ -1635,7 +1850,7 @@ function removeStaffNotice(noticeId) {
         try { localStorage.setItem(STAFF_NOTICE_REMOVED_KEY, JSON.stringify(removedStaffNoticeIds)); } catch (e) {}
     }
     if (typeof recordLastUpdatedTime === 'function') {
-        recordLastUpdatedTime('직원방 공지 목록에서 제외');
+        recordLastUpdatedTime('직원방 목록에서 제외');
     }
     renderStaffNoticesList();
 }
@@ -1646,50 +1861,111 @@ function restoreHiddenStaffNotices() {
     renderStaffNoticesList();
 }
 
+function copyStaffClassifiedText() {
+    const all = collectStaffNoticesList();
+    const list = currentStaffCategoryFilter === 'ALL'
+        ? all
+        : all.filter(n => n.category === currentStaffCategoryFilter);
+    if (list.length === 0) {
+        alert('복사할 직원방 목록이 없습니다.');
+        return;
+    }
+    const lines = [`[직원방 ${currentStaffCategoryFilter === 'ALL' ? '전체' : currentStaffCategoryFilter} 목록 (${list.length}건)]`];
+    list.forEach(n => {
+        lines.push(`• [${n.category}] ${n.dateTimeStr} | ${n.sender} : ${n.content}`);
+    });
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        alert('직원방 분류 목록이 클립보드에 복사되었습니다!');
+    });
+}
+
+function downloadStaffClassifiedCsv() {
+    const all = collectStaffNoticesList();
+    const list = currentStaffCategoryFilter === 'ALL'
+        ? all
+        : all.filter(n => n.category === currentStaffCategoryFilter);
+    let csv = "\uFEFF날짜시간,발신자,분류,내용\n";
+    list.forEach(n => {
+        csv += `"${n.dateTimeStr}","${n.sender}","${n.category}","${String(n.content || '').replace(/"/g, '""')}"\n`;
+    });
+    downloadBlob(csv, `미트포앤_직원방_${currentStaffCategoryFilter}목록.csv`);
+}
+
 function renderStaffNoticesList() {
     const tbody = document.getElementById('staffNoticeListBody');
     const badgeEl = document.getElementById('staffNoticeCountBadge');
+    const breakdownEl = document.getElementById('staffCategoryBreakdownText');
     if (!tbody) return;
 
-    const notices = collectStaffNoticesList();
+    const allNotices = collectStaffNoticesList();
+    const counts = { '반품': 0, '공지': 0, '기록': 0, '기타': 0 };
+    allNotices.forEach(n => { counts[n.category] = (counts[n.category] || 0) + 1; });
+
+    const notices = currentStaffCategoryFilter === 'ALL'
+        ? allNotices
+        : allNotices.filter(n => n.category === currentStaffCategoryFilter);
+
     if (badgeEl) badgeEl.innerText = `${notices.length}건`;
+    if (breakdownEl) {
+        breakdownEl.innerText = `전체 ${allNotices.length}건 · 반품 ${counts['반품']} · 공지 ${counts['공지']} · 기록 ${counts['기록']} · 기타 ${counts['기타']}`;
+    }
 
     tbody.innerHTML = '';
     if (notices.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:14px; color:#64748b;">표시할 직원방 공지 사항이 없습니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:14px; color:#64748b;">표시할 직원방 항목이 없습니다.</td></tr>`;
+        renderStaffArchiveTable();
         return;
     }
 
+    const cats = ['반품', '공지', '기록', '기타'];
     notices.forEach(n => {
+        const optsHtml = cats.map(c => `<option value="${c}" ${n.category === c ? 'selected' : ''}>${c}</option>`).join('');
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td style="white-space:nowrap; font-family:monospace; font-size:11px;">${escapeHtml(n.dateTimeStr)}</td>
             <td style="white-space:nowrap; font-weight:bold; color:var(--primary);">${escapeHtml(n.sender)}</td>
+            <td style="text-align:center; white-space:nowrap;">
+                <select style="padding:2px 5px; font-size:11px; font-weight:bold; border-radius:4px;" onchange="changeStaffMessageCategory('${escapeHtml(n.noticeId)}', this.value)">
+                    ${optsHtml}
+                </select>
+            </td>
             <td style="font-size:11.5px; color:#111827;">${escapeHtml(n.content)}</td>
             <td style="text-align:center; white-space:nowrap;">
-                <button type="button" class="btn red sm" style="padding:3px 8px;" onclick="removeStaffNotice('${escapeHtml(n.noticeId)}')">목록에서 빼기</button>
+                <button type="button" class="btn sm" style="padding:3px 7px; margin-right:3px;" onclick="recordStaffMessageToArchive('${escapeHtml(n.noticeId)}')">기록</button>
+                <button type="button" class="btn red sm" style="padding:3px 7px;" onclick="removeStaffNotice('${escapeHtml(n.noticeId)}')">목록에서 빼기</button>
             </td>
         `;
         tbody.appendChild(tr);
     });
+
+    renderStaffArchiveTable();
 }
 
-// Hook into renderStockOrganizationPage & renderDiffTable so they stay automatically refreshed
-const _origRenderStockOrgPage = typeof renderStockOrganizationPage === 'function' ? renderStockOrganizationPage : null;
 renderStockOrganizationPage = function() {
-    if (_origRenderStockOrgPage) _origRenderStockOrgPage();
     renderInboundPurchaseProposals();
 };
 
-const _origRenderDiffTable = typeof renderDiffTable === 'function' ? renderDiffTable : null;
 renderDiffTable = function() {
-    if (_origRenderDiffTable) _origRenderDiffTable();
     renderStaffNoticesList();
 };
 
 window.renderInboundPurchaseProposals = renderInboundPurchaseProposals;
 window.approveInboundProposal = approveInboundProposal;
 window.excludeInboundProposal = excludeInboundProposal;
+window.tagInboundProposal = tagInboundProposal;
+window.restoreExcludedPurchaseItems = restoreExcludedPurchaseItems;
+window.deletePurchaseArchiveRecord = deletePurchaseArchiveRecord;
+window.clearPurchaseArchive = clearPurchaseArchive;
+window.copyPurchaseRecordText = copyPurchaseRecordText;
+window.downloadPurchaseRecordCsv = downloadPurchaseRecordCsv;
+
 window.renderStaffNoticesList = renderStaffNoticesList;
+window.setStaffCategoryFilter = setStaffCategoryFilter;
+window.changeStaffMessageCategory = changeStaffMessageCategory;
+window.recordStaffMessageToArchive = recordStaffMessageToArchive;
+window.deleteStaffArchiveRecord = deleteStaffArchiveRecord;
+window.clearStaffArchive = clearStaffArchive;
 window.removeStaffNotice = removeStaffNotice;
 window.restoreHiddenStaffNotices = restoreHiddenStaffNotices;
+window.copyStaffClassifiedText = copyStaffClassifiedText;
+window.downloadStaffClassifiedCsv = downloadStaffClassifiedCsv;
