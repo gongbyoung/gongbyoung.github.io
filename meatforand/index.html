@@ -1544,187 +1544,139 @@
         <div id="looseTileGrid" class="order-tile-grid"></div>
     </div>
 
-    <!-- ==================== [페이지 4: 재고정리·창고랙 & 바코드 시스템] ==================== -->
+    <!-- ==================== [페이지 4: 재고정리·창고랙 → 매입방 매입기록 목록] ==================== -->
     <div id="pageStockOrg" class="tab-page">
-        <!-- 0. 매입방 입고 품목 승인 / 빼기 목록 -->
         <div class="section-card" style="padding:10px; margin-bottom:10px; border-color:#93c5fd;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-                <h3 style="margin:0;">📥 매입방 입고 품목 검토 (메이커 · 품목 · 수량 · 비고)</h3>
-                <span id="inboundRoomSummaryBadge" class="badge b-weight">대기 0건 · 승인 0건</span>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <h3 style="margin:0;">📥 매입방 카톡 입고·매입 목록</h3>
+                    <span id="inboundRoomSummaryBadge" class="badge b-weight">대기 0건 · 기록 0건</span>
+                </div>
+                <div class="filter-group">
+                    <button type="button" class="btn green sm" onclick="copyPurchaseRecordText()">📋 매입기록 카톡복사</button>
+                    <button type="button" class="btn sm" onclick="downloadPurchaseRecordCsv()">📥 매입기록 CSV</button>
+                    <button type="button" class="btn gray sm" onclick="restoreExcludedPurchaseItems()">↩️ 제외복원</button>
+                </div>
             </div>
-            <div class="table-wrap" style="max-height:220px;">
+            <p style="margin:0 0 8px 0; font-size:11.5px; color:#475569;">
+                • <b>매입방</b>에 올라오는 카톡 품목을 목록으로 보여줍니다. <b>승인</b> 시 매입기록에 남고, <b>삭제</b> 시 목록에서 빠지며, <b>공지/기록</b> 태그를 붙여 매입기록 목록으로 관리할 수 있습니다.
+            </p>
+            <div class="table-wrap" style="max-height:360px;">
                 <table>
                     <thead>
                         <tr>
-                            <th style="width:90px;">메이커</th>
-                            <th style="width:140px;">품목</th>
-                            <th style="width:110px;">수량</th>
+                            <th style="width:85px;">메이커</th>
+                            <th style="width:130px;">품목</th>
+                            <th style="width:105px;">수량</th>
                             <th>비고</th>
-                            <th style="width:125px; text-align:center;">처리</th>
+                            <th style="width:95px; text-align:center;">구분표시</th>
+                            <th style="width:185px; text-align:center;">처리 (승인·삭제·공지·기록)</th>
                         </tr>
                     </thead>
                     <tbody id="inboundRoomTableBody">
-                        <tr><td colspan="5" style="text-align:center; padding:14px; color:#64748b;">매입방 입고 품목 대기 중...</td></tr>
+                        <tr><td colspan="6" style="text-align:center; padding:14px; color:#64748b;">매입방 카톡 목록 대기 중...</td></tr>
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- 1. 바코드 실시간 스캔 및 입·출고/랙배정 배너 -->
-        <div class="barcode-scanner-banner">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                <b style="font-size:13.5px; color:#38bdf8;">📷 바코드 스캔 인식 · 창고 입·출고 및 랙(Rack) 위치 배정</b>
-                <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                    <button type="button" class="btn sm" style="background:#0284c7;" onclick="openQuickBarcodeModal()">📸 스마트폰 카메라 스캔</button>
-                    <button type="button" class="btn orange sm" onclick="printAllBarcodeLabels()">🖨️ 등록 바코드 라벨 인쇄</button>
+        <div class="section-card" style="padding:10px; margin-bottom:10px; border-color:#86efac;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <h3 style="margin:0;">🗂️ 매입기록 보관 목록 (승인 · 공지 · 기록 남김)</h3>
+                    <span id="purchaseArchiveCountBadge" class="badge b-order">0건</span>
                 </div>
+                <button type="button" class="btn gray sm" onclick="clearPurchaseArchive()">🗑️ 기록 비우기</button>
             </div>
-            <div class="barcode-input-row">
-                <input type="text" id="stockOrgBarcodeInput" class="barcode-scan-input" placeholder="USB 스캐너로 바코드를 찍거나 번호 입력 후 Enter (예: 8801001001015)" onkeydown="if(event.key==='Enter') handleBarcodeScanSubmit(this.value, 'stockOrgBarcodeResult')">
-                <button type="button" class="btn green" onclick="handleBarcodeScanSubmit(document.getElementById('stockOrgBarcodeInput').value, 'stockOrgBarcodeResult')">🔍 바코드 조회</button>
-            </div>
-            <div id="stockOrgBarcodeResult" class="barcode-result-box"></div>
-        </div>
-
-        <!-- 2. 냉동·냉장 창고 구역별 3단 랙(Zone L / Zone C / Zone R) 현황판 -->
-        <div class="section-card" style="padding:10px; margin-bottom:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-                <h3 style="margin:0;">🏭 창고 구역별 3단 랙(Rack) 현황판 (좌측 L · 중앙 C · 우측 R)</h3>
-                <div class="filter-group">
-                    <button type="button" class="btn orange sm" onclick="autoPopulateRacksFromStock()">🔄 전산재고 → 빈 랙 자동배치</button>
-                    <button type="button" class="btn gray sm" onclick="clearAllRackSlots()">🗑️ 랙 배치 초기화</button>
-                </div>
-            </div>
-            <div id="warehouseThreeZoneGrid" class="warehouse-three-zone-grid"></div>
-        </div>
-
-        <!-- 3. 일자별·브랜드별 선입선출(FIFO) 실사 재고정리표 -->
-        <div class="filter-bar">
-            <div>
-                <b style="color:var(--primary); font-size:13.5px;">📋 일자별·브랜드별 선입선출(FIFO) 실사 재고정리표</b>
-                <span id="stockOrgSummaryStats" style="font-size:11.5px; color:#4b5563; margin-left:6px;"></span>
-            </div>
-            <div class="filter-group">
-                <button type="button" class="btn green sm" onclick="applyPhysicalStockToMain()">✅ 실사수량 → 전산재고 반영</button>
-                <button type="button" class="btn orange sm" onclick="copyKakaoStockOrgReport()">📋 카톡용 재고정리 보고 복사</button>
-                <button type="button" class="btn sm" onclick="downloadStockOrgCsv()">📥 재고정리 CSV 저장</button>
-            </div>
-        </div>
-
-        <div class="table-wrap" style="margin-bottom:12px;">
-            <table>
-                <thead>
-                    <tr>
-                        <th style="width:42px;">확인</th>
-                        <th>품목명</th>
-                        <th>브랜드</th>
-                        <th>작업일/스펙 (선입선출)</th>
-                        <th>창고 랙위치</th>
-                        <th>전산재고</th>
-                        <th style="width:145px;">실사수량 조정</th>
-                        <th>과부족 차이</th>
-                    </tr>
-                </thead>
-                <tbody id="stockOrgTableBody"></tbody>
-            </table>
-        </div>
-
-        <!-- 4. 등록된 바코드 마스터 관리 목록 -->
-        <div class="section-card" style="padding:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-                <h3 style="margin:0;">🏷️ 사내 등록 바코드 마스터 DB (신규 등록 · 접두사 매칭 · CSV 백업)</h3>
-                <div class="filter-group">
-                    <button type="button" class="btn sm" onclick="document.getElementById('barcodeCsvImportInput').click()">📂 바코드 CSV 불러오기</button>
-                    <input type="file" id="barcodeCsvImportInput" accept=".csv" style="display:none;" onchange="importBarcodeCsv(event)">
-                    <button type="button" class="btn green sm" onclick="exportBarcodeCsv()">📥 바코드 DB CSV 저장</button>
-                </div>
-            </div>
-
-            <!-- 신규 바코드 등록 폼 -->
-            <div style="display:grid; grid-template-columns: repeat(6, 1fr); gap:5px; margin-bottom:8px; background:#fff; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
-                <input type="text" id="newBcCode" placeholder="바코드 번호 (예: 8801001001015)">
-                <input type="text" id="newBcItem" placeholder="품목명 (예: 삼겹, 미전지)">
-                <select id="newBcBrand" style="padding:5px; border:1px solid var(--border); border-radius:5px; font-size:12px;">
-                    <option value="포크">포크 (농협)</option>
-                    <option value="대산">대산</option>
-                    <option value="정담">정담</option>
-                    <option value="황금">황금</option>
-                    <option value="기타">기타·수입</option>
-                </select>
-                <select id="newBcRack" style="padding:5px; border:1px solid var(--border); border-radius:5px; font-size:12px;"></select>
-                <input type="text" id="newBcMemo" placeholder="규격/비고 (예: 18~19kg 완박스)">
-                <button type="button" class="btn green" onclick="registerNewBarcodeFromForm()">➕ 바코드 등록</button>
-            </div>
-
-            <div class="table-wrap" style="max-height:260px;">
+            <div class="table-wrap" style="max-height:240px;">
                 <table>
                     <thead>
                         <tr>
-                            <th>바코드 번호</th>
-                            <th>품목명</th>
-                            <th>브랜드</th>
-                            <th>기본 랙위치</th>
-                            <th>규격/메모</th>
-                            <th>Code128 바코드</th>
-                            <th style="width:65px;">관리</th>
+                            <th style="width:105px;">날짜.시간</th>
+                            <th style="width:80px;">메이커</th>
+                            <th style="width:120px;">품목</th>
+                            <th style="width:95px;">수량</th>
+                            <th>비고</th>
+                            <th style="width:75px; text-align:center;">표시</th>
+                            <th style="width:75px; text-align:center;">관리</th>
                         </tr>
                     </thead>
-                    <tbody id="barcodeMasterTableBody"></tbody>
+                    <tbody id="purchaseArchiveTableBody">
+                        <tr><td colspan="7" style="text-align:center; padding:12px; color:#64748b;">남겨진 매입기록이 없습니다.</td></tr>
+                    </tbody>
                 </table>
             </div>
         </div>
     </div>
 
-    <!-- ==================== [페이지 5: 발주차감 잔여재고 & 직원방 공지 목록] ==================== -->
+    <!-- ==================== [페이지 5: 발주차감 잔여재고 → 직원방 분류 목록 & 기록] ==================== -->
     <div id="page5" class="tab-page">
         <div class="section-card" style="padding:10px; margin-bottom:10px; border-color:#93c5fd;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-                <div style="display:flex; align-items:center; gap:6px;">
-                    <h3 style="margin:0;">📢 직원방 공지 사항 목록</h3>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <h3 style="margin:0;">📢 직원방 카톡 분류 목록</h3>
                     <span id="staffNoticeCountBadge" class="badge b-client">0건</span>
                 </div>
-                <button type="button" class="btn gray sm" onclick="restoreHiddenStaffNotices()">제외된 공지 복원</button>
+                <div class="filter-group">
+                    <button type="button" class="btn green sm" onclick="copyStaffClassifiedText()">📋 분류목록 카톡복사</button>
+                    <button type="button" class="btn sm" onclick="downloadStaffClassifiedCsv()">📥 분류목록 CSV</button>
+                    <button type="button" class="btn gray sm" onclick="restoreHiddenStaffNotices()">제외된 항목 복원</button>
+                </div>
             </div>
-            <div class="table-wrap" style="max-height:200px;">
+
+            <div class="filter-bar" style="margin-bottom:8px; padding:6px 8px;">
+                <div class="sort-btn-group" id="staffCategoryFilterGroup">
+                    <button type="button" id="btnStaffCat_ALL" class="sort-btn active" onclick="setStaffCategoryFilter('ALL')">전체</button>
+                    <button type="button" id="btnStaffCat_반품" class="sort-btn" onclick="setStaffCategoryFilter('반품')">↩️ 반품</button>
+                    <button type="button" id="btnStaffCat_공지" class="sort-btn" onclick="setStaffCategoryFilter('공지')">📢 공지</button>
+                    <button type="button" id="btnStaffCat_기록" class="sort-btn" onclick="setStaffCategoryFilter('기록')">📝 기록</button>
+                    <button type="button" id="btnStaffCat_기타" class="sort-btn" onclick="setStaffCategoryFilter('기타')">📌 기타</button>
+                </div>
+                <span id="staffCategoryBreakdownText" style="font-size:11px; font-weight:bold; color:#334155;"></span>
+            </div>
+
+            <div class="table-wrap" style="max-height:380px;">
                 <table>
                     <thead>
                         <tr>
-                            <th style="width:115px;">날짜.시간</th>
-                            <th style="width:95px;">발신자</th>
+                            <th style="width:105px;">날짜.시간</th>
+                            <th style="width:85px;">발신자</th>
+                            <th style="width:115px;">분류</th>
                             <th>내용</th>
-                            <th style="width:105px; text-align:center;">목록관리</th>
+                            <th style="width:145px; text-align:center;">목록에서 빼기 / 기록</th>
                         </tr>
                     </thead>
                     <tbody id="staffNoticeListBody">
-                        <tr><td colspan="4" style="text-align:center; padding:12px; color:#64748b;">직원방 공지 대기 중...</td></tr>
+                        <tr><td colspan="5" style="text-align:center; padding:14px; color:#64748b;">직원방 카톡 목록 대기 중...</td></tr>
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <div class="filter-bar">
-            <div>
-                <b style="color:var(--primary); font-size:14px;">⚖️ 발주 차감 잔여재고 계산표 (현재 재고 - 당일 발주)</b>
+        <div class="section-card" style="padding:10px; margin-bottom:10px; border-color:#86efac;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <h3 style="margin:0;">🗂️ 직원방 기록 보관 목록</h3>
+                    <span id="staffArchiveCountBadge" class="badge b-order">0건</span>
+                </div>
+                <button type="button" class="btn gray sm" onclick="clearStaffArchive()">🗑️ 기록 비우기</button>
             </div>
-            <div class="filter-group">
-                <button class="btn green sm" onclick="downloadDiffCsv()">📥 잔여재고표 CSV 저장</button>
+            <div class="table-wrap" style="max-height:220px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:105px;">날짜.시간</th>
+                            <th style="width:85px;">발신자</th>
+                            <th style="width:75px;">분류</th>
+                            <th>내용</th>
+                            <th style="width:75px; text-align:center;">관리</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staffArchiveTableBody">
+                        <tr><td colspan="5" style="text-align:center; padding:12px; color:#64748b;">남겨진 직원방 기록이 없습니다.</td></tr>
+                    </tbody>
+                </table>
             </div>
-        </div>
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>품목명</th>
-                        <th>구분 (브랜드)</th>
-                        <th>현재 재고 (박스)</th>
-                        <th>금일 발주량 (박스)</th>
-                        <th>별도 소분/팩 발주</th>
-                        <th>차감 후 잔여재고</th>
-                        <th>해당 품목 발주 거래처 내역</th>
-                    </tr>
-                </thead>
-                <tbody id="diffTableBody"></tbody>
-            </table>
         </div>
     </div>
 
@@ -2014,15 +1966,15 @@
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
-<script src="js/1_state_utils.js?v=20261201c"></script>
-<script src="js/2_auth_admin.js?v=20261201c"></script>
-<script src="js/3_kakao_parser.js?v=20261201c"></script>
-<script src="js/4_orders_loose.js?v=20261201c"></script>
-<script src="js/5_stock_barcode.js?v=20261201c"></script>
-<script src="js/6_excel_stock_page.js?v=20261201c"></script>
-<script src="js/7_dispatch_map.js?v=20261201c"></script>
-<script src="js/8_bgm_nav_init.js?v=20261201c"></script>
-<script src="js/9_kakao_github_sync.js?v=20261201c"></script>
+<script src="js/1_state_utils.js?v=20261201e"></script>
+<script src="js/2_auth_admin.js?v=20261201e"></script>
+<script src="js/3_kakao_parser.js?v=20261201e"></script>
+<script src="js/4_orders_loose.js?v=20261201e"></script>
+<script src="js/5_stock_barcode.js?v=20261201e"></script>
+<script src="js/6_excel_stock_page.js?v=20261201e"></script>
+<script src="js/7_dispatch_map.js?v=20261201e"></script>
+<script src="js/8_bgm_nav_init.js?v=20261201e"></script>
+<script src="js/9_kakao_github_sync.js?v=20261201e"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');
