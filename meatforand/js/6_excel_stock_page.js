@@ -1,130 +1,141 @@
 /* =========================================================================
-   6. [페이지 2] 엑셀 재고파악 자동 완성 & 카톡공유용 재고현황 생성 (pds_summary 통합)
+   6. [페이지 2] 엑셀 재고파악 자동 완성 & 한장 요약표 + 금일 전체 발주량 표
+      (pds_summary (1).html 영구 고정 JSON 알고리즘 반영 + 금일 전체 발주량 표 추가)
    ========================================================================= */
-const PDS_DEFAULT_TEMPLATE = [
-    // [1열: 삼겹 · 목살류]
-    { col: 1, item: "삼겹", supplier: "(대산)", codes: "1564", erpName: "돈삼겹(대산)", suffix: "", type: "standard" },
-    { col: 1, item: "삼겹", supplier: "(포크)", codes: "6917", erpName: "돈삼겹f(포크빌리지)", suffix: "", type: "standard" },
+const PDS_EMBEDDED_PERMANENT_MAPPINGS = [
+    { col: 1, item: "삼겹", supplier: "(대산)", codes: "1564", erpName: "돈원삼겹(대산)", suffix: "", type: "standard" },
+    { col: 1, item: "삼겹", supplier: "(포크)", codes: "6917", erpName: "돈삼겹살(포크/둔포)", suffix: "", type: "standard" },
     { col: 1, item: "삼겹", supplier: "(정담)", codes: "7046", erpName: "돈삼겹f(정담한돈)", suffix: "", type: "standard" },
 
-    { col: 1, item: "암삼겹", supplier: "(대산)", codes: "1575", erpName: "돈삼겹f(대산)암", suffix: "", type: "standard" },
-    { col: 1, item: "암삼겹", supplier: "(포크)", codes: "6918", erpName: "돈삼겹f(포크빌리지)암", suffix: "", type: "standard" },
+    { col: 1, item: "암삼겹", supplier: "(대산)", codes: "1575", erpName: "돈원삼겹(암)대산", suffix: "", type: "standard" },
+    { col: 1, item: "암삼겹", supplier: "(포크)", codes: "6918", erpName: "돈삼겹(암)포크", suffix: "", type: "standard" },
 
-    { col: 1, item: "특삼겹", supplier: "(대산)", codes: "6627", erpName: "돈삼겹f(특)대산", suffix: "", type: "standard" },
-    { col: 1, item: "특삼겹", supplier: "(포크)", codes: "6921", erpName: "돈삼겹f(특)(포크빌리지)", suffix: "", type: "standard" },
+    { col: 1, item: "특삼겹", supplier: "(대산)", codes: "6627", erpName: "돈삼겹f(특)대산 (육안선별)", suffix: "", type: "standard" },
+    { col: 1, item: "특삼겹", supplier: "(포크)", codes: "6921", erpName: "돈삼겹f(특)포크 (육안선별)", suffix: "", type: "standard" },
 
-    { col: 1, item: "빵삼겹", supplier: "(포크)", codes: "", erpName: "", suffix: "", type: "standard" },
+    { col: 1, item: "빵삼겹", supplier: "(포크)", codes: "6956", erpName: "돈빵삼겹(포크)", suffix: "", type: "standard" },
 
-    { col: 1, item: "미삼", supplier: "(대산)", codes: "1572", erpName: "돈미삼(대산)", suffix: "", type: "standard" },
-    { col: 1, item: "미삼", supplier: "(포크)", codes: "6919", erpName: "돈미삼(포크)", suffix: "", type: "standard" },
-    { col: 1, item: "미삼", supplier: "(정담)", codes: "7047", erpName: "돈미삼(정담한돈)", suffix: "", type: "standard" },
+    { col: 1, item: "미삼", supplier: "(대산)", codes: "1572", erpName: "돈미삼겹(대산)", suffix: "", type: "standard" },
+    { col: 1, item: "미삼", supplier: "(포크)", codes: "6919", erpName: "돈미삼겹(포크)", suffix: "", type: "standard" },
+    { col: 1, item: "미삼", supplier: "(정담)", codes: "7047", erpName: "돈미박삼겹살(정담)", suffix: "", type: "standard" },
 
-    { col: 1, item: "암미삼", supplier: "(대산)", codes: "1583", erpName: "돈암미삼(대산)", suffix: "", type: "standard" },
+    { col: 1, item: "암미삼", supplier: "(대산)", codes: "1609", erpName: "돈미삼겹(암)대산", suffix: "", type: "standard" },
     { col: 1, item: "암미삼", supplier: "(포크)", codes: "6920", erpName: "돈암미삼(포크)", suffix: "", type: "standard" },
 
-    { col: 1, item: "특미삼", supplier: "(대산)", codes: "1825", erpName: "돈특미삼(대산)", suffix: "", type: "standard" },
-    { col: 1, item: "특미삼", supplier: "(포크)", codes: "6922", erpName: "돈특미삼(포크)", suffix: "", type: "standard" },
+    { col: 1, item: "특미삼", supplier: "(대산)", codes: "1825", erpName: "돈특미삼(대산) (육안선별)", suffix: "", type: "standard" },
+    { col: 1, item: "특미삼", supplier: "(포크)", codes: "6922", erpName: "돈특미삼(포크) (육안선별)", suffix: "", type: "standard" },
 
     { col: 1, item: "목살", supplier: "(대산)", codes: "1565", erpName: "돈목살(대산)", suffix: "", type: "standard" },
-    { col: 1, item: "목살", supplier: "(포크)", codes: "6923", erpName: "돈목살(포크)", suffix: "", type: "standard" },
-    { col: 1, item: "목살", supplier: "(정담)", codes: "7048", erpName: "돈목살(정담한돈)", suffix: "", type: "standard" },
+    { col: 1, item: "목살", supplier: "(포크)", codes: "6923", erpName: "돈목심(포크)", suffix: "", type: "standard" },
+    { col: 1, item: "목살", supplier: "(정담)", codes: "7048", erpName: "돈목심(정담한돈)", suffix: "", type: "standard" },
 
-    { col: 1, item: "특목살", supplier: "(대산)", codes: "1777", erpName: "돈특목살(대산)", suffix: "", type: "standard" },
-    { col: 1, item: "특목살", supplier: "(포크)", codes: "6924", erpName: "돈특목살(포크)", suffix: "", type: "standard" },
+    { col: 1, item: "특목살", supplier: "(대산)", codes: "1777", erpName: "돈특목살(대산) (육안선별)", suffix: "", type: "standard" },
+    { col: 1, item: "특목살", supplier: "(포크)", codes: "6924", erpName: "돈선별목심(포크)", suffix: "", type: "standard" },
 
-    { col: 1, item: "B목살", supplier: "(정담)", codes: "7066", erpName: "돈B목살(정담한돈)", suffix: "", type: "standard" },
+    { col: 1, item: "B목살", supplier: "(정담)", codes: "7066", erpName: "돈B목심(정담한돈)", suffix: "", type: "standard" },
 
-    // [2열: 전지 · 갈비 · 등심 · 안심 · 사태 · 앞미사태]
     { col: 2, item: "미전지", supplier: "(대산)", codes: "1573", erpName: "돈미전지(대산)", suffix: "", type: "standard" },
     { col: 2, item: "미전지", supplier: "(포크)", codes: "6925", erpName: "돈미전지(포크)", suffix: "", type: "standard" },
-    { col: 2, item: "미전지", supplier: "(정담)", codes: "7050", erpName: "돈미전지(정담한돈)", suffix: "", type: "standard" },
+    { col: 2, item: "미전지", supplier: "(정담)", codes: "7050", erpName: "미박앞다리살(정담)", suffix: "", type: "standard" },
 
+    { col: 2, item: "전지", supplier: "(대산)", codes: "1620", erpName: "돈전지(대산)", suffix: "", type: "standard" },
     { col: 2, item: "전지", supplier: "(포크)", codes: "6927", erpName: "돈전지(포크)", suffix: "", type: "standard" },
 
-    { col: 2, item: "지전지", supplier: "(대산)", codes: "", erpName: "", suffix: "", type: "standard" },
+    { col: 2, item: "지전지", supplier: "(대산)", codes: "1866", erpName: "돈지방전지(대산)", suffix: "", type: "standard" },
 
-    { col: 2, item: "갈비", supplier: "(대산)", codes: "", erpName: "", suffix: "", type: "standard" },
+    { col: 2, item: "갈비", supplier: "(대산)", codes: "1566", erpName: "돈갈비(대산)", suffix: "", type: "standard" },
     { col: 2, item: "갈비", supplier: "(포크)", codes: "6928", erpName: "돈갈비(포크)", suffix: "", type: "standard" },
+    { col: 2, item: "갈비", supplier: "(정담)", codes: "7058", erpName: "돈갈비(정담한돈)", suffix: "", type: "standard" },
 
-    { col: 2, item: "등갈비", supplier: "(대산)", codes: "", erpName: "", suffix: "", type: "standard" },
+    { col: 2, item: "등갈비", supplier: "(대산)", codes: "1574", erpName: "돈등갈비(대산)", suffix: "", type: "standard" },
     { col: 2, item: "등갈비", supplier: "(포크)", codes: "6929", erpName: "돈등갈비(포크)", suffix: "", type: "standard" },
     { col: 2, item: "등갈비", supplier: "(정담)", codes: "7061", erpName: "돈등갈비(정담한돈)", suffix: "", type: "standard" },
 
-    { col: 2, item: "등심", supplier: "(대산)", codes: "1568", erpName: "돈등심(대산)", suffix: "", type: "standard" },
-    { col: 2, item: "등심", supplier: "(포크)", codes: "6931", erpName: "돈등심(포크)", suffix: "", type: "standard" },
+    { col: 2, item: "등심", supplier: "(대산)", codes: "1568", erpName: "돈등심f(대산)", suffix: "", type: "standard" },
+    { col: 2, item: "등심", supplier: "(포크)", codes: "6931", erpName: "돈등심f(포크빌리지)", suffix: "", type: "standard" },
+    { col: 2, item: "등심", supplier: "(정담)", codes: "", erpName: "돈등심(정담한돈)", suffix: "", type: "standard" },
 
-    { col: 2, item: "안심", supplier: "(포크)", codes: "6930", erpName: "돈안심(포크)", suffix: "", type: "standard" },
+    { col: 2, item: "안심", supplier: "(포크)", codes: "6930", erpName: "돈안심f(포크빌리지)", suffix: "", type: "standard" },
+    { col: 2, item: "안심", supplier: "(정담)", codes: "7068", erpName: "돈안심(정담한돈)", suffix: "", type: "standard" },
 
     { col: 2, item: "사태", supplier: "(대산)", codes: "1603", erpName: "돈사태(대산)", suffix: "", type: "standard" },
     { col: 2, item: "사태", supplier: "(포크)", codes: "6932", erpName: "돈사태(포크)", suffix: "", type: "standard" },
     { col: 2, item: "사태", supplier: "(정담)", codes: "7053", erpName: "돈사태(정담한돈)", suffix: "", type: "standard" },
 
-    { col: 2, item: "앞미사태", supplier: "(대산)", codes: "1670", erpName: "돈앞미사태(대산)", suffix: "", type: "standard" },
-    { col: 2, item: "앞미사태", supplier: "(포크)", codes: "6933", erpName: "돈앞미사태(포크)", suffix: "", type: "standard" },
+    { col: 2, item: "앞미사태", supplier: "(대산)", codes: "1670", erpName: "돈(앞)미사태(대산)", suffix: "", type: "standard" },
+    { col: 2, item: "앞미사태", supplier: "(포크)", codes: "6933", erpName: "돈미사태(앞)포크", suffix: "", type: "standard" },
 
-    // [3열: 특수부위 · 후지 · 등뼈 · 수입육]
     { col: 3, item: "항정", supplier: "(대산)", codes: "1570", erpName: "돈항정(대산)", suffix: "", type: "standard" },
     { col: 3, item: "항정", supplier: "(포크)", codes: "6934", erpName: "돈항정(포크)", suffix: "", type: "standard" },
+    { col: 3, item: "항정", supplier: "(정담)", codes: "7055", erpName: "돈항정살(정담한돈)", suffix: "", type: "standard" },
 
     { col: 3, item: "가브리", supplier: "(대산)", codes: "1571", erpName: "돈가브리(대산)", suffix: "", type: "standard" },
     { col: 3, item: "가브리", supplier: "(포크)", codes: "6935", erpName: "돈가브리(포크)", suffix: "", type: "standard" },
+    { col: 3, item: "가브리", supplier: "(정담)", codes: "7051", erpName: "돈등심덧살(정담한돈)", suffix: "", type: "standard" },
 
     { col: 3, item: "갈매기", supplier: "(대산)", codes: "1569", erpName: "돈갈매기(대산)", suffix: "", type: "standard" },
     { col: 3, item: "갈매기", supplier: "(포크)", codes: "6936", erpName: "돈갈매기(포크)", suffix: "", type: "standard" },
     { col: 3, item: "갈매기", supplier: "(정담)", codes: "7052", erpName: "돈갈매기(정담한돈)", suffix: "", type: "standard" },
 
-    { col: 3, item: "미후지", supplier: "(황금)", codes: "", erpName: "", suffix: "", type: "standard" },
-    { col: 3, item: "미후지", supplier: "(정담)", codes: "7059", erpName: "돈미후지(정담한돈)", suffix: "", type: "standard" },
+    { col: 3, item: "미후지", supplier: "(황금)", codes: "", erpName: "미후지(황금)", suffix: "", type: "standard" },
+    { col: 3, item: "미후지", supplier: "(포크)", codes: "6938", erpName: "돈미후지f(포크빌리지)", suffix: "", type: "standard" },
+    { col: 3, item: "미후지", supplier: "(정담)", codes: "7059", erpName: "미박뒷다리살(정담)", suffix: "", type: "standard" },
 
-    { col: 3, item: "후지", supplier: "(황금)", codes: "", erpName: "", suffix: "", type: "standard" },
-    { col: 3, item: "후지", supplier: "(정담)", codes: "7060", erpName: "돈후지(정담한돈)", suffix: "", type: "standard" },
+    { col: 3, item: "후지", supplier: "(황금)", codes: "", erpName: "후지(황금)", suffix: "", type: "standard" },
+    { col: 3, item: "후지", supplier: "(정담)", codes: "7060", erpName: "돈후지3mmf(정담한돈)", suffix: "", type: "standard" },
 
-    { col: 3, item: "등뼈", supplier: "(대산)", codes: "1563", erpName: "돈등뼈(대산)", suffix: "", type: "standard" },
+    { col: 3, item: "등뼈", supplier: "(대산)", codes: "1563", erpName: "돈A등뼈(대산)", suffix: "", type: "standard" },
     { col: 3, item: "등뼈", supplier: "(포크)", codes: "6937", erpName: "돈등뼈(포크)", suffix: "", type: "standard" },
     { col: 3, item: "등뼈", supplier: "(정담)", codes: "7054", erpName: "돈등뼈(정담한돈)", suffix: "", type: "standard" },
 
     { col: 3, item: "토레인 삼겹", supplier: "(토레인)", codes: "1003", erpName: "돈삼겹f(토레인)", suffix: "", type: "standard" },
 
-    { col: 3, item: "냉장 알목심f PR", supplier: "IBP", codes: "4243", erpName: "냉장 알목심f PR", suffix: "", type: "import_block" },
-    { col: 3, item: "냉장 살치f PR", supplier: "엑셀", codes: "4775", erpName: "냉장 살치f PR", suffix: "", type: "import_block" },
-    { col: 3, item: "냉장 늑간f CH NBP", supplier: "-", codes: "4786", erpName: "냉장 늑간f CH NBP", suffix: "", type: "import_inline" },
-    { col: 3, item: "냉장 수입 올리멜 삼겹", supplier: "올리멜", codes: "3086", erpName: "냉장 수입 올리멜 삼겹", suffix: "~12/18", type: "import_inline" },
-    { col: 3, item: "냉장 수입 올리멜 목살", supplier: "올리멜", codes: "3124", erpName: "냉장 수입 올리멜 목살", suffix: "~12/18", type: "import_inline" }
+    { col: 3, item: "냉장 알목심f PR", supplier: "IBP", codes: "4775", erpName: "냉장 알목심f PR", suffix: "", type: "import_block" },
+    { col: 3, item: "냉장 살치f PR", supplier: "엑셀", codes: "4243", erpName: "냉장 살치f PR", suffix: "", type: "import_block" },
+    { col: 3, item: "냉장 늑간f CH NBP", supplier: "-", codes: "4462", erpName: "냉장 늑간f CH NBP", suffix: "", type: "import_inline" },
+    { col: 3, item: "냉장 수입 올리멜 삼겹", supplier: "올리멜", codes: "3086", erpName: "냉장 수입 올리멜 삼겹", suffix: "", type: "import_inline" },
+    { col: 3, item: "냉장 수입 올리멜 목살", supplier: "올리멜", codes: "3124", erpName: "냉장 수입 올리멜 목살", suffix: "", type: "import_inline" }
 ];
 
-const PDS_STORAGE_KEY = "vatpda_inventory_mapping_v4";
-let pdsTemplateData = pdsLoadMapping();
+const PDS_OVERRIDE_STORAGE_KEY = "vatpda_mapping_user_override_v1";
+let pdsPermanentBaseMappings = JSON.parse(JSON.stringify(PDS_EMBEDDED_PERMANENT_MAPPINGS));
+let pdsTemplateData = JSON.parse(JSON.stringify(pdsPermanentBaseMappings));
+let pdsIsExternalJsonLoaded = false;
 let pdsLastParsedWorkbook = null;
 let pdsInsertAfterIdx = null;
 let pdsInitialized = false;
 
-function pdsLoadMapping() {
-    try {
-        const saved = localStorage.getItem(PDS_STORAGE_KEY);
-        if (saved) return JSON.parse(saved);
-    } catch (e) {}
-    return JSON.parse(JSON.stringify(PDS_DEFAULT_TEMPLATE));
-}
-
-function pdsSaveMapping() {
-    try {
-        localStorage.setItem(PDS_STORAGE_KEY, JSON.stringify(pdsTemplateData));
-    } catch (e) {}
-}
-
-function pdsResetMapping() {
-    if (!confirm("상품코드 매핑 설정을 기본값으로 초기화할까요?")) return;
-    pdsTemplateData = JSON.parse(JSON.stringify(PDS_DEFAULT_TEMPLATE));
-    pdsInsertAfterIdx = null;
-    pdsSaveMapping();
-    pdsRenderMappingTable();
-    pdsReparseCurrent();
-    pdsShowToast("기본값으로 초기화되었습니다.");
-}
-
-function initPdsExcelPage() {
+async function initPdsExcelPage() {
     if (!pdsInitialized) {
         pdsInitialized = true;
+        try {
+            const res = await fetch("./inventory_mapping.json?v=" + Date.now(), { cache: "no-store" });
+            if (res.ok) {
+                const data = await res.json();
+                const list = Array.isArray(data) ? data : (Array.isArray(data.mappings) ? data.mappings : null);
+                if (list && list.length > 0) {
+                    pdsPermanentBaseMappings = JSON.parse(JSON.stringify(list));
+                    pdsIsExternalJsonLoaded = true;
+                }
+            }
+        } catch (e) {}
+
+        try {
+            const savedOverride = localStorage.getItem(PDS_OVERRIDE_STORAGE_KEY);
+            if (savedOverride) {
+                const parsed = JSON.parse(savedOverride);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    pdsTemplateData = parsed;
+                } else {
+                    pdsTemplateData = JSON.parse(JSON.stringify(pdsPermanentBaseMappings));
+                }
+            } else {
+                pdsTemplateData = JSON.parse(JSON.stringify(pdsPermanentBaseMappings));
+            }
+        } catch (e) {
+            pdsTemplateData = JSON.parse(JSON.stringify(pdsPermanentBaseMappings));
+        }
+
         const dropzone = document.getElementById("pdsDropzone");
         const fileInput = document.getElementById("pdsFileInput");
         if (dropzone && fileInput) {
@@ -141,12 +152,130 @@ function initPdsExcelPage() {
             });
         }
     }
+
+    pdsUpdateJsonStatusBadge();
     pdsRenderMappingTable();
     if (pdsLastParsedWorkbook) {
         pdsProcessWorkbook(pdsLastParsedWorkbook);
     } else {
         pdsRenderEmptySummary();
     }
+    renderTodayOrderVolumeTable();
+}
+
+function pdsIsRowDifferentFromBase(row) {
+    return !pdsPermanentBaseMappings.some(b =>
+        b.col === row.col &&
+        b.item === row.item &&
+        b.supplier === row.supplier &&
+        b.codes === row.codes &&
+        (b.suffix || "") === (row.suffix || "") &&
+        b.type === row.type
+    );
+}
+
+function pdsHasAnyCustomModification() {
+    if (pdsTemplateData.length !== pdsPermanentBaseMappings.length) return true;
+    return pdsTemplateData.some((row, i) => {
+        const b = pdsPermanentBaseMappings[i];
+        return !b || b.col !== row.col || b.item !== row.item || b.supplier !== row.supplier ||
+               b.codes !== row.codes || (b.suffix || "") !== (row.suffix || "") || b.type !== row.type;
+    });
+}
+
+function pdsUpdateJsonStatusBadge() {
+    const badge = document.getElementById("pdsJsonStatusBadge");
+    if (!badge) return;
+    const modified = pdsHasAnyCustomModification();
+    if (modified) {
+        badge.className = "badge b-weight";
+        badge.textContent = "✏️ JSON 기준 + 추가/수정됨";
+    } else {
+        badge.className = "badge b-order";
+        badge.textContent = pdsIsExternalJsonLoaded
+            ? "🔒 inventory_mapping.json 고정 적용됨"
+            : "🔒 고정 JSON 기준 적용됨";
+    }
+}
+
+function pdsSaveUserOverride() {
+    if (pdsHasAnyCustomModification()) {
+        try { localStorage.setItem(PDS_OVERRIDE_STORAGE_KEY, JSON.stringify(pdsTemplateData)); } catch (e) {}
+    } else {
+        try { localStorage.removeItem(PDS_OVERRIDE_STORAGE_KEY); } catch (e) {}
+    }
+    pdsUpdateJsonStatusBadge();
+}
+
+function pdsExportMappingJSON() {
+    const payload = {
+        version: "1.0",
+        updatedAt: new Date().toISOString().slice(0, 10),
+        description: "미트포앤 재고현황 고정 상품코드 매핑표",
+        mappings: pdsTemplateData.map(r => ({
+            col: Number(r.col) || 1,
+            item: r.item || "",
+            supplier: r.supplier || "",
+            codes: r.codes || "",
+            erpName: r.erpName || "",
+            suffix: r.suffix || "",
+            type: r.type || "standard"
+        }))
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "inventory_mapping.json";
+    a.click();
+
+    pdsPermanentBaseMappings = JSON.parse(JSON.stringify(payload.mappings));
+    try { localStorage.removeItem(PDS_OVERRIDE_STORAGE_KEY); } catch (e) {}
+    pdsUpdateJsonStatusBadge();
+    pdsRenderMappingTable();
+    pdsShowToast("inventory_mapping.json 파일이 저장되었습니다!");
+}
+
+function pdsImportMappingJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const parsed = JSON.parse(e.target.result);
+            const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.mappings) ? parsed.mappings : null);
+            if (!list || list.length === 0) {
+                pdsShowToast("올바른 매핑 JSON 파일이 아닙니다.");
+                return;
+            }
+            pdsPermanentBaseMappings = JSON.parse(JSON.stringify(list));
+            pdsTemplateData = JSON.parse(JSON.stringify(list));
+            pdsIsExternalJsonLoaded = true;
+            try { localStorage.removeItem(PDS_OVERRIDE_STORAGE_KEY); } catch (e) {}
+            pdsUpdateJsonStatusBadge();
+            pdsRenderMappingTable();
+            pdsReparseCurrent();
+            pdsShowToast(`'${file.name}' 매핑(${list.length}개)을 불러왔습니다!`);
+        } catch (err) {
+            pdsShowToast("JSON 파일을 읽는 중 오류가 발생했습니다.");
+        }
+    };
+    reader.readAsText(file, "utf-8");
+    event.target.value = "";
+}
+
+function pdsResetToPermanentJSON() {
+    if (!confirm("임시 수정·추가한 내용을 초기화하고 고정된 JSON 기준으로 되돌릴까요?")) return;
+    pdsTemplateData = JSON.parse(JSON.stringify(pdsPermanentBaseMappings));
+    pdsInsertAfterIdx = null;
+    try { localStorage.removeItem(PDS_OVERRIDE_STORAGE_KEY); } catch (e) {}
+    pdsUpdateJsonStatusBadge();
+    pdsRenderMappingTable();
+    pdsReparseCurrent();
+    pdsShowToast("고정 JSON 기준으로 복원되었습니다.");
+}
+
+function pdsResetMapping() {
+    pdsResetToPermanentJSON();
 }
 
 function pdsOpenInsertAt(idx) {
@@ -178,10 +307,9 @@ function pdsConfirmInsert() {
         return;
     }
 
-    const newEntry = { col, item, supplier, codes, erpName, suffix, type };
-    pdsTemplateData.splice(pdsInsertAfterIdx + 1, 0, newEntry);
+    pdsTemplateData.splice(pdsInsertAfterIdx + 1, 0, { col, item, supplier, codes, erpName, suffix, type });
     pdsInsertAfterIdx = null;
-    pdsSaveMapping();
+    pdsSaveUserOverride();
     pdsRenderMappingTable();
     pdsReparseCurrent();
     pdsShowToast(`'${item} ${supplier}' 항목이 추가되었습니다!`);
@@ -193,7 +321,7 @@ function pdsMoveRow(idx, dir) {
     const temp = pdsTemplateData[idx];
     pdsTemplateData[idx] = pdsTemplateData[target];
     pdsTemplateData[target] = temp;
-    pdsSaveMapping();
+    pdsSaveUserOverride();
     pdsRenderMappingTable();
     pdsReparseCurrent();
 }
@@ -203,7 +331,7 @@ function pdsDeleteRow(idx) {
     if (!confirm(`'${row.item} ${row.supplier}' 항목을 삭제할까요?`)) return;
     pdsTemplateData.splice(idx, 1);
     if (pdsInsertAfterIdx === idx) pdsInsertAfterIdx = null;
-    pdsSaveMapping();
+    pdsSaveUserOverride();
     pdsRenderMappingTable();
     pdsReparseCurrent();
     pdsShowToast("삭제되었습니다.");
@@ -256,17 +384,22 @@ function pdsRenderMappingTable() {
     if (!tbody) return;
     tbody.innerHTML = "";
 
-    if (pdsInsertAfterIdx === -1) {
-        tbody.appendChild(pdsCreateInsertEditorRow(-1));
-    }
+    if (pdsInsertAfterIdx === -1) tbody.appendChild(pdsCreateInsertEditorRow(-1));
 
     pdsTemplateData.forEach((row, idx) => {
+        const isCustom = pdsIsRowDifferentFromBase(row);
         const tr = document.createElement("tr");
+        if (isCustom) tr.style.background = "#fffbeb";
         tr.innerHTML = `
           <td><input class="pds-tbl-input bold" value="${escapeHtml(row.item)}" data-idx="${idx}" data-field="item" /></td>
           <td><input class="pds-tbl-input" value="${escapeHtml(row.supplier)}" data-idx="${idx}" data-field="supplier" placeholder="(거래처)" /></td>
           <td><input class="pds-tbl-input" value="${escapeHtml(row.codes)}" data-idx="${idx}" data-field="codes" placeholder="코드" /></td>
-          <td><input class="pds-tbl-input" value="${escapeHtml(row.erpName || "")}" data-idx="${idx}" data-field="erpName" placeholder="ERP상품명" /></td>
+          <td>
+            <div style="display:flex; align-items:center; gap:4px;">
+              <input class="pds-tbl-input" value="${escapeHtml(row.erpName || "")}" data-idx="${idx}" data-field="erpName" placeholder="ERP상품명" />
+              ${isCustom ? '<span style="background:#fef3c7;color:#b45309;border:1px solid #fde68a;font-size:10px;padding:1px 4px;border-radius:3px;font-weight:bold;white-space:nowrap;">추가/수정</span>' : ''}
+            </div>
+          </td>
           <td><input class="pds-tbl-input" value="${escapeHtml(row.suffix)}" data-idx="${idx}" data-field="suffix" placeholder="~12/18" /></td>
           <td>
             <select class="pds-tbl-select" data-idx="${idx}" data-field="col">
@@ -286,20 +419,18 @@ function pdsRenderMappingTable() {
         `;
         tbody.appendChild(tr);
 
-        if (pdsInsertAfterIdx === idx) {
-            tbody.appendChild(pdsCreateInsertEditorRow(idx));
-        }
+        if (pdsInsertAfterIdx === idx) tbody.appendChild(pdsCreateInsertEditorRow(idx));
     });
 
     tbody.querySelectorAll("input[data-idx], select[data-idx]").forEach(el => {
         el.addEventListener("change", (e) => {
             const idx = Number(e.target.dataset.idx);
             const field = e.target.dataset.field;
-            const val = field === "col" ? Number(e.target.value) : e.target.value.trim();
-            pdsTemplateData[idx][field] = val;
-            pdsSaveMapping();
+            pdsTemplateData[idx][field] = field === "col" ? Number(e.target.value) : e.target.value.trim();
+            pdsSaveUserOverride();
+            pdsRenderMappingTable();
             pdsReparseCurrent();
-            pdsShowToast("설정이 저장되었습니다.");
+            pdsShowToast("수정 사항이 반영되었습니다.");
         });
     });
 }
@@ -346,6 +477,7 @@ function pdsExtractDay(row) {
     return "";
 }
 
+// pds_summary (1).html 핵심 판별 알고리즘 (국내산 2번째 소수점 발생 + 중량 하락 낱개 감지)
 function pdsAnalyzeRowStock(row) {
     const bBox = Number(row.buyBox) || 0;
     const bKg = Number(row.buyKg) || 0;
@@ -354,13 +486,27 @@ function pdsAnalyzeRowStock(row) {
 
     if (cBox <= 0 && cKg <= 0) return { fullBoxes: 0, hasLoose: false };
     if (cBox === 0 && cKg > 0) return { fullBoxes: 0, hasLoose: true };
+
+    const buyC2 = Math.round(bKg * 100) % 10;
+    const curC2 = Math.round(cKg * 100) % 10;
+    const isDomestic = (row.origin === "국내산");
+
+    const becameTwoDecimal = isDomestic && (bBox > 0) && (buyC2 === 0) && (curC2 !== 0);
+
+    let weightDropLoose = false;
     if (bBox > 0 && bKg > 0) {
         const unitBuyKg = bKg / bBox;
         const unitCurKg = cKg / cBox;
         const expectedKg = cBox * unitBuyKg;
-        if ((expectedKg - cKg > unitBuyKg * 0.30) && (unitCurKg < unitBuyKg * 0.93)) {
-            return { fullBoxes: Math.max(0, cBox - 1), hasLoose: true };
+        if (cBox === 1 && unitCurKg < unitBuyKg * 0.90) {
+            weightDropLoose = true;
+        } else if (cBox > 1 && (expectedKg - cKg > unitBuyKg * 0.30) && (unitCurKg < unitBuyKg * 0.90)) {
+            weightDropLoose = true;
         }
+    }
+
+    if (becameTwoDecimal || weightDropLoose) {
+        return { fullBoxes: Math.max(0, cBox - 1), hasLoose: true };
     }
     return { fullBoxes: cBox, hasLoose: false };
 }
@@ -369,68 +515,66 @@ function pdsMeasureUnits(str) {
     let u = 0;
     for (const ch of str) {
         if (/[가-힣]/.test(ch)) u += 1.0;
-        else if (ch === " ") u += 0.35;
+        else if (ch === " ") u += 0.30;
         else u += 0.55;
     }
     return u;
 }
 
-function pdsMakeIndent(targetUnits, useFullWidth) {
-    if (!useFullWidth) return " ".repeat(Math.max(1, Math.round(targetUnits * 2)));
+function pdsMakeMinimalIndent(targetUnits, useFullWidth) {
+    if (!useFullWidth) return " ".repeat(Math.max(1, Math.round(targetUnits / 0.45)));
     const full = Math.floor(targetUnits);
     const rem = targetUnits - full;
-    const half = Math.round(rem / 0.35);
+    const half = Math.max(0, Math.round(rem / 0.30));
     return "\u3000".repeat(full) + " ".repeat(half);
 }
 
-function pdsFormatItemPrefix(itemName, useFullWidth) {
-    const u = pdsMeasureUnits(itemName);
-    const targetUnits = 5.7;
-    const diff = Math.max(0.35, targetUnits - u);
-    return itemName + pdsMakeIndent(diff, useFullWidth);
-}
-
 function pdsProcessWorkbook(wb) {
-    const sheetName = wb.SheetNames[0];
-    const sheet = wb.Sheets[sheetName];
-    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-
     let reportDateTitle = "재고현황";
-    for (let i = 0; i < Math.min(10, rows.length); i++) {
-        const cellA = String(rows[i][0] || "");
-        const mDate = cellA.match(/(\d{1,2})월\s*(\d{1,2})일/);
-        if (mDate) {
-            reportDateTitle = `${parseInt(mDate[1], 10)}월 ${parseInt(mDate[2], 10)}일 재고현황`;
-            break;
-        }
-    }
-
     const codeMap = {};
     const allCodesInFile = new Set();
 
-    for (let i = 5; i < rows.length; i++) {
-        const r = rows[i];
-        if (String(r[0] || "").trim() !== "본점") continue;
-        const code = String(r[1] || "").trim();
-        if (!code) continue;
-        allCodesInFile.add(code);
+    if (wb) {
+        const sheetName = wb.SheetNames[0];
+        const sheet = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
 
-        const entry = {
-            code,
-            buyDate: String(r[7] || "").trim(),
-            buyBox: Number(r[8]) || 0,
-            buyKg: Number(r[9]) || 0,
-            curBox: Number(r[10]) || 0,
-            curKg: Number(r[11]) || 0,
-            trace: String(r[14] || "").trim(),
-            mfgDate: String(r[16] || "").trim()
-        };
-        if (!codeMap[code]) codeMap[code] = [];
-        codeMap[code].push(entry);
+        for (let i = 0; i < Math.min(10, rows.length); i++) {
+            const cellA = String(rows[i][0] || "");
+            const mDate = cellA.match(/(\d{1,2})월\s*(\d{1,2})일/);
+            if (mDate) {
+                reportDateTitle = `${parseInt(mDate[1], 10)}월 ${parseInt(mDate[2], 10)}일 재고현황`;
+                break;
+            }
+        }
+
+        for (let i = 5; i < rows.length; i++) {
+            const r = rows[i];
+            if (String(r[0] || "").trim() !== "본점") continue;
+            const code = String(r[1] || "").trim();
+            if (!code) continue;
+            allCodesInFile.add(code);
+
+            const entry = {
+                code,
+                origin: String(r[5] || "").trim(),
+                buyDate: String(r[7] || "").trim(),
+                buyBox: Number(r[8]) || 0,
+                buyKg: Number(r[9]) || 0,
+                curBox: Number(r[10]) || 0,
+                curKg: Number(r[11]) || 0,
+                trace: String(r[14] || "").trim(),
+                mfgDate: String(r[16] || "").trim()
+            };
+            if (!codeMap[code]) codeMap[code] = [];
+            codeMap[code].push(entry);
+        }
     }
 
+    const hideZeroSup = document.getElementById("pdsHideZeroSupplierChk")?.checked ?? true;
     const useFullWidth = document.getElementById("pdsKakaoAlignChk")?.checked ?? true;
-    const supplierIndent = pdsMakeIndent(5.7, useFullWidth);
+    const BASE_COL_UNITS = 4.6;
+    const supplierIndent = pdsMakeMinimalIndent(BASE_COL_UNITS, useFullWidth);
 
     const usedCodes = new Set();
     const lines = [reportDateTitle, ""];
@@ -448,21 +592,41 @@ function pdsProcessWorkbook(wb) {
 
     groupedItems.forEach(group => {
         if (group.type === "standard") {
-            let firstLineOfItem = true;
+            const itemU = pdsMeasureUnits(group.item);
+            const padUnits = Math.max(0.30, BASE_COL_UNITS - itemU);
+            const actualSupColUnits = itemU + padUnits;
 
-            group.entries.forEach((entry, eIdx) => {
+            const evaluated = group.entries.map(entry => {
                 const codes = entry.codes.split(",").map(s => s.trim()).filter(Boolean);
                 codes.forEach(c => usedCodes.add(c));
-
                 const rawRows = codes.flatMap(c => codeMap[c] || []);
                 const dayItems = pdsGetDaySummaryList(rawRows, entry.suffix);
+                return {
+                    entry,
+                    rawRows,
+                    dayItems,
+                    hasStock: dayItems.length > 0
+                };
+            });
+
+            const anyStockInGroup = evaluated.some(e => e.hasStock);
+            const visibleEntries = (hideZeroSup && anyStockInGroup)
+                ? evaluated.filter(e => e.hasStock)
+                : (hideZeroSup && !anyStockInGroup ? [evaluated[0]] : evaluated);
+
+            let firstLineOfItem = true;
+            visibleEntries.forEach(ev => {
+                const { entry, dayItems } = ev;
                 const formattedParts = dayItems.map(d => d.text);
 
-                const prefix = firstLineOfItem ? pdsFormatItemPrefix(group.item, useFullWidth) : supplierIndent;
+                const prefix = firstLineOfItem
+                    ? (group.item + pdsMakeMinimalIndent(padUnits, useFullWidth))
+                    : supplierIndent;
                 firstLineOfItem = false;
 
-                const supStr = entry.supplier ? `${entry.supplier} ` : "";
-                const subDateIndent = pdsMakeIndent(5.7 + pdsMeasureUnits(supStr), useFullWidth);
+                const showSup = anyStockInGroup || evaluated.length > 1;
+                const supStr = (showSup && entry.supplier) ? `${entry.supplier} ` : "";
+                const subDateIndent = pdsMakeMinimalIndent(actualSupColUnits + pdsMeasureUnits(supStr), useFullWidth);
 
                 if (formattedParts.length === 0) {
                     lines.push(`${prefix}${supStr}0박${entry.suffix ? " " + entry.suffix : ""}`);
@@ -472,26 +636,28 @@ function pdsProcessWorkbook(wb) {
                         lines.push(`${subDateIndent}${formattedParts[k]}`);
                     }
                 }
-
-                summaryRows.push({
-                    col: entry.col,
-                    item: group.item,
-                    rowSpan: eIdx === 0 ? group.entries.length : 0,
-                    supplier: entry.supplier,
-                    dayItems,
-                    rawBox: rawRows.reduce((s, r) => s + r.curBox, 0),
-                    rawKg: rawRows.reduce((s, r) => s + r.curKg, 0),
-                    suffix: entry.suffix
-                });
             });
             lines.push("");
+
+            evaluated.forEach((ev, eIdx) => {
+                summaryRows.push({
+                    col: ev.entry.col,
+                    item: group.item,
+                    rowSpan: eIdx === 0 ? evaluated.length : 0,
+                    supplier: ev.entry.supplier,
+                    dayItems: ev.dayItems,
+                    rawBox: ev.rawRows.reduce((s, r) => s + r.curBox, 0),
+                    rawKg: ev.rawRows.reduce((s, r) => s + r.curKg, 0),
+                    suffix: ev.entry.suffix
+                });
+            });
         } else if (group.type === "import_block") {
             const entry = group.entries[0];
             const codes = entry.codes.split(",").map(s => s.trim()).filter(Boolean);
             codes.forEach(c => usedCodes.add(c));
             const rawRows = codes.flatMap(c => codeMap[c] || []);
             const summary = pdsSummarizeImportStock(rawRows);
-            const indent = useFullWidth ? "\u3000\u3000" : "    ";
+            const indent = useFullWidth ? "\u3000" : "  ";
             lines.push(entry.item);
             lines.push(`${indent}${entry.supplier} ${summary.text}${entry.suffix ? " " + entry.suffix : ""}`);
             lines.push("");
@@ -556,9 +722,7 @@ function pdsGetDaySummaryList(rawRows, suffix) {
     rawRows.forEach(r => {
         const day = pdsExtractDay(r) || "미상";
         const { fullBoxes, hasLoose } = pdsAnalyzeRowStock(r);
-        if (!byDay.has(day)) {
-            byDay.set(day, { day, fullBoxes: 0, hasLoose: false });
-        }
+        if (!byDay.has(day)) byDay.set(day, { day, fullBoxes: 0, hasLoose: false });
         const acc = byDay.get(day);
         acc.fullBoxes += fullBoxes;
         if (hasLoose) acc.hasLoose = true;
@@ -569,10 +733,7 @@ function pdsGetDaySummaryList(rawRows, suffix) {
         const looseStr = item.hasLoose ? " 낱" : "";
         const dayStr = item.day !== "미상" ? ` ${item.day}` : "";
         const sufStr = suffix ? ` ${suffix}` : "";
-        results.push({
-            text: `${item.fullBoxes}박${looseStr}${dayStr}${sufStr}`,
-            hasLoose: item.hasLoose
-        });
+        results.push({ text: `${item.fullBoxes}박${looseStr}${dayStr}${sufStr}`, hasLoose: item.hasLoose });
     });
     return results;
 }
@@ -682,6 +843,118 @@ function pdsRenderEmptySummary() {
     pdsRenderOnePageTable(rows, "전체 재고 현황 요약표 (한장 보기)");
 }
 
+/* =========================================================================
+   금일 전체 발주량 표 (2. 엑셀 재고파악 하단 렌더링 + 카톡복사 + CSV 저장)
+   ========================================================================= */
+function renderTodayOrderVolumeTable() {
+    const tbody = document.getElementById("todayOrderVolumeBody");
+    const badgeEl = document.getElementById("todayOrderVolumeSummaryBadge");
+    if (!tbody) return;
+
+    const targetDateStr = document.getElementById("orderTargetDate")?.value || "";
+    const summaryMap = typeof computeOrderAggregation === "function" ? computeOrderAggregation() : {};
+    const keys = Object.keys(summaryMap);
+
+    let grandBoxes = 0;
+    let grandPacks = 0;
+    let activeItems = 0;
+    const rowsData = [];
+
+    keys.forEach(itemName => {
+        const g = summaryMap[itemName];
+        const dBox = g["대산"]?.orderBox || 0;
+        const pBox = g["포크"]?.orderBox || 0;
+        const oBox = g["기타"]?.orderBox || 0;
+        const totBox = dBox + pBox + oBox;
+
+        const dPack = g["대산"]?.orderPack || 0;
+        const pPack = g["포크"]?.orderPack || 0;
+        const oPack = g["기타"]?.orderPack || 0;
+        const totPack = dPack + pPack + oPack;
+
+        const allClients = [
+            ...(g["대산"]?.clients || []),
+            ...(g["포크"]?.clients || []),
+            ...(g["기타"]?.clients || [])
+        ];
+
+        if (totBox > 0 || totPack > 0) {
+            activeItems++;
+            grandBoxes += totBox;
+            grandPacks += totPack;
+            rowsData.push({
+                itemName,
+                dBox,
+                pBox,
+                oBox,
+                totBox,
+                totPack,
+                clientsText: allClients.join(", ")
+            });
+        }
+    });
+
+    if (badgeEl) {
+        const dLabel = targetDateStr ? toShortDate(targetDateStr) : "금일";
+        badgeEl.innerText = `${dLabel} 기준 · ${activeItems}개 품목 · 총 ${grandBoxes}박스${grandPacks > 0 ? ` + 낱개 ${grandPacks}건` : ""}`;
+    }
+
+    tbody.innerHTML = "";
+    if (rowsData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:14px; color:#64748b;">금일 집계된 발주 품목이 없습니다.</td></tr>`;
+        return;
+    }
+
+    rowsData.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td><b style="color:var(--primary);">${escapeHtml(r.itemName)}</b></td>
+            <td style="text-align:right;">${r.dBox > 0 ? `<b>${r.dBox}박</b>` : `<span class="num-zero">-</span>`}</td>
+            <td style="text-align:right;">${r.pBox > 0 ? `<b>${r.pBox}박</b>` : `<span class="num-zero">-</span>`}</td>
+            <td style="text-align:right;">${r.oBox > 0 ? `<b>${r.oBox}박</b>` : `<span class="num-zero">-</span>`}</td>
+            <td style="text-align:right; background:#eff6ff;"><b style="color:#1d4ed8;">${r.totBox}박</b></td>
+            <td style="text-align:right;">${r.totPack > 0 ? `<b style="color:#d97706;">${r.totPack}건(팩)</b>` : `<span class="num-zero">-</span>`}</td>
+            <td style="font-size:11px; color:#374151;">${escapeHtml(r.clientsText)}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    const trTot = document.createElement("tr");
+    trTot.style.background = "#f1f5f9";
+    trTot.style.fontWeight = "bold";
+    trTot.innerHTML = `
+        <td style="color:#0f172a;">합 계</td>
+        <td style="text-align:right;">${rowsData.reduce((s, x) => s + x.dBox, 0)}박</td>
+        <td style="text-align:right;">${rowsData.reduce((s, x) => s + x.pBox, 0)}박</td>
+        <td style="text-align:right;">${rowsData.reduce((s, x) => s + x.oBox, 0)}박</td>
+        <td style="text-align:right; color:#1d4ed8; font-size:13px;">총 ${grandBoxes}박</td>
+        <td style="text-align:right; color:#d97706;">${grandPacks > 0 ? `${grandPacks}건(팩)` : "-"}</td>
+        <td style="font-size:11px; color:#475569;">발주 품목 총 ${activeItems}종</td>
+    `;
+    tbody.appendChild(trTot);
+}
+
+function downloadTodayOrderVolumeCsv() {
+    const summaryMap = typeof computeOrderAggregation === "function" ? computeOrderAggregation() : {};
+    let csv = "\uFEFF품목명,대산(박스),포크(박스),기타(박스),총발주(박스),낱개/소분(건),발주거래처내역\n";
+    Object.keys(summaryMap).forEach(itemName => {
+        const g = summaryMap[itemName];
+        const dBox = g["대산"]?.orderBox || 0;
+        const pBox = g["포크"]?.orderBox || 0;
+        const oBox = g["기타"]?.orderBox || 0;
+        const totBox = dBox + pBox + oBox;
+        const totPack = (g["대산"]?.orderPack || 0) + (g["포크"]?.orderPack || 0) + (g["기타"]?.orderPack || 0);
+        if (totBox === 0 && totPack === 0) return;
+        const clients = [
+            ...(g["대산"]?.clients || []),
+            ...(g["포크"]?.clients || []),
+            ...(g["기타"]?.clients || [])
+        ].join(" / ");
+        csv += `"${itemName}",${dBox},${pBox},${oBox},${totBox},${totPack},"${clients.replace(/"/g, '""')}"\n`;
+    });
+    downloadBlob(csv, "미트포앤_금일전체발주량표.csv");
+}
+
 function pdsToggleFullscreen() {
     const sec = document.getElementById("pdsOnePageSection");
     const btn = document.getElementById("pdsFullscreenBtn");
@@ -714,7 +987,7 @@ function pdsApplyToErpStock() {
         parseAndApplyStock(false);
         renderStockOrganizationPage();
         renderDiffTable();
-        pdsShowToast("✅ 사내 전산재고(재고정리·잔여재고)에 즉시 반영되었습니다!");
+        pdsShowToast("✅ 사내 전산재고에 즉시 반영되었습니다!");
     }
 }
 
@@ -734,8 +1007,13 @@ window.pdsConfirmInsert = pdsConfirmInsert;
 window.pdsMoveRow = pdsMoveRow;
 window.pdsDeleteRow = pdsDeleteRow;
 window.pdsResetMapping = pdsResetMapping;
+window.pdsResetToPermanentJSON = pdsResetToPermanentJSON;
+window.pdsExportMappingJSON = pdsExportMappingJSON;
+window.pdsImportMappingJSON = pdsImportMappingJSON;
 window.pdsReparseCurrent = pdsReparseCurrent;
 window.pdsCopyCode = pdsCopyCode;
 window.pdsToggleFullscreen = pdsToggleFullscreen;
 window.pdsCopyOutput = pdsCopyOutput;
 window.pdsApplyToErpStock = pdsApplyToErpStock;
+window.renderTodayOrderVolumeTable = renderTodayOrderVolumeTable;
+window.downloadTodayOrderVolumeCsv = downloadTodayOrderVolumeCsv;

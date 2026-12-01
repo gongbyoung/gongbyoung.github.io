@@ -279,7 +279,7 @@ function applyMenuPermissionsForUser(userObj) {
             ? `📑 사내 메뉴 (${userObj.id} · 관리자)`
             : `📑 사내 메뉴 (${userObj.id} · 허용메뉴)`;
     }
-    document.querySelectorAll('.bottom-tab-item').forEach(btn => {
+    document.querySelectorAll('.bottom-tab-item, .mf-bottom-tabbar-btn').forEach(btn => {
         const pId = btn.getAttribute('data-page');
         const allowed = isAdmin || Boolean(userObj.menus && userObj.menus[pId]);
         btn.classList.toggle('disabled-perm', !allowed);

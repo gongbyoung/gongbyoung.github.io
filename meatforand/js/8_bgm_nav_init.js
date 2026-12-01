@@ -4,8 +4,8 @@ const PAGE_LABELS = {
     'pageExcelStock': '2. 엑셀 재고파악',
     'page2': '3. 발주 추출 목록',
     'pageLoose': '4. 낱개 목록',
-    'pageStockOrg': '5. 재고정리·창고랙',
-    'page5': '6. 발주차감 잔여재고',
+    'pageStockOrg': '5. 매입방 입고·기록',
+    'page5': '6. 직원방 반품·공지분류',
     'page6': '7. 배송처 목록·배차'
 };
 const ALL_MENU_KEYS = ['page1', 'pageExcelStock', 'page2', 'pageLoose', 'pageStockOrg', 'page5', 'page6'];
@@ -75,7 +75,7 @@ function switchTab(pageId, btnEl) {
     }
 
     document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.bottom-tab-item').forEach(b => {
+    document.querySelectorAll('.bottom-tab-item, .mf-bottom-tabbar-btn').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-page') === pageId);
     });
     const targetPage = document.getElementById(pageId);
@@ -107,6 +107,9 @@ function onFilterCriteriaChange(skipSave) {
     renderStockOrganizationPage();
     renderDiffTable();
     renderDispatchPage();
+    if (typeof renderTodayOrderVolumeTable === 'function') {
+        renderTodayOrderVolumeTable();
+    }
     if (!skipSave) {
         saveStateToBrowser('날짜/필터 변경');
     }
