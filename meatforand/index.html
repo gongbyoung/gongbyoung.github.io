@@ -1706,9 +1706,17 @@
                     <input type="file" id="inboundTxtFileInput" accept=".txt" style="display:none;" onchange="loadRawChatFileForRoom('매입', event)">
                 </div>
             </div>
-            <p style="margin:0 0 8px 0; font-size:11.5px; color:#475569;">
-                • <b>매입방</b>에 올라오는 카톡 품목을 목록으로 보여줍니다. <b>승인</b> 시 매입기록에 남고, <b>삭제</b> 시 목록에서 빠지며, <b>공지/기록</b> 태그를 붙여 매입기록 목록으로 관리할 수 있습니다.
-            </p>
+            <div class="filter-bar" style="margin-bottom:8px; padding:6px 8px;">
+                <div class="sort-btn-group">
+                    <button type="button" id="btnPurCat_ALL" class="sort-btn active" onclick="setPurchaseCatFilter('ALL')">전체</button>
+                    <button type="button" id="btnPurCat_매입(필수)" class="sort-btn" onclick="setPurchaseCatFilter('매입(필수)')">🔥 매입(필수)</button>
+                    <button type="button" id="btnPurCat_입고·출고" class="sort-btn" onclick="setPurchaseCatFilter('입고·출고')">📦 입고·출고</button>
+                    <button type="button" id="btnPurCat_반품" class="sort-btn" onclick="setPurchaseCatFilter('반품')">↩️ 반품</button>
+                    <button type="button" id="btnPurCat_단가·시세" class="sort-btn" onclick="setPurchaseCatFilter('단가·시세')">💰 단가·시세</button>
+                    <button type="button" id="btnPurCat_공지·기타" class="sort-btn" onclick="setPurchaseCatFilter('공지·기타')">📌 공지·기타</button>
+                </div>
+                <span id="purchaseCategoryBreakdownText" style="font-size:11px; font-weight:bold; color:#334155;"></span>
+            </div>
             <div class="table-wrap" style="max-height:360px;">
                 <table>
                     <thead>
@@ -1777,8 +1785,9 @@
             <div class="filter-bar" style="margin-bottom:8px; padding:6px 8px;">
                 <div class="sort-btn-group" id="staffCategoryFilterGroup">
                     <button type="button" id="btnStaffCat_ALL" class="sort-btn active" onclick="setStaffCategoryFilter('ALL')">전체</button>
+                    <button type="button" id="btnStaffCat_매입발주" class="sort-btn" onclick="setStaffCategoryFilter('매입발주')">🛒 매입발주(필수)</button>
+                    <button type="button" id="btnStaffCat_공지·차량" class="sort-btn" onclick="setStaffCategoryFilter('공지·차량')">📢 공지·차량</button>
                     <button type="button" id="btnStaffCat_반품" class="sort-btn" onclick="setStaffCategoryFilter('반품')">↩️ 반품</button>
-                    <button type="button" id="btnStaffCat_공지" class="sort-btn" onclick="setStaffCategoryFilter('공지')">📢 공지</button>
                     <button type="button" id="btnStaffCat_기록" class="sort-btn" onclick="setStaffCategoryFilter('기록')">📝 기록</button>
                     <button type="button" id="btnStaffCat_기타" class="sort-btn" onclick="setStaffCategoryFilter('기타')">📌 기타</button>
                 </div>
@@ -2133,15 +2142,15 @@
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
-<script src="js/1_state_utils.js?v=20261201g"></script>
-<script src="js/2_auth_admin.js?v=20261201g"></script>
-<script src="js/3_kakao_parser.js?v=20261201g"></script>
-<script src="js/4_orders_loose.js?v=20261201g"></script>
-<script src="js/5_stock_barcode.js?v=20261201g"></script>
-<script src="js/6_excel_stock_page.js?v=20261201g"></script>
-<script src="js/7_dispatch_map.js?v=20261201g"></script>
-<script src="js/8_bgm_nav_init.js?v=20261201g"></script>
-<script src="js/9_kakao_github_sync.js?v=20261201g"></script>
+<script src="js/1_state_utils.js?v=20261201h"></script>
+<script src="js/2_auth_admin.js?v=20261201h"></script>
+<script src="js/3_kakao_parser.js?v=20261201h"></script>
+<script src="js/4_orders_loose.js?v=20261201h"></script>
+<script src="js/5_stock_barcode.js?v=20261201h"></script>
+<script src="js/6_excel_stock_page.js?v=20261201h"></script>
+<script src="js/7_dispatch_map.js?v=20261201h"></script>
+<script src="js/8_bgm_nav_init.js?v=20261201h"></script>
+<script src="js/9_kakao_github_sync.js?v=20261201h"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');
