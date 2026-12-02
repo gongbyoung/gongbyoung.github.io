@@ -453,29 +453,23 @@
       word-break: keep-all;
     }
     table.summary-tbl td.col-item {
-      width: 23%;
+      width: 24%;
       font-weight: 800;
       background: #f8fafc;
       text-align: center;
     }
     table.summary-tbl td.col-sup {
-      width: 17%;
+      width: 18%;
       text-align: center;
       font-weight: 600;
       color: #334155;
     }
     table.summary-tbl td.col-stock {
-      width: 40%;
+      width: 58%;
       text-align: left;
       padding-left: 5px;
     }
-    table.summary-tbl td.col-kg {
-      width: 20%;
-      text-align: right;
-      color: #475569;
-      font-size: 10px;
-    }
-    tr.row-zero td.col-sup, tr.row-zero td.col-stock, tr.row-zero td.col-kg {
+    tr.row-zero td.col-sup, tr.row-zero td.col-stock {
       color: #94a3b8;
       background: #fcfcfd;
     }
@@ -559,7 +553,7 @@
           <div class="toolbar">
             <div class="btn-group">
               <button class="btn btn-kakao" onclick="copyText('output', '카톡 공유용 재고현황이 복사되었습니다!')">💬 카톡 공유용 복사</button>
-              <button class="btn" onclick="reparseCurrent()">🔄 다시 생성</button>
+              <button class="btn" onclick="reparseCurrent()">🔄 엑셀 기준 다시 생성</button>
             </div>
             <div class="btn-group">
               <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:3px;">
@@ -572,19 +566,22 @@
               </label>
             </div>
           </div>
+          <p class="sub" style="margin:0 0 6px;">
+            전산에 안 잡힌 수량이나 수동 수정분이 있으면 아래 창에 직접 입력해 주세요. 우측 요약표가 자동으로 함께 갱신됩니다.
+          </p>
 
-          <textarea id="output" placeholder="엑셀 파일을 올리면 카카오톡 공유용 줄맞춤 텍스트가 이곳에 자동 완성됩니다."></textarea>
+          <textarea id="output" oninput="syncFromManualOutput()" placeholder="엑셀 파일을 올리거나 직접 입력·수정하면 카카오톡 공유용 텍스트와 우측 전체 요약표가 함께 반영됩니다."></textarea>
         </div>
 
         <div id="onePageSection" class="sheet-section">
           <div class="sheet-header">
             <div class="sheet-title-wrap">
-              <h2 id="sheetTitle" class="sheet-title">전체 재고 현황 요약표 (한장 보기)</h2>
-              <span class="sub">보유 강조 · 0박 흐림</span>
+              <h2 id="sheetTitle" class="sheet-title">12월 2일 재고현황 전체 요약표</h2>
+              <span id="syncModeHint" class="sub">보유 강조 · 0박 흐림</span>
             </div>
             <div class="sheet-stats">
               <span class="stat-pill">보유: <strong id="statActiveCount">0</strong>/<span id="statTotalCount">0</span></span>
-              <span class="stat-pill">총: <strong id="statTotalBox">0</strong>박 / <strong id="statTotalKg">0</strong>kg</span>
+              <span class="stat-pill">총 정량박스: <strong id="statTotalBox">0</strong>박</span>
               <button class="btn btn-primary btn-sm no-print" id="fullscreenBtn" onclick="toggleFullscreen()">🖥️ 전체화면</button>
               <button class="btn btn-sm no-print" onclick="window.print()">🖨️ 인쇄</button>
             </div>
@@ -733,12 +730,12 @@
 
       { col: 1, item: "빵삼겹", supplier: "(포크)", codes: "6956", erpName: "돈빵삼겹(포크)", suffix: "", type: "standard" },
 
-      { col: 1, item: "미삼", "supplier": "(대산)", codes: "1572", erpName: "돈미삼겹(대산)", suffix: "", type: "standard" },
+      { col: 1, item: "미삼", supplier: "(대산)", codes: "1572", erpName: "돈미삼겹(대산)", suffix: "", type: "standard" },
       { col: 1, item: "미삼", supplier: "(포크)", codes: "6919", erpName: "돈미삼겹(포크)", suffix: "", type: "standard" },
       { col: 1, item: "미삼", supplier: "(정담)", codes: "7047", erpName: "돈미박삼겹살(정담)", suffix: "", type: "standard" },
 
       { col: 1, item: "암미삼", supplier: "(대산)", codes: "1609", erpName: "돈미삼겹(암)대산", suffix: "", type: "standard" },
-      { col: 1, item: "암미삼", supplier: "(포크)", "codes": "6920", erpName: "돈암미삼(포크)", suffix: "", type: "standard" },
+      { col: 1, item: "암미삼", supplier: "(포크)", codes: "6920", erpName: "돈암미삼(포크)", suffix: "", type: "standard" },
 
       { col: 1, item: "특미삼", supplier: "(대산)", codes: "1825", erpName: "돈특미삼(대산) (육안선별)", suffix: "", type: "standard" },
       { col: 1, item: "특미삼", supplier: "(포크)", codes: "6922", erpName: "돈특미삼(포크) (육안선별)", suffix: "", type: "standard" },
@@ -778,7 +775,7 @@
 
       { col: 2, item: "사태", supplier: "(대산)", codes: "1603", erpName: "돈사태(대산)", suffix: "", type: "standard" },
       { col: 2, item: "사태", supplier: "(포크)", codes: "6932", erpName: "돈사태(포크)", suffix: "", type: "standard" },
-      { col: 2, item: "사태", supplier: "(정담)", codes: "7053", erpName: "돈사태(정담한돈)", suffix: "", "type": "standard" },
+      { col: 2, item: "사태", supplier: "(정담)", codes: "7053", erpName: "돈사태(정담한돈)", suffix: "", type: "standard" },
 
       { col: 2, item: "앞미사태", supplier: "(대산)", codes: "1670", erpName: "돈(앞)미사태(대산)", suffix: "", type: "standard" },
       { col: 2, item: "앞미사태", supplier: "(포크)", codes: "6933", erpName: "돈미사태(앞)포크", suffix: "", type: "standard" },
@@ -820,10 +817,10 @@
     let templateData = JSON.parse(JSON.stringify(permanentBaseMappings));
     let isExternalJsonLoaded = false;
     let lastParsedWorkbook = null;
+    let lastExcelTitle = "12월 2일 재고현황";
     let insertAfterIdx = null;
     let inboundItems = [];
 
-    // 시작 시 같은 경로의 inventory_mapping.json 자동 로드 시도 (GitHub Pages / 웹서버 환경)
     async function initMappings() {
       try {
         const res = await fetch("./inventory_mapping.json?v=" + Date.now(), { cache: "no-store" });
@@ -835,11 +832,8 @@
             isExternalJsonLoaded = true;
           }
         }
-      } catch (e) {
-        // 로컬 file:// 실행 시 내장 고정 JSON 사용
-      }
+      } catch (e) {}
 
-      // 사용자가 브라우저에서 추가/수정한 임시 오버라이드가 있으면 불러오기
       try {
         const savedOverride = localStorage.getItem(OVERRIDE_STORAGE_KEY);
         if (savedOverride) {
@@ -904,7 +898,6 @@
       updateJsonStatusBadge();
     }
 
-    // 현재 수정/추가된 매핑을 inventory_mapping.json 파일로 영구 저장(다운로드)
     function exportMappingJSON() {
       const payload = {
         version: "1.0",
@@ -926,7 +919,6 @@
       a.download = "inventory_mapping.json";
       a.click();
 
-      // 다운로드한 상태를 새 고정 기준으로 반영
       permanentBaseMappings = JSON.parse(JSON.stringify(payload.mappings));
       localStorage.removeItem(OVERRIDE_STORAGE_KEY);
       updateJsonStatusBadge();
@@ -934,7 +926,6 @@
       showToast("inventory_mapping.json 파일이 저장되었습니다!");
     }
 
-    // 저장해둔 inventory_mapping.json 파일 불러오기
     function importMappingJSON(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -963,7 +954,6 @@
       event.target.value = "";
     }
 
-    // 브라우저 임시 추가/수정분을 버리고 고정 JSON 기준으로 복원
     function resetToPermanentJSON() {
       if (!confirm("임시 수정·추가한 내용을 초기화하고 고정된 JSON 기준으로 되돌릴까요?")) return;
       templateData = JSON.parse(JSON.stringify(permanentBaseMappings));
@@ -1139,7 +1129,7 @@
     }
 
     // =========================================================
-    // 2. 엑셀 재고 파싱 및 출력
+    // 2. 엑셀 재고 파싱 및 카톡 결과창 수동 입력 동기화
     // =========================================================
     const dropzone = document.getElementById("dropzone");
     const fileInput = document.getElementById("fileInput");
@@ -1244,7 +1234,7 @@
     }
 
     function processWorkbook(wb) {
-      let reportDateTitle = "재고현황";
+      let reportDateTitle = "12월 2일 재고현황";
       const codeMap = {};
       const allCodesInFile = new Set();
 
@@ -1284,6 +1274,9 @@
           codeMap[code].push(entry);
         }
       }
+
+      lastExcelTitle = reportDateTitle;
+      document.getElementById("syncModeHint").textContent = "엑셀 기준 동기화 중 · 카톡창 수동 수정 가능";
 
       const hideZeroSup = document.getElementById("hideZeroSupplierChk").checked;
       const useFullWidth = document.getElementById("kakaoAlignChk").checked;
@@ -1360,8 +1353,10 @@
               rowSpan: eIdx === 0 ? evaluated.length : 0,
               supplier: ev.entry.supplier,
               dayItems: ev.dayItems,
-              rawBox: ev.rawRows.reduce((s, r) => s + r.curBox, 0),
-              rawKg: ev.rawRows.reduce((s, r) => s + r.curKg, 0),
+              fullBoxSum: ev.dayItems.reduce((acc, d) => {
+                const m = d.text.match(/(\d+)박/);
+                return acc + (m ? parseInt(m[1], 10) : 0);
+              }, 0),
               suffix: ev.entry.suffix
             });
           });
@@ -1376,14 +1371,15 @@
           lines.push(`${indent}${entry.supplier} ${summary.text}${entry.suffix ? " " + entry.suffix : ""}`);
           lines.push("");
 
+          const chipText = summary.hasStock ? `${summary.text}${entry.suffix ? " " + entry.suffix : ""}` : "";
+          const mBox = chipText.match(/(\d+)박/);
           summaryRows.push({
             col: entry.col,
             item: entry.item,
             rowSpan: 1,
             supplier: entry.supplier,
-            dayItems: summary.hasStock ? [{ text: `${summary.text}${entry.suffix ? " " + entry.suffix : ""}`, hasLoose: summary.anyLoose }] : [],
-            rawBox: rawRows.reduce((s, r) => s + r.curBox, 0),
-            rawKg: rawRows.reduce((s, r) => s + r.curKg, 0),
+            dayItems: summary.hasStock ? [{ text: chipText, hasLoose: summary.anyLoose }] : [],
+            fullBoxSum: mBox ? parseInt(mBox[1], 10) : 0,
             suffix: entry.suffix
           });
         } else {
@@ -1395,14 +1391,15 @@
           lines.push(`${entry.item} ${summary.text}${entry.suffix ? " " + entry.suffix : ""}`);
           lines.push("");
 
+          const chipText = summary.hasStock ? `${summary.text}${entry.suffix ? " " + entry.suffix : ""}` : "";
+          const mBox = chipText.match(/(\d+)박/);
           summaryRows.push({
             col: entry.col,
             item: entry.item,
             rowSpan: 1,
             supplier: entry.supplier,
-            dayItems: summary.hasStock ? [{ text: `${summary.text}${entry.suffix ? " " + entry.suffix : ""}`, hasLoose: summary.anyLoose }] : [],
-            rawBox: rawRows.reduce((s, r) => s + r.curBox, 0),
-            rawKg: rawRows.reduce((s, r) => s + r.curKg, 0),
+            dayItems: summary.hasStock ? [{ text: chipText, hasLoose: summary.anyLoose }] : [],
+            fullBoxSum: mBox ? parseInt(mBox[1], 10) : 0,
             suffix: entry.suffix
           });
         }
@@ -1421,6 +1418,187 @@
       } else {
         infoBox.style.display = "none";
       }
+    }
+
+    // =========================================================
+    // 카톡 결과창(#output) 수동 입력 내용을 요약표로 동기화
+    // =========================================================
+    function syncFromManualOutput() {
+      const rawText = document.getElementById("output").value;
+      if (!rawText.trim()) {
+        renderEmptySummary();
+        return;
+      }
+
+      document.getElementById("syncModeHint").textContent = "✍️ 카톡창 수동 입력 내용 반영됨";
+
+      const lines = rawText.replace(/\u3000/g, " ").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let title = lastExcelTitle || "12월 2일 재고현황";
+      if (lines[0] && /재고현황/.test(lines[0])) {
+        title = lines[0];
+      }
+
+      // 품목별/거래처별 수동 항목 수집: key = `${item}||${supplier}`
+      const parsedMap = new Map();
+      const extraRows = [];
+
+      // 매핑 설정에서 알려진 품목 목록
+      const knownItems = [...new Set(templateData.map(t => t.item))];
+      const importTitles = [
+        "냉장 알목심f PR",
+        "냉장 살치f PR",
+        "냉장 늑간f CH NBP",
+        "냉장 수입 올리멜 삼겹",
+        "냉장 수입 올리멜 목살"
+      ];
+
+      let curItem = null;
+      let curSupplier = null;
+      let curImportTitle = null;
+
+      function ensureKey(item, supplier, col = 1, suffix = "") {
+        const key = `${item}||${supplier}`;
+        if (!parsedMap.has(key)) {
+          parsedMap.set(key, { item, supplier, col, suffix, chips: [], fullBoxSum: 0 });
+        }
+        return parsedMap.get(key);
+      }
+
+      function addStockToken(targetObj, tokenStr) {
+        const cleaned = tokenStr.trim();
+        if (!cleaned || /^0박(?:\s+~$)?/.test(cleaned)) return;
+        targetObj.chips.push({
+          text: cleaned,
+          hasLoose: /낱/.test(cleaned)
+        });
+        const mBox = cleaned.match(/(\d+)박/);
+        if (mBox) targetObj.fullBoxSum += parseInt(mBox[1], 10);
+      }
+
+      for (let idx = 0; idx < lines.length; idx++) {
+        if (idx === 0 && /재고현황/.test(lines[idx])) continue;
+        const line = lines[idx];
+
+        // 수입 인라인 품목 체크
+        const matchedInline = importTitles.find(it => line.startsWith(it) && !["냉장 알목심f PR", "냉장 살치f PR"].includes(it));
+        if (matchedInline) {
+          const rest = line.slice(matchedInline.length).trim();
+          const tpl = templateData.find(t => t.item === matchedInline);
+          const obj = ensureKey(matchedInline, tpl ? tpl.supplier : "-", tpl ? tpl.col : 3, tpl ? tpl.suffix : "");
+          if (rest && !/^0박/.test(rest)) addStockToken(obj, rest);
+          curItem = null; curSupplier = null; curImportTitle = null;
+          continue;
+        }
+
+        // 수입 블록 타이틀 체크
+        if (line === "냉장 알목심f PR" || line === "냉장 살치f PR") {
+          curImportTitle = line;
+          curItem = null; curSupplier = null;
+          continue;
+        }
+        if (curImportTitle) {
+          const mImpSup = line.match(/^(\S+)\s+(.+)$/);
+          if (mImpSup) {
+            const sup = mImpSup[1].trim();
+            const val = mImpSup[2].trim();
+            const tpl = templateData.find(t => t.item === curImportTitle);
+            const obj = ensureKey(curImportTitle, sup, tpl ? tpl.col : 3, tpl ? tpl.suffix : "");
+            if (val && !/^0박/.test(val)) addStockToken(obj, val);
+          }
+          curImportTitle = null;
+          continue;
+        }
+
+        // 일반 품목 + (거래처) + 재고
+        const mFull = line.match(/^([가-힣A-Za-z0-9\s]+?)\s+(\([가-힣A-Za-z0-9]+\))\s+(.+)$/);
+        if (mFull) {
+          curItem = mFull[1].trim();
+          curSupplier = mFull[2].trim();
+          const tpl = templateData.find(t => t.item === curItem && t.supplier === curSupplier) || templateData.find(t => t.item === curItem);
+          const obj = ensureKey(curItem, curSupplier, tpl ? tpl.col : 1, tpl ? tpl.suffix : "");
+          addStockToken(obj, mFull[3]);
+          continue;
+        }
+
+        // 품목 + 0박 형태
+        const mZero = line.match(/^([가-힣A-Za-z0-9\s]+?)\s+(0박.*)$/);
+        if (mZero) {
+          curItem = mZero[1].trim();
+          curSupplier = "";
+          const tpl = templateData.find(t => t.item === curItem);
+          ensureKey(curItem, tpl ? tpl.supplier : "", tpl ? tpl.col : 1, tpl ? tpl.suffix : "");
+          continue;
+        }
+
+        // (거래처) + 재고 (품목명 생략 줄)
+        const mSupOnly = line.match(/^(\([가-힣A-Za-z0-9]+\))\s+(.+)$/);
+        if (mSupOnly && curItem) {
+          curSupplier = mSupOnly[1].trim();
+          const tpl = templateData.find(t => t.item === curItem && t.supplier === curSupplier) || templateData.find(t => t.item === curItem);
+          const obj = ensureKey(curItem, curSupplier, tpl ? tpl.col : 1, tpl ? tpl.suffix : "");
+          addStockToken(obj, mSupOnly[2]);
+          continue;
+        }
+
+        // 일자만 있는 연속 줄 (예: "33박 1" 또는 "2박 낱 30")
+        if (curItem && curSupplier !== null && /\d+박|낱/.test(line)) {
+          const tpl = templateData.find(t => t.item === curItem && t.supplier === curSupplier) || templateData.find(t => t.item === curItem);
+          const obj = ensureKey(curItem, curSupplier, tpl ? tpl.col : 1, tpl ? tpl.suffix : "");
+          addStockToken(obj, line);
+          continue;
+        }
+
+        // 품목명만 단독으로 적힌 줄
+        if (knownItems.includes(line)) {
+          curItem = line;
+          curSupplier = null;
+        }
+      }
+
+      // 기본 매핑 행을 기준으로 수동 입력값을 합쳐 요약표 행 구성
+      const summaryRows = [];
+      const appliedKeys = new Set();
+
+      templateData.forEach((t, idx) => {
+        const key = `${t.item}||${t.supplier}`;
+        const manualObj = parsedMap.get(key);
+        let dayItems = [];
+        let fullBoxSum = 0;
+
+        if (manualObj) {
+          dayItems = manualObj.chips;
+          fullBoxSum = manualObj.fullBoxSum;
+          appliedKeys.add(key);
+        }
+
+        const isSameItemPrev = idx > 0 && templateData[idx - 1].item === t.item && t.type === "standard";
+        summaryRows.push({
+          col: t.col,
+          item: t.item,
+          rowSpan: isSameItemPrev ? 0 : 1,
+          supplier: t.supplier,
+          dayItems,
+          fullBoxSum,
+          suffix: t.suffix
+        });
+      });
+
+      // 매핑표에 없던 신규 품목/거래처를 수동으로 카톡창에 적은 경우 요약표에도 추가
+      parsedMap.forEach((val, key) => {
+        if (!appliedKeys.has(key) && val.chips.length > 0) {
+          summaryRows.push({
+            col: val.col || 1,
+            item: val.item,
+            rowSpan: 1,
+            supplier: val.supplier || "-",
+            dayItems: val.chips,
+            fullBoxSum: val.fullBoxSum,
+            suffix: val.suffix || ""
+          });
+        }
+      });
+
+      renderOnePageTable(summaryRows, `${title} 전체 요약표`);
     }
 
     function copyCode(code) {
@@ -1470,17 +1648,15 @@
       const grid = document.getElementById("onepageGrid");
       grid.innerHTML = "";
 
-      let activeCount = 0, totalBox = 0, totalKg = 0;
+      let activeCount = 0, totalBox = 0;
       summaryRows.forEach(r => {
-        if (r.dayItems.length > 0 || r.rawBox > 0 || r.rawKg > 0) activeCount++;
-        totalBox += r.rawBox;
-        totalKg += r.rawKg;
+        if (r.dayItems.length > 0 || r.fullBoxSum > 0) activeCount++;
+        totalBox += (r.fullBoxSum || 0);
       });
 
       document.getElementById("statActiveCount").textContent = activeCount;
       document.getElementById("statTotalCount").textContent = summaryRows.length;
       document.getElementById("statTotalBox").textContent = totalBox.toLocaleString();
-      document.getElementById("statTotalKg").textContent = totalKg.toFixed(1);
 
       [1, 2, 3].forEach(colNum => {
         const colRows = summaryRows.filter(r => r.col === colNum);
@@ -1489,10 +1665,9 @@
         table.innerHTML = `
           <thead>
             <tr>
-              <th style="width:23%">품목</th>
-              <th style="width:17%">거래처</th>
-              <th style="width:40%">재고 현황 (박스 / 일자)</th>
-              <th style="width:20%">실중량</th>
+              <th style="width:24%">품목</th>
+              <th style="width:18%">거래처</th>
+              <th style="width:58%">재고 현황 (박스 / 일자)</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -1501,7 +1676,7 @@
 
         colRows.forEach((r, idx) => {
           const tr = document.createElement("tr");
-          const hasStock = r.dayItems.length > 0 || r.rawBox > 0 || r.rawKg > 0;
+          const hasStock = r.dayItems.length > 0 || r.fullBoxSum > 0;
           if (!hasStock) tr.className = "row-zero";
 
           let span = 0;
@@ -1519,13 +1694,11 @@
           const stockHtml = r.dayItems.length > 0
             ? r.dayItems.map(d => `<span class="stock-chip ${d.hasLoose ? "loose" : ""}">${d.text}</span>`).join("")
             : `<span class="stock-zero">0박${r.suffix ? " " + r.suffix : ""}</span>`;
-          const kgHtml = hasStock ? `${r.rawBox}박 / ${r.rawKg.toFixed(1)}kg` : "-";
 
           tr.innerHTML = `
             ${itemTd}
             <td class="col-sup">${r.supplier || "-"}</td>
             <td class="col-stock">${stockHtml}</td>
-            <td class="col-kg">${kgHtml}</td>
           `;
           tbody.appendChild(tr);
         });
@@ -1535,17 +1708,19 @@
     }
 
     function renderEmptySummary() {
-      const rows = templateData.map(t => ({
-        col: t.col,
-        item: t.item,
-        rowSpan: t.type === "standard" ? 2 : 1,
-        supplier: t.supplier,
-        dayItems: [],
-        rawBox: 0,
-        rawKg: 0,
-        suffix: t.suffix
-      }));
-      renderOnePageTable(rows, "전체 재고 현황 요약표 (한장 보기)");
+      const rows = templateData.map((t, idx) => {
+        const isSameItemPrev = idx > 0 && templateData[idx - 1].item === t.item && t.type === "standard";
+        return {
+          col: t.col,
+          item: t.item,
+          rowSpan: isSameItemPrev ? 0 : 1,
+          supplier: t.supplier,
+          dayItems: [],
+          fullBoxSum: 0,
+          suffix: t.suffix
+        };
+      });
+      renderOnePageTable(rows, "12월 2일 재고현황 전체 요약표");
     }
 
     // =========================================================
@@ -1993,7 +2168,6 @@
       setTimeout(() => t.classList.remove("show"), 2200);
     }
 
-    // 초기화 실행
     initMappings();
   </script>
 </body>
