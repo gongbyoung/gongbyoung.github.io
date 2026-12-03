@@ -3,625 +3,120 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>회사 재고 파악 & 입고 사진 자동 목록화</title>
+  <title>회사 냉장·냉동 재고 파악 & 입고 사진 자동 목록화</title>
+  <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <style>
-    :root {
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --kakao: #fee500;
-      --kakao-text: #191919;
-      --green: #059669;
-      --green-hover: #047857;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --border: #cbd5e1;
-      --border-light: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Malgun Gothic", "맑은 고딕", -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-    }
-    .container {
-      max-width: 1620px;
-      margin: 14px auto;
-      padding: 0 16px 36px;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    h1 { font-size: 19px; margin: 0; font-weight: 800; letter-spacing: -0.3px; }
-    .sub-warning {
-      font-size: 12.5px;
-      color: #b45309;
-      font-weight: 700;
-      margin-top: 2px;
-    }
-    .sub { font-size: 12px; color: var(--muted); }
-
-    .tab-bar {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-      border-bottom: 2px solid var(--border);
-      padding-bottom: 8px;
-      flex-wrap: wrap;
-    }
-    .tab-btn {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: #334155;
-      padding: 9px 16px;
-      border-radius: 9px;
-      font-size: 13.5px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: 0.15s;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .tab-btn:hover { background: #f8fafc; }
-    .tab-btn.active {
-      background: #0f172a;
-      border-color: #0f172a;
-      color: #fff;
-    }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    .stock-top-grid {
-      display: grid;
-      grid-template-columns: 0.74fr 1.26fr;
-      gap: 16px;
-      margin-bottom: 18px;
-      align-items: start;
-    }
-    .stock-top-grid > * { min-width: 0; }
-
-    .inbound-grid {
-      display: grid;
-      grid-template-columns: 0.65fr 1.35fr;
-      gap: 16px;
-      align-items: start;
-    }
-    .inbound-grid > * { min-width: 0; }
-
-    @media (max-width: 1180px) {
-      .stock-top-grid, .inbound-grid { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border-light);
-      border-radius: 12px;
-      padding: 15px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-      min-width: 0;
-    }
-    .dropzone {
-      border: 2px dashed #60a5fa;
-      background: #eff6ff;
-      border-radius: 10px;
-      padding: 16px 12px;
-      text-align: center;
-      cursor: pointer;
-      transition: 0.15s;
-      margin-bottom: 10px;
-    }
-    .dropzone.green-zone {
-      border-color: #34d399;
-      background: #ecfdf5;
-    }
-    .dropzone.green-zone:hover, .dropzone.green-zone.dragover {
-      border-color: var(--green);
-      background: #d1fae5;
-    }
-    .dropzone:hover, .dropzone.dragover {
-      border-color: var(--primary);
-      background: #dbeafe;
-    }
-    .dropzone strong { display: block; font-size: 14px; color: #1e40af; margin-bottom: 2px; }
-    .dropzone.green-zone strong { color: #065f46; }
-    .dropzone span { font-size: 11.5px; color: #475569; }
-
-    .toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-      flex-wrap: wrap;
-    }
-    .btn-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .btn {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      padding: 6px 11px;
-      border-radius: 7px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .btn:hover { background: #f8fafc; }
-    .btn-kakao { background: var(--kakao); border-color: #f5dc00; color: var(--kakao-text); }
-    .btn-kakao:hover { background: #fada0a; }
-    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
-    .btn-green:hover { background: var(--green-hover); }
-    .btn-sm { padding: 4px 8px; font-size: 11.5px; }
-
-    textarea#output {
-      width: 100%;
-      height: 620px;
-      font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-      font-size: 13.5px;
-      line-height: 1.5;
-      padding: 12px 14px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      resize: vertical;
-      background: #fffef7;
-      color: #111827;
-      white-space: pre;
-      overflow-x: auto;
-    }
-    textarea#inboundOutput {
-      width: 100%;
-      height: 280px;
-      font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-      font-size: 13.5px;
-      line-height: 1.5;
-      padding: 12px 14px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      resize: vertical;
-      background: #fffef7;
-      color: #111827;
-      white-space: pre;
-      overflow-x: auto;
-    }
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: #dbeafe;
-      color: #1e40af;
-    }
-    .json-status-badge {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      background: #dcfce7;
-      color: #166534;
-      border: 1px solid #86efac;
-    }
-    .json-status-badge.modified {
-      background: #fef3c7;
-      color: #92400e;
-      border-color: #fcd34d;
-    }
-    .custom-tag {
-      display: inline-block;
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-size: 10px;
-      font-weight: 700;
-      background: #fef3c7;
-      color: #b45309;
-      border: 1px solid #fde68a;
-      margin-left: 4px;
-    }
-
-    .mapping-table-wrap {
-      max-height: 460px;
-      overflow-y: auto;
-      border: 1px solid var(--border-light);
-      border-radius: 8px;
-    }
-    table.map-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
-    table.map-tbl th, table.map-tbl td {
-      padding: 4.5px 5px;
-      border-bottom: 1px solid var(--border-light);
-      text-align: left;
-      vertical-align: middle;
-    }
-    table.map-tbl th {
-      background: #f8fafc;
-      position: sticky;
-      top: 0;
-      font-weight: 700;
-      z-index: 2;
-      font-size: 11.5px;
-      color: #334155;
-      text-align: center;
-    }
-    table.map-tbl tr:hover { background: #f8fafc; }
-    table.map-tbl tr.row-custom { background: #fffbeb; }
-    input.tbl-input, select.tbl-select {
-      width: 100%;
-      padding: 4px 6px;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
-      font-size: 12px;
-      font-family: inherit;
-      background: #fff;
-    }
-    input.tbl-input:focus, select.tbl-select:focus {
-      outline: none;
-      border-color: var(--primary);
-      background: #eff6ff;
-    }
-    input.tbl-input.bold { font-weight: 700; }
-    .row-actions { display: flex; gap: 3px; justify-content: center; flex-wrap: wrap; }
-    .icon-btn {
-      border: 1px solid #cbd5e1;
-      background: #fff;
-      color: #334155;
-      border-radius: 4px;
-      padding: 2px 6px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .icon-btn:hover { background: #e2e8f0; }
-    .icon-btn.add { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
-    .icon-btn.add:hover { background: #dbeafe; }
-    .icon-btn.del { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
-    .icon-btn.del:hover { background: #fee2e2; }
-    .icon-btn.spec {
-      background: #fef3c7;
-      border-color: #f59e0b;
-      color: #92400e;
-      font-size: 11px;
-      padding: 2px 5px;
-    }
-    .icon-btn.spec:hover { background: #fde68a; }
-
-    tr.insert-row td {
-      background: #eff6ff !important;
-      border-top: 2px solid #2563eb;
-      border-bottom: 2px solid #2563eb;
-      padding: 6px 5px;
-    }
-    .insert-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: #1e40af;
-      margin-bottom: 4px;
-    }
-    .unmapped-box {
-      margin-top: 8px;
-      padding: 7px 10px;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      border-radius: 8px;
-      font-size: 11.5px;
-      color: #92400e;
-    }
-    .unmapped-chip {
-      display: inline-block;
-      background: #fef3c7;
-      border: 1px solid #f59e0b;
-      color: #78350f;
-      padding: 1px 6px;
-      border-radius: 4px;
-      margin: 2px 3px 2px 0;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .ocr-progress {
-      display: none;
-      background: #ecfdf5;
-      border: 1px solid #6ee7b7;
-      color: #065f46;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-    .thumb-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      max-height: 540px;
-      overflow-y: auto;
-      padding: 4px 2px;
-    }
-    .thumb-card {
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 4px;
-      background: #f8fafc;
-      width: calc(33.333% - 6px);
-      min-width: 82px;
-      text-align: center;
-      font-size: 10.5px;
-    }
-    .thumb-card img {
-      width: 100%;
-      height: 64px;
-      object-fit: cover;
-      border-radius: 4px;
-      display: block;
-      margin-bottom: 3px;
-    }
-    .raw-ocr-details {
-      margin-top: 8px;
-      font-size: 11.5px;
-    }
-    .raw-ocr-details textarea {
-      width: 100%;
-      height: 110px;
-      font-size: 11.5px;
-      margin-top: 4px;
-      padding: 6px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-    }
-
-    .sheet-section {
-      background: #ffffff;
-      border: 1px solid var(--border-light);
-      border-radius: 12px;
-      padding: 14px 15px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-      min-width: 0;
-    }
-    .sheet-section.fullscreen-mode {
-      position: fixed;
-      inset: 0;
-      z-index: 1000;
-      border-radius: 0;
-      padding: 12px 16px;
-      overflow: auto;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .sheet-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 2px solid #0f172a;
-      padding-bottom: 7px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .sheet-title-wrap { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-    .sheet-title { font-size: 16px; font-weight: 800; margin: 0; }
-    .sheet-stats { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .stat-pill {
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      padding: 2.5px 7px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .stat-pill strong { color: #2563eb; }
-    .onepage-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      align-items: start;
-    }
-    @media (max-width: 1180px) {
-      .onepage-grid { grid-template-columns: 1fr; }
-    }
-    table.summary-tbl {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 11px;
-      table-layout: fixed;
-    }
-    table.summary-tbl th {
-      background: #1e293b;
-      color: #fff;
-      font-weight: 700;
-      padding: 5px 3px;
-      border: 1px solid #334155;
-      text-align: center;
-      font-size: 11px;
-    }
-    table.summary-tbl td {
-      border: 1px solid #cbd5e1;
-      padding: 3.5px 4px;
-      vertical-align: middle;
-      word-break: keep-all;
-    }
-    table.summary-tbl td.col-item {
-      width: 19%;
-      font-weight: 800;
-      background: #f8fafc;
-      text-align: center;
-      font-size: 11px;
-    }
-    table.summary-tbl td.col-sup {
-      width: 14%;
-      text-align: center;
-      font-weight: 600;
-      color: #334155;
-      font-size: 10.5px;
-    }
-    table.summary-tbl td.col-stock {
-      width: 67%;
-      text-align: left;
-      padding-left: 5px;
-      line-height: 1.45;
-    }
-    tr.row-zero td.col-sup, tr.row-zero td.col-stock {
-      color: #94a3b8;
-      background: #fcfcfd;
-    }
-    .stock-chip {
-      display: inline-block;
-      white-space: nowrap;
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-weight: 700;
-      font-size: 10.5px;
-      margin: 1px 2px 1px 0;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-    }
-    .stock-chip.loose {
-      background: #fef3c7;
-      color: #b45309;
-      border-color: #fde68a;
-    }
-    .stock-zero { color: #94a3b8; font-size: 10.5px; white-space: nowrap; }
-
-    .toast {
-      position: fixed;
-      bottom: 22px;
-      right: 22px;
-      background: #0f172a;
-      color: #fff;
-      padding: 9px 15px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s;
-      z-index: 2000;
-    }
-    .toast.show { opacity: 1; }
-
-    @media print {
-      body { background: #fff; }
-      .no-print, header, .tab-bar, .stock-top-grid > .card:first-child, .bottom-mapping-card { display: none !important; }
-      .stock-top-grid { display: block !important; }
-      .container { max-width: 100%; margin: 0; padding: 0; }
-      .sheet-section { border: none; box-shadow: none; padding: 0; }
-      .onepage-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 6px; }
-      table.summary-tbl { font-size: 10px; }
-      table.summary-tbl td, table.summary-tbl th { padding: 2px 4px; }
-    }
-  </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div>
-        <h1>회사 재고 파악 & 입고 내역 사진 자동 목록화</h1>
-        <div class="sub-warning">25일 이후부터는 이월된 전표로 수량 불일치 有</div>
+        <h1>회사 냉장 · 냉동 재고 파악 & 입고 내역 자동 목록화</h1>
+        <div class="sub-warning">25일 이후부터는 이월된 전표로 수량 불일치 有 · 엑셀 1회 업로드로 냉장/냉동 분리 출력</div>
       </div>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <span id="jsonStatusBadge" class="json-status-badge">🔒 고정 JSON 적용됨</span>
-        <div id="statusBadge" class="badge">파일 대기 중</div>
+        <div id="statusBadge" class="badge">엑셀 파일 대기 중</div>
       </div>
     </header>
 
     <div class="tab-bar no-print">
-      <button class="tab-btn active" id="tabBtnStock" onclick="switchTab('stock')">📊 1. 재고현황 엑셀 자동완성</button>
-      <button class="tab-btn" id="tabBtnInbound" onclick="switchTab('inbound')">📸 2. 입고 내역 사진 → 목록 자동화 <span id="inboundCountBadge" style="background:#059669;color:#fff;padding:1px 6px;border-radius:99px;font-size:11px;">0</span></button>
+      <button class="tab-btn active" id="tabBtnStock" onclick="switchTab('stock')">📊 1. 냉장 재고현황</button>
+      <button class="tab-btn" id="tabBtnCold" onclick="switchTab('cold')">❄️ 2. 냉동 재고현황 (타창고 연동)</button>
+      <button class="tab-btn" id="tabBtnInbound" onclick="switchTab('inbound')">📸 3. 입고 내역 사진 → 목록 자동화 <span id="inboundCountBadge" style="background:#059669;color:#fff;padding:1px 6px;border-radius:99px;font-size:11px;">0</span></button>
     </div>
 
     <!-- =========================================================
-         탭 1: 재고현황 엑셀 자동완성
+         탭 1: 냉장 재고현황 (수입냉장 유통기한 수기 입력 + 전체표 추가)
          ========================================================= -->
     <div id="panelStock" class="tab-panel active">
       <div class="stock-top-grid">
         <div class="card">
           <div id="dropzone" class="dropzone">
-            <strong>📂 재고현황 엑셀 파일을 끌어다 놓거나 클릭하세요</strong>
+            <strong>📂 재고현황 엑셀 파일을 끌어다 놓거나 클릭하세요 (냉장+냉동 동시 반영)</strong>
             <span>지원 형식: .xlsx, .xls (통합 재고현황 엑셀 파일)</span>
             <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none" />
           </div>
 
           <div class="toolbar">
             <div class="btn-group">
-              <button class="btn btn-kakao" onclick="copyText('output', '카톡 공유용 재고현황이 복사되었습니다!')">💬 카톡 공유용 복사</button>
-              <button class="btn" onclick="reparseCurrent()">🔄 엑셀 기준 다시 생성</button>
+              <button class="btn btn-kakao" onclick="copyText('output', '냉장 재고현황이 복사되었습니다!')">💬 냉장 카톡 복사</button>
+              <button class="btn" onclick="reparseAll()">🔄 엑셀 기준 다시 생성</button>
             </div>
             <div class="btn-group">
               <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:3px;">
-                <input type="checkbox" id="hideZeroSupplierChk" checked onchange="reparseCurrent()" />
-                0박 거래처 숨김
+                <input type="checkbox" id="hideZeroSupplierChk" checked onchange="reparseAll()" /> 0박 숨김
               </label>
               <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:3px;">
-                <input type="checkbox" id="kakaoAlignChk" checked onchange="reparseCurrent()" />
-                카톡 줄맞춤
+                <input type="checkbox" id="kakaoAlignChk" checked onchange="reparseAll()" /> 카톡 줄맞춤
               </label>
             </div>
           </div>
-          <p class="sub" style="margin:0 0 6px;">
-            전산에 안 잡힌 수량이나 수동 수정분이 있으면 아래 창에 직접 입력해 주세요. 우측 요약표가 자동으로 함께 갱신됩니다.
-          </p>
-
-          <textarea id="output" oninput="syncFromManualOutput()" placeholder="엑셀 파일을 올리면 카카오톡 공유용 줄맞춤 텍스트가 이곳에 자동 완성됩니다."></textarea>
+          <p class="sub" style="margin:0 0 6px;">수동 수정 시 우측 요약표에 자동 반영되며, 우측 요약표에서 수입냉장 유통기한을 직접 적으면 이 창에도 반영됩니다.</p>
+          <textarea id="output" oninput="syncFromManualOutput()" placeholder="엑셀 파일을 올리면 냉장 재고현황이 이곳에 자동 완성됩니다."></textarea>
         </div>
 
         <div id="onePageSection" class="sheet-section">
           <div class="sheet-header">
             <div class="sheet-title-wrap">
-              <h2 id="sheetTitle" class="sheet-title">12월 2일 재고현황 전체 요약표</h2>
-              <span id="syncModeHint" class="sub">보유 강조 · 0박 흐림</span>
+              <h2 id="sheetTitle" class="sheet-title">냉장 재고현황 전체 요약표</h2>
+              <span id="syncModeHint" class="sub">수입냉장 유통기한 수기 입력 가능</span>
             </div>
             <div class="sheet-stats">
               <span class="stat-pill">보유: <strong id="statActiveCount">0</strong>/<span id="statTotalCount">0</span></span>
-              <span class="stat-pill">총 정량박스: <strong id="statTotalBox">0</strong>박</span>
-              <button class="btn btn-primary btn-sm no-print" id="fullscreenBtn" onclick="toggleFullscreen()">🖥️ 전체화면</button>
-              <button class="btn btn-sm no-print" onclick="window.print()">🖨️ 인쇄</button>
+              <span class="stat-pill">총: <strong id="statTotalBox">0</strong>박</span>
+              <button class="btn btn-green btn-sm no-print" onclick="toggleImportAddBox()">+ 수입냉장 추가</button>
+              <button class="btn btn-primary btn-sm no-print" id="fullscreenBtn" onclick="toggleFullscreen('onePageSection', 'fullscreenBtn')">🖥️ 전체화면</button>
+              <button class="btn btn-sm no-print" onclick="window.print()">🖨️ 냉장 인쇄</button>
             </div>
           </div>
+
+          <!-- 전체 요약표에서 바로 새 수입냉장 품목 추가 -->
+          <div id="importAddBox" class="import-add-box no-print">
+            <strong style="font-size:12px; color:#1e40af;">➕ 수입냉장 품목 전체표에 추가 (유통기한 포함)</strong>
+            <div class="import-add-grid">
+              <input id="imp_new_item" class="tbl-input bold" placeholder="품목명 (예: 냉장 수입 삼겹)" />
+              <input id="imp_new_sup" class="tbl-input" placeholder="브랜드 (예: IBP)" />
+              <input id="imp_new_code" class="tbl-input" placeholder="상품코드" />
+              <input id="imp_new_exp" class="tbl-input" placeholder="유통기한 (예: ~12/28)" />
+              <select id="imp_new_type" class="tbl-select">
+                <option value="import_inline">1줄형 (올리멜/늑간)</option>
+                <option value="import_block">2줄형 (알목심/살치)</option>
+              </select>
+              <div style="display:flex; gap:4px;">
+                <button class="btn btn-primary btn-sm" onclick="addImportChilledItem()">추가</button>
+                <button class="btn btn-sm" onclick="toggleImportAddBox(false)">닫기</button>
+              </div>
+            </div>
+          </div>
+
           <div id="onepageGrid" class="onepage-grid"></div>
         </div>
       </div>
 
-      <!-- 하단: 영구 고정 JSON 연동 & 추가/수정 설정표 -->
+      <!-- 하단: 영구 고정 JSON 연동 & 냉장 상품코드 매핑 설정 -->
       <div class="card bottom-mapping-card">
         <div class="toolbar">
-          <div>
-            <strong>⚙️ 상품코드 매핑 설정 (영구 JSON 기준 + 추가/수정 가능)</strong>
-          </div>
+          <strong>⚙️ 냉장 상품코드 매핑 설정 (JSON 영구 저장 · 냉장/냉동/타창고 통합)</strong>
           <div class="btn-group">
             <button class="btn btn-primary btn-sm" onclick="openInsertAt(-1)">+ 맨 위 추가</button>
             <button class="btn btn-sm" onclick="openInsertAt(templateData.length - 1)">+ 맨 아래 추가</button>
-            <button class="btn btn-green btn-sm" onclick="exportMappingJSON()">💾 JSON 파일로 영구 저장</button>
+            <button class="btn btn-green btn-sm" onclick="exportAllJSON()">💾 통합 JSON 영구 저장</button>
             <button class="btn btn-sm" onclick="document.getElementById('jsonFileInput').click()">📂 JSON 불러오기</button>
-            <button class="btn btn-sm" onclick="resetToPermanentJSON()">🔄 고정 JSON 기준 복원</button>
-            <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="importMappingJSON(event)" />
+            <button class="btn btn-sm" onclick="resetToPermanentJSON()">🔄 고정 JSON 복원</button>
+            <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="importAllJSON(event)" />
           </div>
         </div>
-        <p class="sub" style="margin:0 0 8px;">
-          고정된 JSON 기준으로 동작하며, 신규 메이커 추가(<b>+</b>)나 코드 수정 후 <b>[💾 JSON 파일로 영구 저장]</b>을 누르면 <code>inventory_mapping.json</code> 파일로 영구 보관할 수 있습니다.
-        </p>
-
         <div class="mapping-table-wrap">
           <table class="map-tbl">
             <thead>
               <tr>
                 <th style="width:15%">품목</th>
-                <th style="width:13%">메이커</th>
-                <th style="width:14%">상품코드</th>
-                <th style="width:26%">ERP 상품명 메모</th>
-                <th style="width:10%">고정표기</th>
+                <th style="width:12%">메이커</th>
+                <th style="width:12%">상품코드</th>
+                <th style="width:25%">ERP 상품명 메모</th>
+                <th style="width:14%">유통기한 / 고정표기</th>
                 <th style="width:8%">요약열</th>
                 <th style="width:14%">관리</th>
               </tr>
@@ -629,13 +124,82 @@
             <tbody id="mappingBody"></tbody>
           </table>
         </div>
-
         <div id="unmappedInfo" class="unmapped-box" style="display:none;"></div>
       </div>
     </div>
 
     <!-- =========================================================
-         탭 2: 입고 내역 사진 → 목록 자동화
+         탭 2: 냉동 재고현황 (엑셀 전체 - 타창고 칠판 자동 차감 분리 출력)
+         ========================================================= -->
+    <div id="panelCold" class="tab-panel">
+      <div class="cold-top-grid">
+        <div class="card">
+          <div id="coldDropzone" class="dropzone cold-zone">
+            <strong>❄️ 재고현황 엑셀 파일 올리기 (1번 탭에 올렸다면 자동 연동됨)</strong>
+            <span>엑셀 현재고에서 하단 [타창고/칠판 수량]을 자동 차감해 본점 냉동재고와 분리 출력합니다</span>
+          </div>
+
+          <div class="toolbar">
+            <div class="btn-group">
+              <button class="btn btn-kakao" onclick="copyText('coldOutput', '냉동 재고현황이 복사되었습니다!')">💬 냉동 카톡 복사</button>
+              <button class="btn btn-cyan btn-sm" onclick="renderColdFromWorkbook()">🔄 냉동 다시 계산</button>
+            </div>
+            <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:4px;">
+              <input type="checkbox" id="autoDeductOffsiteChk" checked onchange="renderColdFromWorkbook()" />
+              타창고 수량 자동 차감
+            </label>
+          </div>
+          <p class="sub" style="margin:0 0 6px;">실물과 미세 차이가 있는 줄(낱개/별표 등)은 아래 창에서 바로 고쳐 복사하시면 됩니다.</p>
+          <textarea id="coldOutput" placeholder="엑셀 파일을 올리면 냉동 재고현황(본점 냉동 + 타창고 유상/프라자)이 이곳에 따로 완성됩니다."></textarea>
+        </div>
+
+        <div id="coldSheetSection" class="sheet-section">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <h2 id="coldSheetTitle" class="sheet-title">냉동 재고현황 전체 요약표</h2>
+              <span class="sub">본점 냉동창고 · 타창고(유상/프라자) 구분</span>
+            </div>
+            <div class="sheet-stats">
+              <span class="stat-pill">본점: <strong id="coldStatMainBox">0</strong>박</span>
+              <span class="stat-pill">타창고: <strong id="coldStatOffsiteBox">0</strong>박</span>
+              <button class="btn btn-primary btn-sm no-print" id="coldFullscreenBtn" onclick="toggleFullscreen('coldSheetSection', 'coldFullscreenBtn')">🖥️ 전체화면</button>
+              <button class="btn btn-sm no-print" onclick="window.print()">🖨️ 냉동 인쇄</button>
+            </div>
+          </div>
+          <div id="coldSummaryGrid" class="cold-summary-grid"></div>
+        </div>
+      </div>
+
+      <!-- 하단: 타창고(칠판) 수량 관리표 -->
+      <div class="card bottom-mapping-card">
+        <div class="toolbar">
+          <strong>📋 타창고(칠판) 보관 재고 관리 — 여기서 수량을 고치면 본점 냉동재고에서 자동 차감됩니다</strong>
+          <div class="btn-group">
+            <button class="btn btn-primary btn-sm" onclick="addOffsiteRow()">+ 타창고 항목 추가</button>
+            <button class="btn btn-green btn-sm" onclick="exportAllJSON()">💾 통합 JSON 영구 저장</button>
+          </div>
+        </div>
+        <div class="mapping-table-wrap" style="max-height: 360px;">
+          <table class="map-tbl">
+            <thead>
+              <tr>
+                <th style="width:18%">품목명</th>
+                <th style="width:15%">거래처</th>
+                <th style="width:11%">박스 수</th>
+                <th style="width:20%">보관/날짜 표기</th>
+                <th style="width:13%">차감 ERP코드</th>
+                <th style="width:11%">출고 우선</th>
+                <th style="width:12%">관리</th>
+              </tr>
+            </thead>
+            <tbody id="offsiteTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         탭 3: 입고 내역 사진 → 목록 자동화
          ========================================================= -->
     <div id="panelInbound" class="tab-panel">
       <div class="inbound-grid">
@@ -649,7 +213,6 @@
             <span>미기재/둔포 → (포크) · 이력집계 → (대산) · 출고원장 → (정담)</span>
             <input type="file" id="imgFileInput" accept="image/*" multiple style="display:none" />
           </div>
-
           <div id="ocrProgress" class="ocr-progress">⏳ 이미지 글자 판독 중...</div>
           <div id="thumbStrip" class="thumb-strip"></div>
         </div>
@@ -663,10 +226,6 @@
               </div>
               <button class="btn btn-primary btn-sm" onclick="addInboundRow()">+ 행 직접 추가</button>
             </div>
-            <p class="sub" style="margin:0 0 8px;">
-              들어올 수량을 한눈에 확인하고, 지육회사 명세서에 없는 <b>특삼·특미·특목·빵삼</b>은 <b>육안선별 버튼(→특목살 등 / 분할)</b>으로 즉시 전환할 수 있습니다.
-            </p>
-
             <div class="mapping-table-wrap" style="max-height: 440px;">
               <table class="map-tbl">
                 <thead>
@@ -681,11 +240,7 @@
                   </tr>
                 </thead>
                 <tbody id="inboundTableBody">
-                  <tr>
-                    <td colspan="7" style="text-align:center; padding:30px; color:#94a3b8;">
-                      좌측에 입고 내역 사진을 업로드하거나 Ctrl+V로 붙여넣어 주세요.
-                    </td>
-                  </tr>
+                  <tr><td colspan="7" style="text-align:center; padding:30px; color:#94a3b8;">좌측에 입고 내역 사진을 업로드하거나 Ctrl+V로 붙여넣어 주세요.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -699,12 +254,10 @@
                 <button class="btn" onclick="downloadInboundCSV()">📥 엑셀(CSV) 저장</button>
               </div>
             </div>
-
             <textarea id="inboundOutput" placeholder="사진이 판독되면 거래처별 입고 예정 목록이 이곳에 정리됩니다."></textarea>
-
             <details class="raw-ocr-details">
-              <summary style="cursor:pointer; color:#475569; font-weight:700;">🔍 OCR 원문 텍스트 확인 및 수동 텍스트 붙여넣기 파싱</summary>
-              <textarea id="rawOcrBox" placeholder="사진에서 추출된 원본 글자가 표시됩니다. 텍스트를 직접 수정한 뒤 아래 버튼으로 다시 목록화할 수 있습니다."></textarea>
+              <summary style="cursor:pointer; color:#475569; font-weight:700;">🔍 OCR 원문 텍스트 확인 및 수동 파싱</summary>
+              <textarea id="rawOcrBox"></textarea>
               <div style="margin-top:4px; text-align:right;">
                 <button class="btn btn-sm btn-primary" onclick="parseFromRawOcrBox()">원문 텍스트 다시 분석하기</button>
               </div>
@@ -718,924 +271,520 @@
   <div id="toast" class="toast">복사되었습니다!</div>
 
   <script>
-    const EMBEDDED_PERMANENT_MAPPINGS = [
-      { col: 1, item: "삼겹", supplier: "(대산)", codes: "1564", erpName: "돈원삼겹(대산)", suffix: "", type: "standard" },
-      { col: 1, item: "삼겹", supplier: "(포크)", codes: "6917", erpName: "돈삼겹살(포크/둔포)", suffix: "", type: "standard" },
-      { col: 1, item: "삼겹", supplier: "(정담)", codes: "7046", erpName: "돈삼겹f(정담한돈)", suffix: "", type: "standard" },
+    // =========================================================
+    // 1. 내장 고정 JSON 기본값 (외부 inventory_mapping.json 자동 로드 실패 시 폴백)
+    // =========================================================
+    const EMBEDDED_CONFIG = {
+      chilledMappings: [
+        { col: 1, item: "삼겹", supplier: "(대산)", codes: "1564", erpName: "돈삼겹f(대산)", suffix: "", type: "standard" },
+        { col: 1, item: "삼겹", supplier: "(포크)", codes: "6917", erpName: "돈삼겹f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 1, item: "삼겹", supplier: "(정담)", codes: "7046", erpName: "돈삼겹f(정담한돈)", suffix: "", type: "standard" },
+        { col: 1, item: "암삼겹", supplier: "(대산)", codes: "1575", erpName: "돈삼겹f(대산)암", suffix: "", type: "standard" },
+        { col: 1, item: "암삼겹", supplier: "(포크)", codes: "6918", erpName: "돈삼겹f(포크빌리지)암", suffix: "", type: "standard" },
+        { col: 1, item: "특삼겹", supplier: "(대산)", codes: "6627", erpName: "돈삼겹f(특)대산", suffix: "", type: "standard" },
+        { col: 1, item: "특삼겹", supplier: "(포크)", codes: "6921", erpName: "돈삼겹f(특)(포크빌리지)", suffix: "", type: "standard" },
+        { col: 1, item: "빵삼겹", supplier: "(포크)", codes: "6956", erpName: "돈삼겹f(빵)(포크빌리지)", suffix: "", type: "standard" },
+        { col: 1, item: "미삼", supplier: "(대산)", codes: "1572", erpName: "돈미삼f(대산)", suffix: "", type: "standard" },
+        { col: 1, item: "미삼", supplier: "(포크)", codes: "6919", erpName: "돈미삼f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 1, item: "미삼", supplier: "(정담)", codes: "7047", erpName: "돈미삼f(정담한돈)", suffix: "", type: "standard" },
+        { col: 1, item: "암미삼", supplier: "(대산)", codes: "1609", erpName: "돈미삼f(대산)암", suffix: "", type: "standard" },
+        { col: 1, item: "암미삼", supplier: "(포크)", codes: "6920", erpName: "돈미삼f(포크빌리지)암", suffix: "", type: "standard" },
+        { col: 1, item: "특미삼", supplier: "(대산)", codes: "1988", erpName: "돈미삼f(특)대산", suffix: "", type: "standard" },
+        { col: 1, item: "특미삼", supplier: "(포크)", codes: "6922", erpName: "돈미삼f(특)(포크빌리지)", suffix: "", type: "standard" },
+        { col: 1, item: "목살", supplier: "(대산)", codes: "1565", erpName: "돈목살f(대산)", suffix: "", type: "standard" },
+        { col: 1, item: "목살", supplier: "(포크)", codes: "6923", erpName: "돈목살f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 1, item: "목살", supplier: "(정담)", codes: "7048", erpName: "돈목살f(정담한돈)", suffix: "", type: "standard" },
+        { col: 1, item: "특목살", supplier: "(대산)", codes: "1777", erpName: "돈목살f(특)대산", suffix: "", type: "standard" },
+        { col: 1, item: "특목살", supplier: "(포크)", codes: "6924", erpName: "돈목살f(특)(포크빌리지)", suffix: "", type: "standard" },
+        { col: 1, item: "B목살", supplier: "(정담)", codes: "7066", erpName: "돈B목살f(정담한돈)", suffix: "", type: "standard" },
 
-      { col: 1, item: "암삼겹", supplier: "(대산)", codes: "1575", erpName: "돈원삼겹(암)대산", suffix: "", type: "standard" },
-      { col: 1, item: "암삼겹", supplier: "(포크)", codes: "6918", erpName: "돈삼겹(암)포크", suffix: "", type: "standard" },
+        { col: 2, item: "미전지", supplier: "(대산)", codes: "1573", erpName: "돈미전지f(대산)", suffix: "", type: "standard" },
+        { col: 2, item: "미전지", supplier: "(포크)", codes: "6925", erpName: "돈미전지f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 2, item: "미전지", supplier: "(정담)", codes: "7050", erpName: "돈미전지f(정담한돈)", suffix: "", type: "standard" },
+        { col: 2, item: "전지", supplier: "(대산)", codes: "1620", erpName: "돈전지f(대산)", suffix: "", type: "standard" },
+        { col: 2, item: "전지", supplier: "(포크)", codes: "6927", erpName: "돈전지f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 2, item: "지전지", supplier: "(대산)", codes: "1866", erpName: "돈전지f(대산)스키너", suffix: "", type: "standard" },
+        { col: 2, item: "갈비", supplier: "(대산)", codes: "1566", erpName: "돈갈비f(대산)", suffix: "", type: "standard" },
+        { col: 2, item: "갈비", supplier: "(포크)", codes: "6928", erpName: "돈갈비f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 2, item: "갈비", supplier: "(정담)", codes: "7058", erpName: "돈갈비f(정담한돈)", suffix: "", type: "standard" },
+        { col: 2, item: "등갈비", supplier: "(대산)", codes: "1574", erpName: "돈등갈비f(대산)", suffix: "", type: "standard" },
+        { col: 2, item: "등갈비", supplier: "(포크)", codes: "6929", erpName: "돈등갈비f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 2, item: "등갈비", supplier: "(정담)", codes: "7061", erpName: "돈등갈비f(정담한돈)", suffix: "", type: "standard" },
+        { col: 2, item: "등심", supplier: "(대산)", codes: "1568", erpName: "돈등심f(대산)", suffix: "", type: "standard" },
+        { col: 2, item: "등심", supplier: "(포크)", codes: "6931", erpName: "돈등심f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 2, item: "등심", supplier: "(정담)", codes: "7062", erpName: "돈등심f(정담한돈)", suffix: "", type: "standard" },
+        { col: 2, item: "안심", supplier: "(포크)", codes: "6930", erpName: "돈안심f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 2, item: "안심", supplier: "(정담)", codes: "7068", erpName: "돈안심f(정담한돈)", suffix: "", type: "standard" },
+        { col: 2, item: "사태", supplier: "(대산)", codes: "1603", erpName: "돈사태f(대산)", suffix: "", type: "standard" },
+        { col: 2, item: "사태", supplier: "(포크)", codes: "6932", erpName: "돈사태f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 2, item: "사태", supplier: "(정담)", codes: "7053", erpName: "돈사태f(정담한돈)", suffix: "", type: "standard" },
+        { col: 2, item: "앞미사태", supplier: "(대산)", codes: "1670", erpName: "돈미앞사태f(대산)", suffix: "", type: "standard" },
+        { col: 2, item: "앞미사태", supplier: "(포크)", codes: "6933", erpName: "돈미앞사태f(포크빌리지)", suffix: "", type: "standard" },
 
-      { col: 1, item: "특삼겹", supplier: "(대산)", codes: "6627", erpName: "돈삼겹f(특)대산 (육안선별)", suffix: "", type: "standard" },
-      { col: 1, item: "특삼겹", supplier: "(포크)", codes: "6921", erpName: "돈삼겹f(특)포크 (육안선별)", suffix: "", type: "standard" },
+        { col: 3, item: "항정", supplier: "(대산)", codes: "1570", erpName: "돈항정f(대산)", suffix: "", type: "standard" },
+        { col: 3, item: "항정", supplier: "(포크)", codes: "6934", erpName: "돈항정f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 3, item: "항정", supplier: "(정담)", codes: "7055", erpName: "돈항정f(정담한돈)", suffix: "", type: "standard" },
+        { col: 3, item: "가브리", supplier: "(대산)", codes: "1571", erpName: "돈가브리f(대산)", suffix: "", type: "standard" },
+        { col: 3, item: "가브리", supplier: "(포크)", codes: "6935", erpName: "돈가브리f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 3, item: "가브리", supplier: "(정담)", codes: "7051", erpName: "돈가브리f(정담한돈)", suffix: "", type: "standard" },
+        { col: 3, item: "갈매기", supplier: "(대산)", codes: "1569", erpName: "돈갈매기f(대산)", suffix: "", type: "standard" },
+        { col: 3, item: "갈매기", supplier: "(포크)", codes: "6936", erpName: "돈갈매기f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 3, item: "갈매기", supplier: "(정담)", codes: "7052", erpName: "돈갈매기f(정담한돈)", suffix: "", type: "standard" },
+        { col: 3, item: "미후지", supplier: "(황금)", codes: "1378", erpName: "돈미후지f(황금)", suffix: "", type: "standard" },
+        { col: 3, item: "미후지", supplier: "(포크)", codes: "6938", erpName: "돈미후지f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 3, item: "미후지", supplier: "(정담)", codes: "7059", erpName: "돈미후지f(정담한돈)", suffix: "", type: "standard" },
+        { col: 3, item: "후지", supplier: "(황금)", codes: "6294", erpName: "돈후지f(황금)", suffix: "", type: "standard" },
+        { col: 3, item: "후지", supplier: "(정담)", codes: "7060", erpName: "돈후지3mmf(정담한돈)", suffix: "", type: "standard" },
+        { col: 3, item: "등뼈", supplier: "(대산)", codes: "1563", erpName: "돈등뼈f(대산)", suffix: "", type: "standard" },
+        { col: 3, item: "등뼈", supplier: "(포크)", codes: "6937", erpName: "돈등뼈f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 3, item: "등뼈", supplier: "(정담)", codes: "7054", erpName: "돈등뼈f(정담한돈)", suffix: "", type: "standard" },
+        { col: 3, item: "토레인 삼겹", supplier: "(토레인)", codes: "1003", erpName: "돈삼겹f(토레인)", suffix: "", type: "standard" },
+        { col: 3, item: "알목심f PR", supplier: "IBP", codes: "4775", erpName: "알목심f(IBP)PR", suffix: "", type: "import_block" },
+        { col: 3, item: "살치f PR", supplier: "엑셀", codes: "4243", erpName: "살치f(엑셀)", suffix: "", type: "import_block" },
+        { col: 3, item: "늑간f CH NBP", supplier: "-", codes: "4462", erpName: "늑간(NBP-냉장)", suffix: "", type: "import_inline" },
+        { col: 3, item: "냉장 수입 올리멜 삼겹", supplier: "올리멜", codes: "3086", erpName: "수입삼겹f(올리멜)", suffix: "~12/24", type: "import_inline" },
+        { col: 3, item: "냉장 수입 올리멜 목살", supplier: "올리멜", codes: "3124", erpName: "수입목살f(올리멜)", suffix: "~12/26", type: "import_inline" }
+      ],
+      frozenMappings: [
+        { group: "hanwoo", item: "한우사골", supplier: "", codes: "2206,2218", mode: "box_loose", gapAfter: false },
+        { group: "hanwoo", item: "한우 잡뼈", supplier: "", codes: "2207,2276", mode: "box_loose", gapAfter: false },
+        { group: "hanwoo", item: "한우 꼬리", supplier: "", codes: "2293", mode: "box_loose", gapAfter: false },
+        { group: "hanwoo", item: "한우 우족", supplier: "", codes: "2210", mode: "box_loose", gapAfter: false },
+        { group: "hanwoo", item: "한우 홍두깨", supplier: "", codes: "2452", mode: "hanwoo_mari", gapAfter: false },
+        { group: "hanwoo", item: "한우 차돌박이", supplier: "", codes: "2005", mode: "deongi", gapAfter: true },
 
-      { col: 1, item: "빵삼겹", supplier: "(포크)", codes: "6956", erpName: "돈빵삼겹(포크)", suffix: "", type: "standard" },
+        { group: "pork", item: "돈냉동삼겹", supplier: "(포크)", codes: "6966", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "돈목살냉동", supplier: "(정담)", codes: "7074", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "돈갈비냉동", supplier: "(정담)", codes: "7045", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "돈등갈비냉동", supplier: "(대산)", codes: "1690", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "돈등뼈냉동", supplier: "(포크)", codes: "6942", mode: "box_star", gapAfter: false },
+        { group: "pork", item: "돈등뼈냉동", supplier: "(대산)", codes: "1678", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "돈등심냉동", supplier: "(포크)", codes: "6972", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "돈미후지냉동", supplier: "(토레인)", codes: "6795", mode: "box_loose", gapAfter: false },
+        { group: "pork", item: "돈미후지냉동", supplier: "(황금)", codes: "6783", mode: "box_star", gapAfter: true },
+        { group: "pork", item: "돈미전지냉동", supplier: "(자연순)", codes: "7017", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "돈전지냉동", supplier: "(정담)", codes: "6996", mode: "box_loose", gapAfter: false },
+        { group: "pork", item: "돈전지냉동", supplier: "(자연순)", codes: "7016", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "돈사태냉동", supplier: "(포크)", codes: "6979", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "돈항정냉동", supplier: "", codes: "1924,6356", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "돈후지3mm", supplier: "(천하제일)", codes: "7071", mode: "box_loose", gapAfter: false },
+        { group: "pork", item: "돈후지3mm", supplier: "(정담한돈)", codes: "7075", mode: "box_star", gapAfter: true },
+        { group: "pork", item: "돈왕구이8mm(高)", supplier: "", codes: "5108", mode: "box_loose", gapAfter: false },
+        { group: "pork", item: "돈왕구이(홍왕생)", supplier: "", codes: "5122", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "모돈삼겹냉동", supplier: "", codes: "1886", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "미니족", supplier: "", codes: "1142", mode: "kg_beol", gapAfter: true },
+        { group: "pork", item: "A지방", supplier: "(토레인)", codes: "6993", mode: "box_loose", gapAfter: false },
+        { group: "pork", item: "A지방", supplier: "(황금)", codes: "1867", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "돈피냉동", supplier: "(포크)", codes: "6943", mode: "box_loose", gapAfter: false },
+        { group: "pork", item: "돈피냉동", supplier: "(황금)", codes: "6053", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "돈연골(오돌뼈)", supplier: "", codes: "6661", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "돈사골", supplier: "(포크)", codes: "6992", mode: "box_loose", gapAfter: true }
+      ],
+      offsiteBoard: [
+        { item: "냉동등갈비", supplier: "대산", box: 20, tag: "유상(7/9)", deductCode: "1690", priority: false },
+        { item: "냉동등뼈", supplier: "대산", box: 30, tag: "유상(8/11)", deductCode: "1678", priority: false },
+        { item: "냉동전지", supplier: "자연순포크", box: 56, tag: "유상(8/19)", deductCode: "7016", priority: true },
+        { item: "냉동전지", supplier: "자연순포크", box: 56, tag: "유상(10/13)", deductCode: "7016", priority: false },
+        { item: "냉동미전지", supplier: "자연순포크", box: 60, tag: "유상(8/27)", deductCode: "7017", priority: false },
+        { item: "냉동갈비", supplier: "정담한돈", box: 80, tag: "유상(10/8)", deductCode: "7045", priority: true },
+        { item: "냉동갈비", supplier: "대산", box: 300, tag: "유상(10/15)", deductCode: "1930", priority: false },
+        { item: "냉동갈비", supplier: "정담한돈", box: 112, tag: "유상(10/27)", deductCode: "7045", priority: false },
+        { item: "냉동등갈비", supplier: "포크", box: 144, tag: "유상(11/11)", deductCode: "6948", priority: false },
+        { item: "냉동삼겹", supplier: "(테니스)", box: 380, tag: "프라자(9/13)", deductCode: "3080", priority: false },
+        { item: "냉동삼겹", supplier: "(테니스)", box: 660, tag: "프라자(10/14)", deductCode: "3080", priority: false }
+      ]
+    };
 
-      { col: 1, item: "미삼", supplier: "(대산)", codes: "1572", erpName: "돈미삼겹(대산)", suffix: "", type: "standard" },
-      { col: 1, item: "미삼", supplier: "(포크)", codes: "6919", erpName: "돈미삼겹(포크)", suffix: "", type: "standard" },
-      { col: 1, item: "미삼", supplier: "(정담)", codes: "7047", erpName: "돈미박삼겹살(정담)", suffix: "", type: "standard" },
-
-      { col: 1, item: "암미삼", supplier: "(대산)", codes: "1609", erpName: "돈미삼겹(암)대산", suffix: "", type: "standard" },
-      { col: 1, item: "암미삼", supplier: "(포크)", codes: "6920", erpName: "돈암미삼(포크)", suffix: "", type: "standard" },
-
-      { col: 1, item: "특미삼", supplier: "(대산)", codes: "1825", erpName: "돈특미삼(대산) (육안선별)", suffix: "", type: "standard" },
-      { col: 1, item: "특미삼", supplier: "(포크)", codes: "6922", erpName: "돈특미삼(포크) (육안선별)", suffix: "", type: "standard" },
-
-      { col: 1, item: "목살", supplier: "(대산)", codes: "1565", erpName: "돈목살(대산)", suffix: "", type: "standard" },
-      { col: 1, item: "목살", supplier: "(포크)", codes: "6923", erpName: "돈목심(포크)", suffix: "", type: "standard" },
-      { col: 1, item: "목살", supplier: "(정담)", codes: "7048", erpName: "돈목심(정담한돈)", suffix: "", type: "standard" },
-
-      { col: 1, item: "특목살", supplier: "(대산)", codes: "1777", erpName: "돈특목살(대산) (육안선별)", suffix: "", type: "standard" },
-      { col: 1, item: "특목살", supplier: "(포크)", codes: "6924", erpName: "돈선별목심(포크)", suffix: "", type: "standard" },
-
-      { col: 1, item: "B목살", supplier: "(정담)", codes: "7066", erpName: "돈B목심(정담한돈)", suffix: "", type: "standard" },
-
-      { col: 2, item: "미전지", supplier: "(대산)", codes: "1573", erpName: "돈미전지(대산)", suffix: "", type: "standard" },
-      { col: 2, item: "미전지", supplier: "(포크)", codes: "6925", erpName: "돈미전지(포크)", suffix: "", type: "standard" },
-      { col: 2, item: "미전지", supplier: "(정담)", codes: "7050", erpName: "미박앞다리살(정담)", suffix: "", type: "standard" },
-
-      { col: 2, item: "전지", supplier: "(대산)", codes: "1620", erpName: "돈전지(대산)", suffix: "", type: "standard" },
-      { col: 2, item: "전지", supplier: "(포크)", codes: "6927", erpName: "돈전지(포크)", suffix: "", type: "standard" },
-
-      { col: 2, item: "지전지", supplier: "(대산)", codes: "1866", erpName: "돈지방전지(대산)", suffix: "", type: "standard" },
-
-      { col: 2, item: "갈비", supplier: "(대산)", codes: "1566", erpName: "돈갈비(대산)", suffix: "", type: "standard" },
-      { col: 2, item: "갈비", supplier: "(포크)", codes: "6928", erpName: "돈갈비(포크)", suffix: "", type: "standard" },
-      { col: 2, item: "갈비", supplier: "(정담)", codes: "7058", erpName: "돈갈비(정담한돈)", suffix: "", type: "standard" },
-
-      { col: 2, item: "등갈비", supplier: "(대산)", codes: "1574", erpName: "돈등갈비(대산)", suffix: "", type: "standard" },
-      { col: 2, item: "등갈비", supplier: "(포크)", codes: "6929", erpName: "돈등갈비(포크)", suffix: "", type: "standard" },
-      { col: 2, item: "등갈비", supplier: "(정담)", codes: "7061", erpName: "돈등갈비(정담한돈)", suffix: "", type: "standard" },
-
-      { col: 2, item: "등심", supplier: "(대산)", codes: "1568", erpName: "돈등심f(대산)", suffix: "", type: "standard" },
-      { col: 2, item: "등심", supplier: "(포크)", codes: "6931", erpName: "돈등심f(포크빌리지)", suffix: "", type: "standard" },
-      { col: 2, item: "등심", supplier: "(정담)", codes: "", erpName: "돈등심(정담한돈)", suffix: "", type: "standard" },
-
-      { col: 2, item: "안심", supplier: "(포크)", codes: "6930", erpName: "돈안심f(포크빌리지)", suffix: "", type: "standard" },
-      { col: 2, item: "안심", supplier: "(정담)", codes: "7068", erpName: "돈안심(정담한돈)", suffix: "", type: "standard" },
-
-      { col: 2, item: "사태", supplier: "(대산)", codes: "1603", erpName: "돈사태(대산)", suffix: "", type: "standard" },
-      { col: 2, item: "사태", supplier: "(포크)", codes: "6932", erpName: "돈사태(포크)", suffix: "", type: "standard" },
-      { col: 2, item: "사태", supplier: "(정담)", codes: "7053", erpName: "돈사태(정담한돈)", suffix: "", type: "standard" },
-
-      { col: 2, item: "앞미사태", supplier: "(대산)", codes: "1670", erpName: "돈(앞)미사태(대산)", suffix: "", type: "standard" },
-      { col: 2, item: "앞미사태", supplier: "(포크)", codes: "6933", erpName: "돈미사태(앞)포크", suffix: "", type: "standard" },
-
-      { col: 3, item: "항정", supplier: "(대산)", codes: "1570", erpName: "돈항정(대산)", suffix: "", type: "standard" },
-      { col: 3, item: "항정", supplier: "(포크)", codes: "6934", erpName: "돈항정(포크)", suffix: "", type: "standard" },
-      { col: 3, item: "항정", supplier: "(정담)", codes: "7055", erpName: "돈항정살(정담한돈)", suffix: "", type: "standard" },
-
-      { col: 3, item: "가브리", supplier: "(대산)", codes: "1571", erpName: "돈가브리(대산)", suffix: "", type: "standard" },
-      { col: 3, item: "가브리", supplier: "(포크)", codes: "6935", erpName: "돈가브리(포크)", suffix: "", type: "standard" },
-      { col: 3, item: "가브리", supplier: "(정담)", codes: "7051", erpName: "돈등심덧살(정담한돈)", suffix: "", type: "standard" },
-
-      { col: 3, item: "갈매기", supplier: "(대산)", codes: "1569", erpName: "돈갈매기(대산)", suffix: "", type: "standard" },
-      { col: 3, item: "갈매기", supplier: "(포크)", codes: "6936", erpName: "돈갈매기(포크)", suffix: "", type: "standard" },
-      { col: 3, item: "갈매기", supplier: "(정담)", codes: "7052", erpName: "돈갈매기(정담한돈)", suffix: "", type: "standard" },
-
-      { col: 3, item: "미후지", supplier: "(황금)", codes: "", erpName: "미후지(황금)", suffix: "", type: "standard" },
-      { col: 3, item: "미후지", supplier: "(포크)", codes: "6938", erpName: "돈미후지f(포크빌리지)", suffix: "", type: "standard" },
-      { col: 3, item: "미후지", supplier: "(정담)", codes: "7059", erpName: "미박뒷다리살(정담)", suffix: "", type: "standard" },
-
-      { col: 3, item: "후지", supplier: "(황금)", codes: "", erpName: "후지(황금)", suffix: "", type: "standard" },
-      { col: 3, item: "후지", supplier: "(정담)", codes: "7060", erpName: "돈후지3mmf(정담한돈)", suffix: "", type: "standard" },
-
-      { col: 3, item: "등뼈", supplier: "(대산)", codes: "1563", erpName: "돈A등뼈(대산)", suffix: "", type: "standard" },
-      { col: 3, item: "등뼈", supplier: "(포크)", codes: "6937", erpName: "돈등뼈(포크)", suffix: "", type: "standard" },
-      { col: 3, item: "등뼈", supplier: "(정담)", codes: "7054", erpName: "돈등뼈(정담한돈)", suffix: "", type: "standard" },
-
-      { col: 3, item: "토레인 삼겹", supplier: "(토레인)", codes: "1003", erpName: "돈삼겹f(토레인)", suffix: "", type: "standard" },
-
-      { col: 3, item: "알목심f PR", supplier: "IBP", codes: "4775", erpName: "알목심f PR", suffix: "", type: "import_block" },
-      { col: 3, item: "살치f PR", supplier: "엑셀", codes: "4243", erpName: "살치f PR", suffix: "", type: "import_block" },
-      { col: 3, item: "늑간f CH NBP", supplier: "-", codes: "4462", erpName: "늑간f CH NBP", suffix: "", type: "import_inline" },
-      { col: 3, item: "냉장 수입 올리멜 삼겹", supplier: "올리멜 삼겹", codes: "3086", erpName: "올리멜 삼겹", suffix: "", type: "import_inline" },
-      { col: 3, item: "냉장 수입 올리멜 목살", supplier: "올리멜 목살", codes: "3124", erpName: "올리멜 목살", suffix: "", type: "import_inline" }
-    ];
-
-    const OVERRIDE_STORAGE_KEY = "vatpda_mapping_user_override_v1";
-    let permanentBaseMappings = JSON.parse(JSON.stringify(EMBEDDED_PERMANENT_MAPPINGS));
-    let templateData = JSON.parse(JSON.stringify(permanentBaseMappings));
+    const OVERRIDE_KEY = "meatforand_unified_v2";
+    let baseConfig = JSON.parse(JSON.stringify(EMBEDDED_CONFIG));
+    let templateData = JSON.parse(JSON.stringify(baseConfig.chilledMappings));
+    let frozenMappings = JSON.parse(JSON.stringify(baseConfig.frozenMappings));
+    let offsiteBoard = JSON.parse(JSON.stringify(baseConfig.offsiteBoard));
     let isExternalJsonLoaded = false;
-    let lastParsedWorkbook = null;
-    let lastExcelTitle = "12월 2일 재고현황";
+
+    let lastWorkbookData = null; // { codeMap, allCodes, reportMonth, reportDay, weekdayStr }
     let insertAfterIdx = null;
     let inboundItems = [];
 
-    async function initMappings() {
+    async function initApp() {
       try {
         const res = await fetch("./inventory_mapping.json?v=" + Date.now(), { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
-          const list = Array.isArray(data) ? data : (Array.isArray(data.mappings) ? data.mappings : null);
-          if (list && list.length > 0) {
-            permanentBaseMappings = JSON.parse(JSON.stringify(list));
-            isExternalJsonLoaded = true;
-          }
+          if (Array.isArray(data.chilledMappings)) baseConfig.chilledMappings = data.chilledMappings;
+          else if (Array.isArray(data.mappings)) baseConfig.chilledMappings = data.mappings;
+          if (Array.isArray(data.frozenMappings)) baseConfig.frozenMappings = data.frozenMappings;
+          if (Array.isArray(data.offsiteBoard)) baseConfig.offsiteBoard = data.offsiteBoard;
+          isExternalJsonLoaded = true;
         }
       } catch (e) {}
 
       try {
-        const savedOverride = localStorage.getItem(OVERRIDE_STORAGE_KEY);
-        if (savedOverride) {
-          const parsed = JSON.parse(savedOverride);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            templateData = parsed;
-          } else {
-            templateData = JSON.parse(JSON.stringify(permanentBaseMappings));
-          }
+        const saved = localStorage.getItem(OVERRIDE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed.chilledMappings) && parsed.chilledMappings.length) templateData = parsed.chilledMappings;
+          else templateData = JSON.parse(JSON.stringify(baseConfig.chilledMappings));
+          if (Array.isArray(parsed.frozenMappings) && parsed.frozenMappings.length) frozenMappings = parsed.frozenMappings;
+          else frozenMappings = JSON.parse(JSON.stringify(baseConfig.frozenMappings));
+          if (Array.isArray(parsed.offsiteBoard)) offsiteBoard = parsed.offsiteBoard;
+          else offsiteBoard = JSON.parse(JSON.stringify(baseConfig.offsiteBoard));
         } else {
-          templateData = JSON.parse(JSON.stringify(permanentBaseMappings));
+          templateData = JSON.parse(JSON.stringify(baseConfig.chilledMappings));
+          frozenMappings = JSON.parse(JSON.stringify(baseConfig.frozenMappings));
+          offsiteBoard = JSON.parse(JSON.stringify(baseConfig.offsiteBoard));
         }
-      } catch (e) {
-        templateData = JSON.parse(JSON.stringify(permanentBaseMappings));
-      }
+      } catch (e) {}
 
       updateJsonStatusBadge();
       renderMappingTable();
-      renderEmptySummary();
+      renderOffsiteTable();
+      renderEmptyChilledSummary();
+      renderColdFromWorkbook();
     }
 
-    function isRowDifferentFromBase(row) {
-      return !permanentBaseMappings.some(b =>
-        b.col === row.col &&
-        b.item === row.item &&
-        b.supplier === row.supplier &&
-        b.codes === row.codes &&
-        (b.suffix || "") === (row.suffix || "") &&
-        b.type === row.type
-      );
-    }
-
-    function hasAnyCustomModification() {
-      if (templateData.length !== permanentBaseMappings.length) return true;
-      return templateData.some((row, i) => {
-        const b = permanentBaseMappings[i];
-        return !b || b.col !== row.col || b.item !== row.item || b.supplier !== row.supplier ||
-               b.codes !== row.codes || (b.suffix || "") !== (row.suffix || "") || b.type !== row.type;
-      });
+    function saveLocalOverride() {
+      localStorage.setItem(OVERRIDE_KEY, JSON.stringify({ chilledMappings: templateData, frozenMappings, offsiteBoard }));
+      updateJsonStatusBadge();
     }
 
     function updateJsonStatusBadge() {
       const badge = document.getElementById("jsonStatusBadge");
-      const modified = hasAnyCustomModification();
-      if (modified) {
-        badge.className = "json-status-badge modified";
-        badge.textContent = "✏️ JSON 기준 + 추가/수정됨 (영구저장 가능)";
-      } else {
-        badge.className = "json-status-badge";
-        badge.textContent = isExternalJsonLoaded
-          ? "🔒 inventory_mapping.json 고정 적용됨"
-          : "🔒 고정 JSON 기준 적용됨";
-      }
+      const modified = localStorage.getItem(OVERRIDE_KEY) !== null;
+      badge.className = modified ? "json-status-badge modified" : "json-status-badge";
+      badge.textContent = modified
+        ? "✏️ 수정 반영됨 (JSON 영구저장 가능)"
+        : (isExternalJsonLoaded ? "🔒 inventory_mapping.json 적용됨" : "🔒 고정 JSON 기준 적용됨");
     }
 
-    function saveUserOverride() {
-      if (hasAnyCustomModification()) {
-        localStorage.setItem(OVERRIDE_STORAGE_KEY, JSON.stringify(templateData));
-      } else {
-        localStorage.removeItem(OVERRIDE_STORAGE_KEY);
-      }
-      updateJsonStatusBadge();
-    }
-
-    function exportMappingJSON() {
+    function exportAllJSON() {
       const payload = {
-        version: "1.0",
+        version: "2.0",
         updatedAt: new Date().toISOString().slice(0, 10),
-        description: "미트포앤 재고현황 고정 상품코드 매핑표",
-        mappings: templateData.map(r => ({
-          col: Number(r.col) || 1,
-          item: r.item || "",
-          supplier: r.supplier || "",
-          codes: r.codes || "",
-          erpName: r.erpName || "",
-          suffix: r.suffix || "",
-          type: r.type || "standard"
-        }))
+        chilledMappings: templateData,
+        frozenMappings,
+        offsiteBoard
       };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" }));
       a.download = "inventory_mapping.json";
       a.click();
-
-      permanentBaseMappings = JSON.parse(JSON.stringify(payload.mappings));
-      localStorage.removeItem(OVERRIDE_STORAGE_KEY);
+      baseConfig = JSON.parse(JSON.stringify(payload));
+      localStorage.removeItem(OVERRIDE_KEY);
       updateJsonStatusBadge();
       renderMappingTable();
-      showToast("inventory_mapping.json 파일이 저장되었습니다!");
+      showToast("통합 inventory_mapping.json 파일이 저장되었습니다!");
     }
 
-    function importMappingJSON(event) {
+    function importAllJSON(event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = e => {
         try {
           const parsed = JSON.parse(e.target.result);
-          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.mappings) ? parsed.mappings : null);
-          if (!list || list.length === 0) {
-            showToast("올바른 매핑 JSON 파일이 아닙니다.");
-            return;
-          }
-          permanentBaseMappings = JSON.parse(JSON.stringify(list));
-          templateData = JSON.parse(JSON.stringify(list));
+          if (Array.isArray(parsed.chilledMappings)) templateData = parsed.chilledMappings;
+          else if (Array.isArray(parsed.mappings)) templateData = parsed.mappings;
+          if (Array.isArray(parsed.frozenMappings)) frozenMappings = parsed.frozenMappings;
+          if (Array.isArray(parsed.offsiteBoard)) offsiteBoard = parsed.offsiteBoard;
+          baseConfig = { chilledMappings: JSON.parse(JSON.stringify(templateData)), frozenMappings: JSON.parse(JSON.stringify(frozenMappings)), offsiteBoard: JSON.parse(JSON.stringify(offsiteBoard)) };
           isExternalJsonLoaded = true;
-          localStorage.removeItem(OVERRIDE_STORAGE_KEY);
+          localStorage.removeItem(OVERRIDE_KEY);
           updateJsonStatusBadge();
           renderMappingTable();
-          reparseCurrent();
-          showToast(`'${file.name}' 매핑(${list.length}개)을 불러왔습니다!`);
-        } catch (err) {
-          showToast("JSON 파일을 읽는 중 오류가 발생했습니다.");
-        }
+          renderOffsiteTable();
+          reparseAll();
+          showToast(`'${file.name}' 설정을 불러왔습니다!`);
+        } catch (err) { showToast("JSON 형식이 올바르지 않습니다."); }
       };
       reader.readAsText(file, "utf-8");
       event.target.value = "";
     }
 
     function resetToPermanentJSON() {
-      if (!confirm("임시 수정·추가한 내용을 초기화하고 고정된 JSON 기준으로 되돌릴까요?")) return;
-      templateData = JSON.parse(JSON.stringify(permanentBaseMappings));
-      insertAfterIdx = null;
-      localStorage.removeItem(OVERRIDE_STORAGE_KEY);
+      if (!confirm("임시 수정분을 버리고 고정 JSON 기준으로 복원할까요?")) return;
+      templateData = JSON.parse(JSON.stringify(baseConfig.chilledMappings));
+      frozenMappings = JSON.parse(JSON.stringify(baseConfig.frozenMappings));
+      offsiteBoard = JSON.parse(JSON.stringify(baseConfig.offsiteBoard));
+      localStorage.removeItem(OVERRIDE_KEY);
       updateJsonStatusBadge();
       renderMappingTable();
-      reparseCurrent();
+      renderOffsiteTable();
+      reparseAll();
       showToast("고정 JSON 기준으로 복원되었습니다.");
     }
 
     function switchTab(tab) {
-      document.getElementById("tabBtnStock").classList.toggle("active", tab === "stock");
-      document.getElementById("tabBtnInbound").classList.toggle("active", tab === "inbound");
+      document.getElementById("tabBtnStock").className = "tab-btn" + (tab === "stock" ? " active" : "");
+      document.getElementById("tabBtnCold").className = "tab-btn" + (tab === "cold" ? " active-cold" : "");
+      document.getElementById("tabBtnInbound").className = "tab-btn" + (tab === "inbound" ? " active" : "");
       document.getElementById("panelStock").classList.toggle("active", tab === "stock");
+      document.getElementById("panelCold").classList.toggle("active", tab === "cold");
       document.getElementById("panelInbound").classList.toggle("active", tab === "inbound");
     }
 
-    function openInsertAt(idx) {
-      insertAfterIdx = idx;
-      renderMappingTable();
-      setTimeout(() => {
-        const el = document.getElementById("new_supplier_input");
-        if (el) el.focus();
-      }, 20);
-    }
-
-    function closeInsert() {
-      insertAfterIdx = null;
-      renderMappingTable();
-    }
-
-    function confirmInsert() {
-      const item = document.getElementById("new_item_input").value.trim();
-      const supplier = document.getElementById("new_supplier_input").value.trim();
-      const codes = document.getElementById("new_codes_input").value.trim();
-      const erpName = document.getElementById("new_erp_input").value.trim();
-      const suffix = document.getElementById("new_suffix_input").value.trim();
-      const col = Number(document.getElementById("new_col_input").value) || 1;
-      const type = document.getElementById("new_type_input").value || "standard";
-
-      if (!item) {
-        showToast("품목명을 입력해주세요.");
-        document.getElementById("new_item_input").focus();
-        return;
-      }
-
-      templateData.splice(insertAfterIdx + 1, 0, { col, item, supplier, codes, erpName, suffix, type });
-      insertAfterIdx = null;
-      saveUserOverride();
-      renderMappingTable();
-      reparseCurrent();
-      showToast(`'${item} ${supplier}' 항목이 추가되었습니다!`);
-    }
-
-    function moveRow(idx, dir) {
-      const target = idx + dir;
-      if (target < 0 || target >= templateData.length) return;
-      const temp = templateData[idx];
-      templateData[idx] = templateData[target];
-      templateData[target] = temp;
-      saveUserOverride();
-      renderMappingTable();
-      reparseCurrent();
-    }
-
-    function deleteRow(idx) {
-      const row = templateData[idx];
-      if (!confirm(`'${row.item} ${row.supplier}' 항목을 삭제할까요?`)) return;
-      templateData.splice(idx, 1);
-      if (insertAfterIdx === idx) insertAfterIdx = null;
-      saveUserOverride();
-      renderMappingTable();
-      reparseCurrent();
-      showToast("삭제되었습니다.");
-    }
-
-    function createInsertEditorRow(afterIdx) {
-      const refRow = afterIdx >= 0 && templateData[afterIdx]
-        ? templateData[afterIdx]
-        : (templateData[0] || { item: "", col: 1, type: "standard" });
-
-      const tr = document.createElement("tr");
-      tr.className = "insert-row";
-      tr.innerHTML = `
-        <td colspan="7">
-          <div class="insert-label">➕ 신규 항목 끼워 넣기 (${afterIdx < 0 ? "맨 위" : `'${refRow.item} ${refRow.supplier}' 바로 아래`})</div>
-          <div style="display:grid; grid-template-columns: 1fr 0.9fr 0.95fr 1.2fr 0.75fr 0.65fr 0.85fr auto; gap:4px; align-items:center;">
-            <input id="new_item_input" class="tbl-input bold" value="${refRow.item}" placeholder="품목 (예: 삼겹)" />
-            <input id="new_supplier_input" class="tbl-input" placeholder="메이커 (예: (선진))" />
-            <input id="new_codes_input" class="tbl-input" placeholder="상품코드" />
-            <input id="new_erp_input" class="tbl-input" placeholder="ERP 상품명 메모" />
-            <input id="new_suffix_input" class="tbl-input" placeholder="고정표기" />
-            <select id="new_col_input" class="tbl-select">
-              <option value="1" ${refRow.col === 1 ? "selected" : ""}>1열</option>
-              <option value="2" ${refRow.col === 2 ? "selected" : ""}>2열</option>
-              <option value="3" ${refRow.col === 3 ? "selected" : ""}>3열</option>
-            </select>
-            <select id="new_type_input" class="tbl-select">
-              <option value="standard" ${refRow.type === "standard" ? "selected" : ""}>일반형</option>
-              <option value="import_block" ${refRow.type === "import_block" ? "selected" : ""}>수입2줄</option>
-              <option value="import_inline" ${refRow.type === "import_inline" ? "selected" : ""}>수입1줄</option>
-            </select>
-            <div style="display:flex; gap:3px;">
-              <button class="btn btn-primary btn-sm" onclick="confirmInsert()">추가</button>
-              <button class="btn btn-sm" onclick="closeInsert()">취소</button>
-            </div>
-          </div>
-        </td>
-      `;
-      tr.querySelectorAll("input").forEach(inp => {
-        inp.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") confirmInsert();
-          if (e.key === "Escape") closeInsert();
-        });
-      });
-      return tr;
-    }
-
-    function renderMappingTable() {
-      const tbody = document.getElementById("mappingBody");
-      tbody.innerHTML = "";
-
-      if (insertAfterIdx === -1) tbody.appendChild(createInsertEditorRow(-1));
-
-      templateData.forEach((row, idx) => {
-        const isCustom = isRowDifferentFromBase(row);
-        const tr = document.createElement("tr");
-        if (isCustom) tr.className = "row-custom";
-        tr.innerHTML = `
-          <td><input class="tbl-input bold" value="${row.item}" data-idx="${idx}" data-field="item" /></td>
-          <td><input class="tbl-input" value="${row.supplier}" data-idx="${idx}" data-field="supplier" placeholder="(거래처)" /></td>
-          <td><input class="tbl-input" value="${row.codes}" data-idx="${idx}" data-field="codes" placeholder="코드" /></td>
-          <td>
-            <div style="display:flex; align-items:center; gap:4px;">
-              <input class="tbl-input" value="${row.erpName || ""}" data-idx="${idx}" data-field="erpName" placeholder="ERP상품명" />
-              ${isCustom ? '<span class="custom-tag">추가/수정</span>' : ''}
-            </div>
-          </td>
-          <td><input class="tbl-input" value="${row.suffix}" data-idx="${idx}" data-field="suffix" placeholder="~12/18" /></td>
-          <td>
-            <select class="tbl-select" data-idx="${idx}" data-field="col">
-              <option value="1" ${row.col === 1 ? "selected" : ""}>1열</option>
-              <option value="2" ${row.col === 2 ? "selected" : ""}>2열</option>
-              <option value="3" ${row.col === 3 ? "selected" : ""}>3열</option>
-            </select>
-          </td>
-          <td>
-            <div class="row-actions">
-              <button class="icon-btn add" title="바로 아래에 추가" onclick="openInsertAt(${idx})">+</button>
-              <button class="icon-btn" title="위로" onclick="moveRow(${idx}, -1)">▲</button>
-              <button class="icon-btn" title="아래로" onclick="moveRow(${idx}, 1)">▼</button>
-              <button class="icon-btn del" title="삭제" onclick="deleteRow(${idx})">×</button>
-            </div>
-          </td>
-        `;
-        tbody.appendChild(tr);
-
-        if (insertAfterIdx === idx) tbody.appendChild(createInsertEditorRow(idx));
-      });
-
-      tbody.querySelectorAll("input[data-idx], select[data-idx]").forEach(el => {
-        el.addEventListener("change", (e) => {
-          const idx = Number(e.target.dataset.idx);
-          const field = e.target.dataset.field;
-          templateData[idx][field] = field === "col" ? Number(e.target.value) : e.target.value.trim();
-          saveUserOverride();
-          renderMappingTable();
-          reparseCurrent();
-          showToast("수정 사항이 반영되었습니다.");
-        });
+    // =========================================================
+    // 2. 엑셀 1회 업로드 → 냉장 / 냉동 동시 파싱
+    // =========================================================
+    function bindExcelDropzone(el) {
+      el.addEventListener("click", () => document.getElementById("fileInput").click());
+      el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("dragover"); });
+      el.addEventListener("dragleave", () => el.classList.remove("dragover"));
+      el.addEventListener("drop", e => {
+        e.preventDefault(); el.classList.remove("dragover");
+        if (e.dataTransfer.files.length) handleExcelFile(e.dataTransfer.files[0]);
       });
     }
-
-    const dropzone = document.getElementById("dropzone");
-    const fileInput = document.getElementById("fileInput");
-
-    dropzone.addEventListener("click", () => fileInput.click());
-    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
-    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-    dropzone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dropzone.classList.remove("dragover");
-      if (e.dataTransfer.files.length) handleExcelFile(e.dataTransfer.files[0]);
-    });
-    fileInput.addEventListener("change", (e) => {
-      if (e.target.files.length) handleExcelFile(e.target.files[0]);
-    });
+    bindExcelDropzone(document.getElementById("dropzone"));
+    bindExcelDropzone(document.getElementById("coldDropzone"));
+    document.getElementById("fileInput").addEventListener("change", e => { if (e.target.files.length) handleExcelFile(e.target.files[0]); });
 
     function handleExcelFile(file) {
       const reader = new FileReader();
-      reader.onload = (e) => {
-        const data = new Uint8Array(e.target.result);
-        const wb = XLSX.read(data, { type: "array" });
-        lastParsedWorkbook = wb;
-        processWorkbook(wb);
-        document.getElementById("statusBadge").textContent = `적용 완료: ${file.name}`;
-      };
-      reader.readAsArrayBuffer(file);
-    }
-
-    function reparseCurrent() {
-      if (!lastParsedWorkbook) {
-        renderEmptySummary();
-        return;
-      }
-      processWorkbook(lastParsedWorkbook);
-    }
-
-    function extractDay(row) {
-      const trace = String(row.trace || "").trim();
-      const mTrace = trace.match(/^L1\d{4}(\d{2})/);
-      if (mTrace) return String(parseInt(mTrace[1], 10));
-
-      const mfg = String(row.mfgDate || "").trim();
-      const mMfg = mfg.match(/^\d{4}\.\d{2}\.(\d{2})/);
-      if (mMfg) return String(parseInt(mMfg[1], 10));
-
-      const buy = String(row.buyDate || "").trim();
-      const mBuy = buy.match(/^\d{4}\.\d{2}\.(\d{2})/);
-      if (mBuy) return String(parseInt(mBuy[1], 10));
-
-      return "";
-    }
-
-    function analyzeRowStock(row) {
-      const bBox = Number(row.buyBox) || 0;
-      const bKg = Number(row.buyKg) || 0;
-      const cBox = Number(row.curBox) || 0;
-      const cKg = Number(row.curKg) || 0;
-
-      if (cBox <= 0 && cKg <= 0) return { fullBoxes: 0, hasLoose: false };
-      if (cBox === 0 && cKg > 0) return { fullBoxes: 0, hasLoose: true };
-
-      const buyC2 = Math.round(bKg * 100) % 10;
-      const curC2 = Math.round(cKg * 100) % 10;
-      const isDomestic = (row.origin === "국내산");
-
-      const becameTwoDecimal = isDomestic && (bBox > 0) && (buyC2 === 0) && (curC2 !== 0);
-
-      let weightDropLoose = false;
-      if (bBox > 0 && bKg > 0) {
-        const unitBuyKg = bKg / bBox;
-        const unitCurKg = cKg / cBox;
-        const expectedKg = cBox * unitBuyKg;
-        if (cBox === 1 && unitCurKg < unitBuyKg * 0.90) {
-          weightDropLoose = true;
-        } else if (cBox > 1 && (expectedKg - cKg > unitBuyKg * 0.30) && (unitCurKg < unitBuyKg * 0.90)) {
-          weightDropLoose = true;
-        }
-      }
-
-      if (becameTwoDecimal || weightDropLoose) {
-        return { fullBoxes: Math.max(0, cBox - 1), hasLoose: true };
-      }
-      return { fullBoxes: cBox, hasLoose: false };
-    }
-
-    function measureUnits(str) {
-      let u = 0;
-      for (const ch of str) {
-        if (/[가-힣]/.test(ch)) u += 1.0;
-        else if (ch === " ") u += 0.30;
-        else u += 0.55;
-      }
-      return u;
-    }
-
-    function makeMinimalIndent(targetUnits, useFullWidth) {
-      if (!useFullWidth) return " ".repeat(Math.max(1, Math.round(targetUnits / 0.45)));
-      const full = Math.floor(targetUnits);
-      const rem = targetUnits - full;
-      const half = Math.max(0, Math.round(rem / 0.30));
-      return "\u3000".repeat(full) + " ".repeat(half);
-    }
-
-    function processWorkbook(wb) {
-      let reportDateTitle = "12월 2일 재고현황";
-      const codeMap = {};
-      const allCodesInFile = new Set();
-
-      if (wb) {
-        const sheetName = wb.SheetNames[0];
-        const sheet = wb.Sheets[sheetName];
-        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+      reader.onload = e => {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+        const codeMap = {}, allCodes = new Set();
+        let reportYear = new Date().getFullYear(), reportMonth = new Date().getMonth() + 1, reportDay = new Date().getDate();
 
         for (let i = 0; i < Math.min(10, rows.length); i++) {
-          const cellA = String(rows[i][0] || "");
-          const mDate = cellA.match(/(\d{1,2})월\s*(\d{1,2})일/);
-          if (mDate) {
-            reportDateTitle = `${parseInt(mDate[1], 10)}월 ${parseInt(mDate[2], 10)}일 재고현황`;
+          const mFull = String(rows[i][0] || "").match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
+          if (mFull) {
+            reportYear = parseInt(mFull[1], 10); reportMonth = parseInt(mFull[2], 10); reportDay = parseInt(mFull[3], 10);
             break;
           }
         }
+        const daysKor = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+        const weekdayStr = daysKor[new Date(reportYear, reportMonth - 1, reportDay).getDay()];
 
         for (let i = 5; i < rows.length; i++) {
           const r = rows[i];
           if (String(r[0] || "").trim() !== "본점") continue;
           const code = String(r[1] || "").trim();
           if (!code) continue;
-          allCodesInFile.add(code);
-
-          const entry = {
-            code,
-            origin: String(r[5] || "").trim(),
-            buyDate: String(r[7] || "").trim(),
-            buyBox: Number(r[8]) || 0,
-            buyKg: Number(r[9]) || 0,
-            curBox: Number(r[10]) || 0,
-            curKg: Number(r[11]) || 0,
-            trace: String(r[14] || "").trim(),
-            mfgDate: String(r[16] || "").trim()
-          };
-          if (!codeMap[code]) codeMap[code] = [];
-          codeMap[code].push(entry);
+          allCodes.add(code);
+          (codeMap[code] = codeMap[code] || []).push({
+            code, origin: String(r[5] || "").trim(), buyDate: String(r[7] || "").trim(),
+            buyBox: Number(r[8]) || 0, buyKg: Number(r[9]) || 0,
+            curBox: Number(r[10]) || 0, curKg: Number(r[11]) || 0,
+            trace: String(r[14] || "").trim(), mfgDate: String(r[16] || "").trim(),
+            note: String(r[20] || "").trim()
+          });
         }
-      }
 
-      lastExcelTitle = reportDateTitle;
-      document.getElementById("syncModeHint").textContent = "엑셀 기준 동기화 중 · 카톡창 수동 수정 가능";
+        lastWorkbookData = { codeMap, allCodes, reportMonth, reportDay, weekdayStr };
+        document.getElementById("statusBadge").textContent = `적용 완료: ${file.name} (${reportMonth}/${reportDay})`;
+        reparseAll();
+        showToast(`${reportMonth}월 ${reportDay}일 냉장·냉동 재고가 모두 반영되었습니다!`);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function reparseAll() {
+      renderChilledFromWorkbook();
+      renderColdFromWorkbook();
+    }
+
+    // =========================================================
+    // 3. 냉장 재고현황 + 수입냉장 유통기한 수기 입력 & 추가
+    // =========================================================
+    function toggleImportAddBox(forceState) {
+      const box = document.getElementById("importAddBox");
+      const open = typeof forceState === "boolean" ? forceState : !box.classList.contains("open");
+      box.classList.toggle("open", open);
+      if (open) setTimeout(() => document.getElementById("imp_new_item")?.focus(), 20);
+    }
+
+    function addImportChilledItem() {
+      const item = document.getElementById("imp_new_item").value.trim();
+      if (!item) return showToast("수입냉장 품목명을 입력해주세요.");
+      templateData.push({
+        col: 3,
+        item,
+        supplier: document.getElementById("imp_new_sup").value.trim() || "-",
+        codes: document.getElementById("imp_new_code").value.trim(),
+        erpName: item,
+        suffix: document.getElementById("imp_new_exp").value.trim(),
+        type: document.getElementById("imp_new_type").value || "import_inline"
+      });
+      ["imp_new_item", "imp_new_sup", "imp_new_code", "imp_new_exp"].forEach(id => document.getElementById(id).value = "");
+      toggleImportAddBox(false);
+      saveLocalOverride();
+      renderMappingTable();
+      renderChilledFromWorkbook();
+      showToast(`'${item}' 수입냉장 품목이 전체표에 추가되었습니다!`);
+    }
+
+    function updateChilledSuffix(tplIndex, newVal) {
+      if (!templateData[tplIndex]) return;
+      templateData[tplIndex].suffix = newVal.trim();
+      saveLocalOverride();
+      renderMappingTable();
+      renderChilledFromWorkbook();
+    }
+
+    function extractDay(row) {
+      const mTrace = String(row.trace || "").trim().match(/^L1\d{4}(\d{2})/);
+      if (mTrace) return String(parseInt(mTrace[1], 10));
+      const mMfg = String(row.mfgDate || "").trim().match(/^\d{4}\.\d{2}\.(\d{2})/);
+      if (mMfg) return String(parseInt(mMfg[1], 10));
+      const mBuy = String(row.buyDate || "").trim().match(/^\d{4}\.\d{2}\.(\d{2})/);
+      if (mBuy) return String(parseInt(mBuy[1], 10));
+      return "";
+    }
+
+    function analyzeChilledRow(row) {
+      const bBox = Number(row.buyBox) || 0, bKg = Number(row.buyKg) || 0;
+      const cBox = Number(row.curBox) || 0, cKg = Number(row.curKg) || 0;
+      if (cBox <= 0 && cKg <= 0) return { fullBoxes: 0, hasLoose: false };
+      if (cBox === 0 && cKg > 0) return { fullBoxes: 0, hasLoose: true };
+      const became2 = (row.origin === "국내산") && bBox > 0 && (Math.round(bKg * 100) % 10 === 0) && (Math.round(cKg * 100) % 10 !== 0);
+      let drop = false;
+      if (bBox > 0 && bKg > 0) {
+        const ub = bKg / bBox, uc = cKg / cBox;
+        if ((cBox === 1 && uc < ub * 0.90) || (cBox > 1 && (cBox * ub - cKg > ub * 0.30) && uc < ub * 0.90)) drop = true;
+      }
+      return (became2 || drop) ? { fullBoxes: Math.max(0, cBox - 1), hasLoose: true } : { fullBoxes: cBox, hasLoose: false };
+    }
+
+    function measureUnits(str) {
+      let u = 0;
+      for (const ch of String(str || "")) u += /[가-힣]/.test(ch) ? 1.0 : (ch === " " ? 0.30 : 0.55);
+      return u;
+    }
+
+    function makeMinimalIndent(targetUnits, useFullWidth = true) {
+      if (!useFullWidth) return " ".repeat(Math.max(1, Math.round(targetUnits / 0.45)));
+      const full = Math.floor(targetUnits);
+      return "\u3000".repeat(full) + " ".repeat(Math.max(0, Math.round((targetUnits - full) / 0.30)));
+    }
+
+    function getDaySummaryList(rawRows, suffix) {
+      if (!rawRows || !rawRows.length) return [];
+      const byDay = new Map();
+      rawRows.forEach(r => {
+        const day = extractDay(r) || "미상";
+        const { fullBoxes, hasLoose } = analyzeChilledRow(r);
+        if (!byDay.has(day)) byDay.set(day, { day, fullBoxes: 0, hasLoose: false });
+        const acc = byDay.get(day);
+        acc.fullBoxes += fullBoxes;
+        if (hasLoose) acc.hasLoose = true;
+      });
+      return [...byDay.values()].map(item => ({
+        text: `${item.fullBoxes}박${item.hasLoose ? " 낱" : ""}${item.day !== "미상" ? " " + item.day : ""}${suffix ? " " + suffix : ""}`,
+        hasLoose: item.hasLoose
+      }));
+    }
+
+    function summarizeImportStock(rawRows) {
+      if (!rawRows || !rawRows.length) return { text: "0박", hasStock: false, anyLoose: false };
+      let totalFull = 0, anyLoose = false, totalKg = 0;
+      rawRows.forEach(r => {
+        const { fullBoxes, hasLoose } = analyzeChilledRow(r);
+        totalFull += fullBoxes; totalKg += r.curKg;
+        if (hasLoose) anyLoose = true;
+      });
+      return { text: `${totalFull}박${anyLoose ? " 낱" : ""}`, hasStock: totalFull > 0 || anyLoose || totalKg > 0, anyLoose };
+    }
+
+    function renderChilledFromWorkbook() {
+      if (!lastWorkbookData) return renderEmptyChilledSummary();
+      const { codeMap, allCodes, reportMonth, reportDay } = lastWorkbookData;
+      const reportDateTitle = `${reportMonth}월 ${reportDay}일 재고현황`;
+      document.getElementById("syncModeHint").textContent = "수입냉장 유통기한 수기 입력 가능";
 
       const hideZeroSup = document.getElementById("hideZeroSupplierChk").checked;
       const useFullWidth = document.getElementById("kakaoAlignChk").checked;
-      const BASE_COL_UNITS = 4.6;
-      const supplierIndent = makeMinimalIndent(BASE_COL_UNITS, useFullWidth);
+      const BASE_COL_UNITS = 4.6, supplierIndent = makeMinimalIndent(BASE_COL_UNITS, useFullWidth);
+      const usedCodes = new Set(), lines = [reportDateTitle, ""], summaryRows = [], groupedItems = [];
 
-      const usedCodes = new Set();
-      const lines = [reportDateTitle, ""];
-      const summaryRows = [];
-
-      const groupedItems = [];
-      templateData.forEach(t => {
+      templateData.forEach((t, tplIdx) => {
+        const entryWithIdx = { ...t, tplIdx };
         const last = groupedItems[groupedItems.length - 1];
-        if (last && last.item === t.item && t.type === "standard" && last.type === "standard") {
-          last.entries.push(t);
-        } else {
-          groupedItems.push({ item: t.item, col: t.col, type: t.type, entries: [t] });
-        }
+        if (last && last.item === t.item && t.type === "standard" && last.type === "standard") last.entries.push(entryWithIdx);
+        else groupedItems.push({ item: t.item, col: t.col, type: t.type, entries: [entryWithIdx] });
       });
 
       groupedItems.forEach(group => {
         if (group.type === "standard") {
-          const itemU = measureUnits(group.item);
-          const padUnits = Math.max(0.30, BASE_COL_UNITS - itemU);
-          const actualSupColUnits = itemU + padUnits;
-
+          const itemU = measureUnits(group.item), padUnits = Math.max(0.30, BASE_COL_UNITS - itemU), actualSupColUnits = itemU + padUnits;
           const evaluated = group.entries.map(entry => {
             const codes = entry.codes.split(",").map(s => s.trim()).filter(Boolean);
             codes.forEach(c => usedCodes.add(c));
-            const rawRows = codes.flatMap(c => codeMap[c] || []);
-            const dayItems = getDaySummaryList(rawRows, entry.suffix);
-            return {
-              entry,
-              rawRows,
-              dayItems,
-              hasStock: dayItems.length > 0
-            };
+            const dayItems = getDaySummaryList(codes.flatMap(c => codeMap[c] || []), entry.suffix);
+            return { entry, dayItems, hasStock: dayItems.length > 0 };
           });
-
           const anyStockInGroup = evaluated.some(e => e.hasStock);
-          const visibleEntries = (hideZeroSup && anyStockInGroup)
-            ? evaluated.filter(e => e.hasStock)
-            : (hideZeroSup && !anyStockInGroup ? [evaluated[0]] : evaluated);
+          const visibleEntries = (hideZeroSup && anyStockInGroup) ? evaluated.filter(e => e.hasStock) : (hideZeroSup && !anyStockInGroup ? [evaluated[0]] : evaluated);
 
           let firstLineOfItem = true;
-          visibleEntries.forEach(ev => {
-            const { entry, dayItems } = ev;
-            const formattedParts = dayItems.map(d => d.text);
-
-            const prefix = firstLineOfItem
-              ? (group.item + makeMinimalIndent(padUnits, useFullWidth))
-              : supplierIndent;
+          visibleEntries.forEach(({ entry, dayItems }) => {
+            const prefix = firstLineOfItem ? (group.item + makeMinimalIndent(padUnits, useFullWidth)) : supplierIndent;
             firstLineOfItem = false;
-
-            const showSup = anyStockInGroup || evaluated.length > 1;
-            const supStr = (showSup && entry.supplier) ? `${entry.supplier} ` : "";
+            const supStr = ((anyStockInGroup || evaluated.length > 1) && entry.supplier) ? `${entry.supplier} ` : "";
             const subDateIndent = makeMinimalIndent(actualSupColUnits + measureUnits(supStr), useFullWidth);
-
-            if (formattedParts.length === 0) {
-              lines.push(`${prefix}${supStr}0박${entry.suffix ? " " + entry.suffix : ""}`);
-            } else {
-              lines.push(`${prefix}${supStr}${formattedParts[0]}`);
-              for (let k = 1; k < formattedParts.length; k++) {
-                lines.push(`${subDateIndent}${formattedParts[k]}`);
-              }
+            if (dayItems.length === 0) lines.push(`${prefix}${supStr}0박${entry.suffix ? " " + entry.suffix : ""}`);
+            else {
+              lines.push(`${prefix}${supStr}${dayItems[0].text}`);
+              for (let k = 1; k < dayItems.length; k++) lines.push(`${subDateIndent}${dayItems[k].text}`);
             }
           });
           lines.push("");
 
           evaluated.forEach((ev, eIdx) => {
             summaryRows.push({
-              col: ev.entry.col,
-              item: group.item,
-              rowSpan: eIdx === 0 ? evaluated.length : 0,
-              supplier: ev.entry.supplier,
-              dayItems: ev.dayItems,
-              fullBoxSum: ev.dayItems.reduce((acc, d) => {
-                const m = d.text.match(/(\d+)박/);
-                return acc + (m ? parseInt(m[1], 10) : 0);
-              }, 0),
-              suffix: ev.entry.suffix
+              col: ev.entry.col, item: group.item, rowSpan: eIdx === 0 ? evaluated.length : 0,
+              supplier: ev.entry.supplier, dayItems: ev.dayItems, suffix: ev.entry.suffix,
+              tplIdx: ev.entry.tplIdx, isImport: false,
+              fullBoxSum: ev.dayItems.reduce((acc, d) => acc + (parseInt((d.text.match(/(\d+)박/) || [0, 0])[1], 10) || 0), 0)
             });
-          });
-        } else if (group.type === "import_block") {
-          const entry = group.entries[0];
-          const codes = entry.codes.split(",").map(s => s.trim()).filter(Boolean);
-          codes.forEach(c => usedCodes.add(c));
-          const rawRows = codes.flatMap(c => codeMap[c] || []);
-          const summary = summarizeImportStock(rawRows);
-          const indent = useFullWidth ? "\u3000" : "  ";
-          lines.push(entry.item);
-          lines.push(`${indent}${entry.supplier} ${summary.text}${entry.suffix ? " " + entry.suffix : ""}`);
-          lines.push("");
-
-          const chipText = summary.hasStock ? `${summary.text}${entry.suffix ? " " + entry.suffix : ""}` : "";
-          const mBox = chipText.match(/(\d+)박/);
-          summaryRows.push({
-            col: entry.col,
-            item: entry.item,
-            rowSpan: 1,
-            supplier: entry.supplier,
-            dayItems: summary.hasStock ? [{ text: chipText, hasLoose: summary.anyLoose }] : [],
-            fullBoxSum: mBox ? parseInt(mBox[1], 10) : 0,
-            suffix: entry.suffix
           });
         } else {
           const entry = group.entries[0];
           const codes = entry.codes.split(",").map(s => s.trim()).filter(Boolean);
           codes.forEach(c => usedCodes.add(c));
-          const rawRows = codes.flatMap(c => codeMap[c] || []);
-          const summary = summarizeImportStock(rawRows);
-          lines.push(`${entry.item} ${summary.text}${entry.suffix ? " " + entry.suffix : ""}`);
+          const summary = summarizeImportStock(codes.flatMap(c => codeMap[c] || []));
+          const textWithSuffix = `${summary.text}${entry.suffix ? " " + entry.suffix : ""}`;
+          if (group.type === "import_block") {
+            lines.push(entry.item);
+            lines.push(`${useFullWidth ? "\u3000" : "  "}${entry.supplier} ${textWithSuffix}`);
+          } else lines.push(`${entry.item} ${textWithSuffix}`);
           lines.push("");
-
-          const chipText = summary.hasStock ? `${summary.text}${entry.suffix ? " " + entry.suffix : ""}` : "";
-          const mBox = chipText.match(/(\d+)박/);
+          const mBox = summary.text.match(/(\d+)박/);
           summaryRows.push({
-            col: entry.col,
-            item: entry.item,
-            rowSpan: 1,
-            supplier: entry.supplier,
-            dayItems: summary.hasStock ? [{ text: chipText, hasLoose: summary.anyLoose }] : [],
+            col: entry.col, item: entry.item, rowSpan: 1, supplier: entry.supplier,
+            dayItems: summary.hasStock ? [{ text: summary.text, hasLoose: summary.anyLoose }] : [],
             fullBoxSum: mBox ? parseInt(mBox[1], 10) : 0,
-            suffix: entry.suffix
+            suffix: entry.suffix, tplIdx: entry.tplIdx, isImport: true
           });
         }
       });
 
       document.getElementById("output").value = lines.join("\n").trim();
-      renderOnePageTable(summaryRows, `${reportDateTitle} 전체 요약표`);
+      renderChilledTable(summaryRows, `${reportDateTitle} 냉장 전체 요약표`);
 
-      const unmapped = [...allCodesInFile].filter(c => !usedCodes.has(c));
+      // 냉동 코드까지 합쳐서 진짜 미사용 코드만 안내
+      frozenMappings.forEach(f => f.codes.split(",").map(s => s.trim()).filter(Boolean).forEach(c => usedCodes.add(c)));
+      offsiteBoard.forEach(o => { if (o.deductCode) usedCodes.add(o.deductCode.trim()); });
+      const unmapped = [...allCodes].filter(c => !usedCodes.has(c));
       const infoBox = document.getElementById("unmappedInfo");
       if (unmapped.length > 0) {
-        const chips = unmapped.slice(0, 24).map(c => `<span class="unmapped-chip" onclick="copyCode('${c}')">${c}</span>`).join("");
-        const extra = unmapped.length > 24 ? ` 외 ${unmapped.length - 24}개` : "";
         infoBox.style.display = "block";
-        infoBox.innerHTML = `<b>미매핑 상품코드 (${unmapped.length}개 · 클릭 시 복사):</b><br/>${chips}${extra}`;
-      } else {
-        infoBox.style.display = "none";
-      }
+        infoBox.innerHTML = `<b>냉장·냉동 미매핑 기타 코드 (${unmapped.length}개 · 클릭 복사):</b><br/>` +
+          unmapped.slice(0, 24).map(c => `<span class="unmapped-chip" onclick="copyCode('${c}')">${c}</span>`).join("") +
+          (unmapped.length > 24 ? ` 외 ${unmapped.length - 24}개` : "");
+      } else infoBox.style.display = "none";
     }
 
-    function syncFromManualOutput() {
-      const rawText = document.getElementById("output").value;
-      if (!rawText.trim()) {
-        renderEmptySummary();
-        return;
-      }
-
-      document.getElementById("syncModeHint").textContent = "✍️ 카톡창 수동 입력 내용 반영됨";
-
-      const lines = rawText.replace(/\u3000/g, " ").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      let title = lastExcelTitle || "12월 2일 재고현황";
-      if (lines[0] && /재고현황/.test(lines[0])) {
-        title = lines[0];
-      }
-
-      const parsedMap = new Map();
-      const knownItems = [...new Set(templateData.map(t => t.item))];
-      const importTitles = [
-        "냉장 알목심f PR",
-        "냉장 살치f PR",
-        "냉장 늑간f CH NBP",
-        "냉장 수입  삼겹",
-        "냉장 수입  목살"
-      ];
-
-      let curItem = null;
-      let curSupplier = null;
-      let curImportTitle = null;
-
-      function ensureKey(item, supplier, col = 1, suffix = "") {
-        const key = `${item}||${supplier}`;
-        if (!parsedMap.has(key)) {
-          parsedMap.set(key, { item, supplier, col, suffix, chips: [], fullBoxSum: 0 });
-        }
-        return parsedMap.get(key);
-      }
-
-      function addStockToken(targetObj, tokenStr) {
-        const cleaned = tokenStr.trim();
-        if (!cleaned || /^0박(?:\s+~$)?/.test(cleaned)) return;
-        targetObj.chips.push({
-          text: cleaned,
-          hasLoose: /낱/.test(cleaned)
-        });
-        const mBox = cleaned.match(/(\d+)박/);
-        if (mBox) targetObj.fullBoxSum += parseInt(mBox[1], 10);
-      }
-
-      for (let idx = 0; idx < lines.length; idx++) {
-        if (idx === 0 && /재고현황/.test(lines[idx])) continue;
-        const line = lines[idx];
-
-        const matchedInline = importTitles.find(it => line.startsWith(it) && !["냉장 알목심f PR", "냉장 살치f PR"].includes(it));
-        if (matchedInline) {
-          const rest = line.slice(matchedInline.length).trim();
-          const tpl = templateData.find(t => t.item === matchedInline);
-          const obj = ensureKey(matchedInline, tpl ? tpl.supplier : "-", tpl ? tpl.col : 3, tpl ? tpl.suffix : "");
-          if (rest && !/^0박/.test(rest)) addStockToken(obj, rest);
-          curItem = null; curSupplier = null; curImportTitle = null;
-          continue;
-        }
-
-        if (line === "냉장 알목심f PR" || line === "냉장 살치f PR") {
-          curImportTitle = line;
-          curItem = null; curSupplier = null;
-          continue;
-        }
-        if (curImportTitle) {
-          const mImpSup = line.match(/^(\S+)\s+(.+)$/);
-          if (mImpSup) {
-            const sup = mImpSup[1].trim();
-            const val = mImpSup[2].trim();
-            const tpl = templateData.find(t => t.item === curImportTitle);
-            const obj = ensureKey(curImportTitle, sup, tpl ? tpl.col : 3, tpl ? tpl.suffix : "");
-            if (val && !/^0박/.test(val)) addStockToken(obj, val);
-          }
-          curImportTitle = null;
-          continue;
-        }
-
-        const mFull = line.match(/^([가-힣A-Za-z0-9\s]+?)\s+(\([가-힣A-Za-z0-9]+\))\s+(.+)$/);
-        if (mFull) {
-          curItem = mFull[1].trim();
-          curSupplier = mFull[2].trim();
-          const tpl = templateData.find(t => t.item === curItem && t.supplier === curSupplier) || templateData.find(t => t.item === curItem);
-          const obj = ensureKey(curItem, curSupplier, tpl ? tpl.col : 1, tpl ? tpl.suffix : "");
-          addStockToken(obj, mFull[3]);
-          continue;
-        }
-
-        const mZero = line.match(/^([가-힣A-Za-z0-9\s]+?)\s+(0박.*)$/);
-        if (mZero) {
-          curItem = mZero[1].trim();
-          curSupplier = "";
-          const tpl = templateData.find(t => t.item === curItem);
-          ensureKey(curItem, tpl ? tpl.supplier : "", tpl ? tpl.col : 1, tpl ? tpl.suffix : "");
-          continue;
-        }
-
-        const mSupOnly = line.match(/^(\([가-힣A-Za-z0-9]+\))\s+(.+)$/);
-        if (mSupOnly && curItem) {
-          curSupplier = mSupOnly[1].trim();
-          const tpl = templateData.find(t => t.item === curItem && t.supplier === curSupplier) || templateData.find(t => t.item === curItem);
-          const obj = ensureKey(curItem, curSupplier, tpl ? tpl.col : 1, tpl ? tpl.suffix : "");
-          addStockToken(obj, mSupOnly[2]);
-          continue;
-        }
-
-        if (curItem && curSupplier !== null && /\d+박|낱/.test(line)) {
-          const tpl = templateData.find(t => t.item === curItem && t.supplier === curSupplier) || templateData.find(t => t.item === curItem);
-          const obj = ensureKey(curItem, curSupplier, tpl ? tpl.col : 1, tpl ? tpl.suffix : "");
-          addStockToken(obj, line);
-          continue;
-        }
-
-        if (knownItems.includes(line)) {
-          curItem = line;
-          curSupplier = null;
-        }
-      }
-
-      const summaryRows = [];
-      const appliedKeys = new Set();
-
-      templateData.forEach((t, idx) => {
-        const key = `${t.item}||${t.supplier}`;
-        const manualObj = parsedMap.get(key);
-        let dayItems = [];
-        let fullBoxSum = 0;
-
-        if (manualObj) {
-          dayItems = manualObj.chips;
-          fullBoxSum = manualObj.fullBoxSum;
-          appliedKeys.add(key);
-        }
-
-        const isSameItemPrev = idx > 0 && templateData[idx - 1].item === t.item && t.type === "standard";
-        summaryRows.push({
-          col: t.col,
-          item: t.item,
-          rowSpan: isSameItemPrev ? 0 : 1,
-          supplier: t.supplier,
-          dayItems,
-          fullBoxSum,
-          suffix: t.suffix
-        });
-      });
-
-      parsedMap.forEach((val, key) => {
-        if (!appliedKeys.has(key) && val.chips.length > 0) {
-          summaryRows.push({
-            col: val.col || 1,
-            item: val.item,
-            rowSpan: 1,
-            supplier: val.supplier || "-",
-            dayItems: val.chips,
-            fullBoxSum: val.fullBoxSum,
-            suffix: val.suffix || ""
-          });
-        }
-      });
-
-      renderOnePageTable(summaryRows, `${title} 전체 요약표`);
-    }
-
-    function copyCode(code) {
-      navigator.clipboard.writeText(code).then(() => showToast(`상품코드 '${code}' 복사됨!`));
-    }
-
-    function getDaySummaryList(rawRows, suffix) {
-      if (!rawRows || rawRows.length === 0) return [];
-      const byDay = new Map();
-      rawRows.forEach(r => {
-        const day = extractDay(r) || "미상";
-        const { fullBoxes, hasLoose } = analyzeRowStock(r);
-        if (!byDay.has(day)) byDay.set(day, { day, fullBoxes: 0, hasLoose: false });
-        const acc = byDay.get(day);
-        acc.fullBoxes += fullBoxes;
-        if (hasLoose) acc.hasLoose = true;
-      });
-
-      const results = [];
-      byDay.forEach(item => {
-        const looseStr = item.hasLoose ? " 낱" : "";
-        const dayStr = item.day !== "미상" ? ` ${item.day}` : "";
-        const sufStr = suffix ? ` ${suffix}` : "";
-        results.push({ text: `${item.fullBoxes}박${looseStr}${dayStr}${sufStr}`, hasLoose: item.hasLoose });
-      });
-      return results;
-    }
-
-    function summarizeImportStock(rawRows) {
-      if (!rawRows || rawRows.length === 0) return { text: "0박", hasStock: false, anyLoose: false };
-      let totalFull = 0, anyLoose = false, totalKg = 0;
-      rawRows.forEach(r => {
-        const { fullBoxes, hasLoose } = analyzeRowStock(r);
-        totalFull += fullBoxes;
-        totalKg += r.curKg;
-        if (hasLoose) anyLoose = true;
-      });
-      return {
-        text: `${totalFull}박${anyLoose ? " 낱" : ""}`,
-        hasStock: totalFull > 0 || anyLoose || totalKg > 0,
-        anyLoose
-      };
-    }
-
-    function renderOnePageTable(summaryRows, titleText) {
+    function renderChilledTable(summaryRows, titleText) {
       document.getElementById("sheetTitle").textContent = titleText;
       const grid = document.getElementById("onepageGrid");
       grid.innerHTML = "";
-
       let activeCount = 0, totalBox = 0;
       summaryRows.forEach(r => {
         if (r.dayItems.length > 0 || r.fullBoxSum > 0) activeCount++;
         totalBox += (r.fullBoxSum || 0);
       });
-
       document.getElementById("statActiveCount").textContent = activeCount;
       document.getElementById("statTotalCount").textContent = summaryRows.length;
       document.getElementById("statTotalBox").textContent = totalBox.toLocaleString();
@@ -1644,510 +793,568 @@
         const colRows = summaryRows.filter(r => r.col === colNum);
         const table = document.createElement("table");
         table.className = "summary-tbl";
-        table.innerHTML = `
-          <thead>
-            <tr>
-              <th style="width:19%">품목</th>
-              <th style="width:14%">거래처</th>
-              <th style="width:67%">재고 현황 (박스 / 일자)</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        `;
+        table.innerHTML = `<thead><tr><th style="width:21%">품목</th><th style="width:15%">거래처</th><th style="width:64%">재고 현황 (박스 / 일자 · 유통기한)</th></tr></thead><tbody></tbody>`;
         const tbody = table.querySelector("tbody");
-
         colRows.forEach((r, idx) => {
           const tr = document.createElement("tr");
           const hasStock = r.dayItems.length > 0 || r.fullBoxSum > 0;
           if (!hasStock) tr.className = "row-zero";
-
           let span = 0;
-          const isPrevSame = idx > 0 && colRows[idx - 1].item === r.item && r.rowSpan !== 1;
-          if (!isPrevSame) {
+          if (!(idx > 0 && colRows[idx - 1].item === r.item && r.rowSpan !== 1)) {
             span = 1;
-            if (r.rowSpan !== 1) {
-              while (idx + span < colRows.length && colRows[idx + span].item === r.item && colRows[idx + span].rowSpan !== 1) {
-                span++;
-              }
-            }
+            if (r.rowSpan !== 1) while (idx + span < colRows.length && colRows[idx + span].item === r.item && colRows[idx + span].rowSpan !== 1) span++;
           }
-
           const itemTd = span > 0 ? `<td class="col-item" rowspan="${span}">${r.item}</td>` : "";
-          const stockHtml = r.dayItems.length > 0
+          const chipsHtml = r.dayItems.length > 0
             ? r.dayItems.map(d => `<span class="stock-chip ${d.hasLoose ? "loose" : ""}">${d.text}</span>`).join("")
-            : `<span class="stock-zero">0박${r.suffix ? " " + r.suffix : ""}</span>`;
+            : `<span class="stock-zero">0박</span>`;
+          // 수입냉장 품목은 요약표 안에서 바로 유통기한 수기 입력 가능
+          const expInputHtml = (r.isImport && typeof r.tplIdx === "number")
+            ? `<input class="exp-inline" value="${escapeHtml(r.suffix || "")}" placeholder="유통기한" title="수입냉장 유통기한 수기 입력 (예: ~12/24)" onchange="updateChilledSuffix(${r.tplIdx}, this.value)" />`
+            : "";
 
-          tr.innerHTML = `
-            ${itemTd}
-            <td class="col-sup">${r.supplier || "-"}</td>
-            <td class="col-stock">${stockHtml}</td>
-          `;
+          tr.innerHTML = `${itemTd}<td class="col-sup">${r.supplier || "-"}</td><td class="col-stock">${chipsHtml}${expInputHtml}</td>`;
           tbody.appendChild(tr);
         });
-
         grid.appendChild(table);
       });
     }
 
-    function renderEmptySummary() {
-      const rows = templateData.map((t, idx) => {
-        const isSameItemPrev = idx > 0 && templateData[idx - 1].item === t.item && t.type === "standard";
+    function renderEmptyChilledSummary() {
+      renderChilledTable(templateData.map((t, idx) => ({
+        col: t.col, item: t.item,
+        rowSpan: (idx > 0 && templateData[idx - 1].item === t.item && t.type === "standard") ? 0 : 1,
+        supplier: t.supplier, dayItems: [], fullBoxSum: 0, suffix: t.suffix,
+        tplIdx: idx, isImport: t.type !== "standard"
+      })), "냉장 재고현황 전체 요약표");
+    }
+
+    function syncFromManualOutput() {
+      const rawText = document.getElementById("output").value;
+      if (!rawText.trim()) return renderEmptyChilledSummary();
+      document.getElementById("syncModeHint").textContent = "✍️ 카톡창 수동 입력 내용 반영됨";
+      const lines = rawText.replace(/\u3000/g, " ").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const title = (lines[0] && /재고현황/.test(lines[0])) ? lines[0] : "냉장 재고현황";
+      const parsedMap = new Map();
+      const importEntries = templateData.filter(t => t.type !== "standard");
+      let curItem = null, curSupplier = null, curImportTitle = null;
+
+      const ensureKey = (item, supplier, col = 1) => {
+        const key = `${item}||${supplier}`;
+        if (!parsedMap.has(key)) parsedMap.set(key, { item, supplier, col, chips: [], fullBoxSum: 0 });
+        return parsedMap.get(key);
+      };
+      const addToken = (obj, str) => {
+        const c = str.trim();
+        if (!c || /^0박(?:\s|$)/.test(c)) return;
+        obj.chips.push({ text: c, hasLoose: /낱/.test(c) });
+        const m = c.match(/(\d+)박/);
+        if (m) obj.fullBoxSum += parseInt(m[1], 10);
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        if (i === 0 && /재고현황/.test(lines[i])) continue;
+        const line = lines[i];
+        const mInline = importEntries.find(e => e.type === "import_inline" && line.startsWith(e.item));
+        if (mInline) {
+          addToken(ensureKey(mInline.item, mInline.supplier, 3), line.slice(mInline.item.length));
+          curItem = null; curSupplier = null; curImportTitle = null; continue;
+        }
+        const mBlock = importEntries.find(e => e.type === "import_block" && line === e.item);
+        if (mBlock) { curImportTitle = mBlock; curItem = null; curSupplier = null; continue; }
+        if (curImportTitle) {
+          const m = line.match(/^(\S+)\s+(.+)$/);
+          if (m) addToken(ensureKey(curImportTitle.item, m[1], 3), m[2]);
+          curImportTitle = null; continue;
+        }
+        const mFull = line.match(/^([가-힣A-Za-z0-9\s]+?)\s+(\([가-힣A-Za-z0-9]+\))\s+(.+)$/);
+        if (mFull) {
+          curItem = mFull[1].trim(); curSupplier = mFull[2].trim();
+          const tpl = templateData.find(t => t.item === curItem && t.supplier === curSupplier) || templateData.find(t => t.item === curItem);
+          addToken(ensureKey(curItem, curSupplier, tpl ? tpl.col : 1), mFull[3]); continue;
+        }
+        const mSup = line.match(/^(\([가-힣A-Za-z0-9]+\))\s+(.+)$/);
+        if (mSup && curItem) {
+          curSupplier = mSup[1].trim();
+          const tpl = templateData.find(t => t.item === curItem && t.supplier === curSupplier) || templateData.find(t => t.item === curItem);
+          addToken(ensureKey(curItem, curSupplier, tpl ? tpl.col : 1), mSup[2]); continue;
+        }
+        if (curItem && curSupplier !== null && /\d+박|낱/.test(line)) {
+          const tpl = templateData.find(t => t.item === curItem && t.supplier === curSupplier) || templateData.find(t => t.item === curItem);
+          addToken(ensureKey(curItem, curSupplier, tpl ? tpl.col : 1), line);
+        }
+      }
+
+      const summaryRows = templateData.map((t, idx) => {
+        const obj = parsedMap.get(`${t.item}||${t.supplier}`);
         return {
-          col: t.col,
-          item: t.item,
-          rowSpan: isSameItemPrev ? 0 : 1,
-          supplier: t.supplier,
-          dayItems: [],
-          fullBoxSum: 0,
-          suffix: t.suffix
+          col: t.col, item: t.item,
+          rowSpan: (idx > 0 && templateData[idx - 1].item === t.item && t.type === "standard") ? 0 : 1,
+          supplier: t.supplier, dayItems: obj ? obj.chips : [],
+          fullBoxSum: obj ? obj.fullBoxSum : 0, suffix: t.suffix,
+          tplIdx: idx, isImport: t.type !== "standard"
         };
       });
-      renderOnePageTable(rows, "12월 2일 재고현황 전체 요약표");
+      renderChilledTable(summaryRows, `${title} 냉장 전체 요약표`);
     }
 
     // =========================================================
-    // 3. 입고 내역 사진 OCR & 자동 목록 파싱 (들어올 물량 파악 전용)
+    // 4. 냉동 재고현황 (엑셀 - 타창고 칠판 자동 차감 & 분리 출력)
     // =========================================================
-    const imgDropzone = document.getElementById("imgDropzone");
-    const imgFileInput = document.getElementById("imgFileInput");
-
-    imgDropzone.addEventListener("click", () => imgFileInput.click());
-    imgDropzone.addEventListener("dragover", (e) => { e.preventDefault(); imgDropzone.classList.add("dragover"); });
-    imgDropzone.addEventListener("dragleave", () => imgDropzone.classList.remove("dragover"));
-    imgDropzone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      imgDropzone.classList.remove("dragover");
-      if (e.dataTransfer.files.length) handleImageFiles(e.dataTransfer.files);
-    });
-    imgFileInput.addEventListener("change", (e) => {
-      if (e.target.files.length) handleImageFiles(e.target.files);
-    });
-
-    document.addEventListener("paste", (e) => {
-      const items = (e.clipboardData || e.originalEvent.clipboardData).items;
-      const imageFiles = [];
-      for (const item of items) {
-        if (item.type.indexOf("image") !== -1) imageFiles.push(item.getAsFile());
+    function analyzeFrozenRow(row) {
+      const bBox = Number(row.buyBox) || 0, bKg = Number(row.buyKg) || 0;
+      const cBox = Number(row.curBox) || 0, cKg = Number(row.curKg) || 0;
+      if (cBox <= 0 && cKg <= 0) return { fullBoxes: 0, hasLoose: false };
+      if (cBox === 0 && cKg > 0) return { fullBoxes: 0, hasLoose: true };
+      if (bBox > 0 && bKg > 0) {
+        const ub = bKg / bBox, uc = cKg / cBox;
+        if (cBox === 1 && uc < ub * 0.80) return { fullBoxes: 0, hasLoose: true };
+        if (cBox > 1 && (cBox * ub - cKg > ub * 0.40) && uc < ub * 0.85) return { fullBoxes: Math.max(0, cBox - 1), hasLoose: true };
       }
-      if (imageFiles.length > 0) {
-        switchTab("inbound");
-        handleImageFiles(imageFiles);
-      }
-    });
-
-    function normalizeCutName(rawName) {
-      const s = rawName.replace(/\s+/g, "");
-      if (s.includes("원삼겹(암)") || s.includes("삼겹(암)") || s.includes("암삼겹")) return "암삼겹";
-      if (s.includes("미삼겹(암)") || s.includes("암미삼")) return "암미삼";
-      if (s.includes("특삼겹") || s.includes("(특)")) return "특삼겹";
-      if (s.includes("빵삼겹")) return "빵삼겹";
-      if (s.includes("미삼겹") || s.includes("미박삼겹") || s.includes("미삼")) return "미삼";
-      if (s.includes("삼겹")) return "삼겹";
-
-      if (s.includes("B목심") || s.includes("B목살")) return "B목살";
-      if (s.includes("선별목심") || s.includes("특목살") || s.includes("특목심")) return "특목살";
-      if (s.includes("냉동") && (s.includes("목심") || s.includes("목살"))) return "냉동목살";
-      if (s.includes("목살") || s.includes("목심")) return "목살";
-
-      if (s.includes("지방전지") || s.includes("지전지")) return "지전지";
-      if (s.includes("미전지") || s.includes("미박앞다리")) return "미전지";
-      if (s.includes("전지") || s.includes("앞다리")) return "전지";
-
-      if (s.includes("미박뒷다리") || s.includes("미후지")) return "미후지";
-      if (s.includes("뒷다리") || s.includes("후지")) return "후지";
-
-      if (s.includes("등갈비")) return "등갈비";
-      if (s.includes("갈비")) return "갈비";
-
-      if (s.includes("등심덧살") || s.includes("가브리")) return "가브리";
-      if (s.includes("등심")) return "등심";
-      if (s.includes("안심")) return "안심";
-
-      if (s.includes("미사태") || s.includes("(앞)미사태") || s.includes("앞미사태")) return "앞미사태";
-      if (s.includes("사태")) return "사태";
-
-      if (s.includes("항정")) return "항정";
-      if (s.includes("갈매기")) return "갈매기";
-      if (s.includes("등뼈")) return "등뼈";
-      if (s.includes("앞장족") || s.includes("장족(앞)")) return "앞장족";
-      if (s.includes("뒷장족") || s.includes("장족(뒷)")) return "뒷장족";
-      if (s.includes("돈피")) return "돈피";
-      if (s.includes("지방")) return "A지방";
-
-      return rawName.replace(/^돈\/?/, "").split("/")[0];
+      return { fullBoxes: cBox, hasLoose: false };
     }
 
-    function parseOcrText(text, fallbackDay) {
-      const extracted = [];
-      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    function renderColdFromWorkbook() {
+      const codeMap = lastWorkbookData ? lastWorkbookData.codeMap : {};
+      const dateHeader = lastWorkbookData
+        ? `${lastWorkbookData.reportMonth}월${lastWorkbookData.reportDay}일 ${lastWorkbookData.weekdayStr}`
+        : `${new Date().getMonth() + 1}월${new Date().getDate()}일 냉동재고`;
 
-      let docMonth = String(new Date().getMonth() + 1);
-      let docDay = fallbackDay || String(new Date().getDate());
-      const mDate = text.match(/202\d[-./](\d{2})[-./](\d{2})/);
-      if (mDate) {
-        docMonth = String(parseInt(mDate[1], 10));
-        docDay = String(parseInt(mDate[2], 10));
-      }
-      const mTraceDate = text.match(/L1\d{2}(\d{2})(\d{2})\d{7}/);
-      if (mTraceDate) {
-        docMonth = String(parseInt(mTraceDate[1], 10));
-        docDay = String(parseInt(mTraceDate[2], 10));
+      const autoDeduct = document.getElementById("autoDeductOffsiteChk").checked;
+      const deductByCode = {};
+      if (autoDeduct) {
+        offsiteBoard.forEach(o => {
+          const c = String(o.deductCode || "").trim();
+          if (c) deductByCode[c] = (deductByCode[c] || 0) + (Number(o.box) || 0);
+        });
       }
 
-      let supplier = "(포크)";
-      if ((text.includes("이력") && text.includes("집계")) || text.includes("6807")) {
-        supplier = "(대산)";
-      } else if (text.includes("정담한돈") || text.includes("출고처")) {
-        supplier = "(정담)";
-      } else if (text.includes("둔포") || text.includes("사조산업") || text.includes("포크") || text.includes("6286")) {
-        supplier = "(포크)";
-      }
+      const lines = [dateHeader, ""];
+      const mainRows = [];
+      let mainBoxTotal = 0;
 
-      const seenSignatures = new Set();
+      frozenMappings.forEach((fm, idx) => {
+        const codes = fm.codes.split(",").map(s => s.trim()).filter(Boolean);
+        const rawRows = codes.flatMap(c => codeMap[c] || []);
+        let fullSum = 0, hasLoose = false, totKg = 0;
+        rawRows.forEach(r => {
+          const { fullBoxes, hasLoose: hl } = analyzeFrozenRow(r);
+          fullSum += fullBoxes;
+          if (hl) hasLoose = true;
+          totKg += r.curKg;
+        });
 
-      for (const line of lines) {
-        if (/합\s*계|월\s*계|누\s*계|부가세|공급가액|미수금|전기이월|잔\s*액/.test(line)) continue;
+        const deduct = codes.reduce((sum, c) => sum + (deductByCode[c] || 0), 0);
+        const netFull = Math.max(0, fullSum - deduct);
 
-        const mDaesan = line.match(/(돈[^\s]+(?:냉장|냉동)[^\s]*)\s+(\d+)\s*(?:Box|BOX|box|박스)\s+([\d,.]+)\s*(?:Kg|KG|kg)/i);
-        if (mDaesan) {
-          const rawName = mDaesan[1].trim();
-          const box = parseInt(mDaesan[2], 10);
-          const kg = parseFloat(mDaesan[3].replace(/,/g, ""));
-          extracted.push({ month: docMonth, day: docDay, supplier: "(대산)", stdItem: normalizeCutName(rawName), rawName, box, kg });
-          continue;
+        let displayVal = "없음";
+        if (fm.mode === "hanwoo_mari") {
+          if (netFull > 0) {
+            const m = Math.floor(netFull / 2), rem = netFull % 2;
+            displayVal = rem === 0 ? `${m}마리분` : `${m}마리${rem}덩이`;
+          }
+        } else if (fm.mode === "deongi") {
+          displayVal = netFull > 0 ? `${netFull}덩이` : "없음";
+        } else if (fm.mode === "kg_beol") {
+          const beol = Math.round(totKg);
+          displayVal = beol > 0 ? `${beol}벌` : "없음";
+        } else if (fm.mode === "box_star") {
+          if (netFull > 0) { displayVal = `${netFull}박*${hasLoose ? "낱" : ""}`; mainBoxTotal += netFull; }
+          else if (hasLoose) displayVal = "낱";
+        } else {
+          if (netFull > 0) { displayVal = `${netFull}박${hasLoose ? "낱" : ""}`; mainBoxTotal += netFull; }
+          else if (hasLoose) displayVal = "낱";
         }
 
-        const mJeongdam = line.match(/(정담한돈\/[^\s]+)\s+(?:출\s*고\s+)?(\d+)\s+([\d,.]+)/);
-        if (mJeongdam) {
-          const rawName = mJeongdam[1].trim();
-          const box = parseInt(mJeongdam[2], 10);
-          const kg = parseFloat(mJeongdam[3].replace(/,/g, ""));
-          extracted.push({ month: docMonth, day: docDay, supplier: "(정담)", stdItem: normalizeCutName(rawName), rawName, box, kg });
-          continue;
+        mainRows.push({ item: fm.item, supplier: fm.supplier || "-", displayVal, hasLoose, isZero: displayVal === "없음" });
+
+        // 카톡 출력 줄 생성 (동일 품목 연속 시 앞쪽 들여쓰기)
+        const prevSame = idx > 0 && frozenMappings[idx - 1].item === fm.item;
+        const supStr = fm.supplier ? `${fm.supplier} ` : "";
+        if (prevSame) {
+          lines.push(`${makeMinimalIndent(7.5, true)}${supStr}${displayVal}`);
+        } else {
+          const itemPad = fm.item + makeMinimalIndent(Math.max(0.4, 7.5 - measureUnits(fm.item)), true);
+          lines.push(`${itemPad}${supStr}${displayVal}`);
         }
-
-        const mFork = line.match(/(?:\d+\s+)?(돈\/[^\s]+)\s+(\d+)\s+([\d,.]+)/);
-        if (mFork) {
-          const rawName = mFork[1].trim();
-          const box = parseInt(mFork[2], 10);
-          const kg = parseFloat(mFork[3].replace(/,/g, ""));
-          const sig = `${rawName}|${box}|${kg}`;
-          if (seenSignatures.has(sig)) continue;
-          seenSignatures.add(sig);
-
-          extracted.push({
-            month: docMonth,
-            day: docDay,
-            supplier,
-            stdItem: normalizeCutName(rawName),
-            rawName,
-            box,
-            kg
-          });
-          continue;
-        }
-
-        const mSimple = line.match(/^(?:\d+\s+)?([가-힣()A-Za-z/]+(?:삼겹|목심|목살|전지|앞다리|후지|뒷다리|갈비|등심|안심|사태|항정|가브리|갈매기|등뼈|장족|돈피)[가-힣()A-Za-z/]*)\s+(\d+)\s+([\d,.]+)/);
-        if (mSimple) {
-          const rawName = mSimple[1].trim();
-          const box = parseInt(mSimple[2], 10);
-          const kg = parseFloat(mSimple[3].replace(/,/g, ""));
-          const sig = `${rawName}|${box}|${kg}`;
-          if (seenSignatures.has(sig)) continue;
-          seenSignatures.add(sig);
-
-          extracted.push({
-            month: docMonth,
-            day: docDay,
-            supplier,
-            stdItem: normalizeCutName(rawName),
-            rawName,
-            box,
-            kg
-          });
-        }
-      }
-      return extracted;
-    }
-
-    async function handleImageFiles(fileList) {
-      const files = Array.from(fileList);
-      const prog = document.getElementById("ocrProgress");
-      const thumbStrip = document.getElementById("thumbStrip");
-      prog.style.display = "block";
-
-      let combinedRaw = document.getElementById("rawOcrBox").value;
-
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        prog.textContent = `⏳ 이미지 판독 중 (${i + 1} / ${files.length}): ${file.name || "클립보드 이미지"} ...`;
-
-        const url = URL.createObjectURL(file);
-        const card = document.createElement("div");
-        card.className = "thumb-card";
-        card.innerHTML = `<img src="${url}" /><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${file.name || "붙여넣기"}</div>`;
-        thumbStrip.appendChild(card);
-
-        try {
-          const result = await Tesseract.recognize(file, "kor+eng", {
-            logger: m => {
-              if (m.status === "recognizing text") {
-                prog.textContent = `⏳ 이미지 판독 중 (${i + 1}/${files.length}): ${Math.round(m.progress * 100)}%`;
-              }
-            }
-          });
-          const text = result.data.text || "";
-          combinedRaw += `\n--- [${file.name || "이미지 " + (i + 1)}] ---\n` + text;
-          const parsed = parseOcrText(text);
-          inboundItems.push(...parsed);
-        } catch (err) {
-          console.error(err);
-          showToast("이미지 판독 중 오류가 발생했습니다.");
-        }
-      }
-
-      document.getElementById("rawOcrBox").value = combinedRaw.trim();
-      prog.style.display = "none";
-      renderInboundUI();
-      showToast(`입고 내역 ${inboundItems.length}건이 정리되었습니다!`);
-    }
-
-    function parseFromRawOcrBox() {
-      const raw = document.getElementById("rawOcrBox").value;
-      if (!raw.trim()) {
-        showToast("분석할 텍스트가 없습니다.");
-        return;
-      }
-      inboundItems = parseOcrText(raw);
-      renderInboundUI();
-      showToast(`텍스트에서 ${inboundItems.length}건을 다시 추출했습니다.`);
-    }
-
-    function convertCut(idx, newCutName) {
-      inboundItems[idx].stdItem = newCutName;
-      renderInboundUI();
-      showToast(`'${newCutName}'(으)로 전환되었습니다.`);
-    }
-
-    function splitCut(idx, targetCutName) {
-      const row = inboundItems[idx];
-      if (row.box <= 1) {
-        convertCut(idx, targetCutName);
-        return;
-      }
-      const input = prompt(`전체 ${row.box}박 중 '${targetCutName}'으로 선별된 박스 수를 입력하세요:`, "1");
-      if (input === null) return;
-      const moveBox = parseInt(input, 10);
-      if (isNaN(moveBox) || moveBox <= 0 || moveBox >= row.box) {
-        if (moveBox === row.box) convertCut(idx, targetCutName);
-        else showToast("1 ~ " + (row.box - 1) + " 사이의 숫자를 입력하세요.");
-        return;
-      }
-      const unitKg = row.box > 0 ? (row.kg / row.box) : 0;
-      const moveKg = Number((unitKg * moveBox).toFixed(2));
-      row.box -= moveBox;
-      row.kg = Number((row.kg - moveKg).toFixed(2));
-
-      inboundItems.splice(idx + 1, 0, {
-        month: row.month,
-        day: row.day,
-        supplier: row.supplier,
-        stdItem: targetCutName,
-        rawName: row.rawName + " (육안분할)",
-        box: moveBox,
-        kg: moveKg
+        if (fm.gapAfter) lines.push("");
       });
-      renderInboundUI();
-      showToast(`${targetCutName} ${moveBox}박이 분리되었습니다.`);
-    }
 
-    function getVisualCheckButtons(idx, stdItem) {
-      if (stdItem === "목살") {
-        return `
-          <button class="icon-btn spec" onclick="convertCut(${idx}, '특목살')">→특목살</button>
-          <button class="icon-btn" onclick="splitCut(${idx}, '특목살')">분할</button>
-        `;
+      // 타창고(칠판) 유상 & 프라자 출력
+      const yusangList = offsiteBoard.filter(o => !/프라자/.test(o.tag));
+      const plazaList = offsiteBoard.filter(o => /프라자/.test(o.tag));
+      let offsiteBoxTotal = 0;
+
+      if (yusangList.length) {
+        yusangList.forEach(o => {
+          offsiteBoxTotal += Number(o.box) || 0;
+          const c1 = o.item + makeMinimalIndent(Math.max(0.4, 6.2 - measureUnits(o.item)), true);
+          const c2 = o.supplier + makeMinimalIndent(Math.max(0.4, 5.5 - measureUnits(o.supplier)), true);
+          const c3 = `${o.box}박` + makeMinimalIndent(Math.max(0.4, 3.8 - measureUnits(`${o.box}박`)), true);
+          lines.push(`${c1}${c2}${c3}${o.tag}${o.priority ? " ←먼저" : ""}`);
+        });
+        lines.push("");
       }
-      if (stdItem === "삼겹") {
-        return `
-          <button class="icon-btn spec" onclick="convertCut(${idx}, '특삼겹')">→특삼겹</button>
-          <button class="icon-btn spec" onclick="convertCut(${idx}, '빵삼겹')">→빵삼겹</button>
-          <button class="icon-btn" onclick="splitCut(${idx}, '특삼겹')">분할</button>
-        `;
-      }
-      if (stdItem === "미삼") {
-        return `
-          <button class="icon-btn spec" onclick="convertCut(${idx}, '특미삼')">→특미삼</button>
-          <button class="icon-btn" onclick="splitCut(${idx}, '특미삼')">분할</button>
-        `;
-      }
-      if (stdItem === "특목살") {
-        return `<button class="icon-btn" onclick="convertCut(${idx}, '목살')">↩목살</button>`;
-      }
-      if (stdItem === "특삼겹" || stdItem === "빵삼겹") {
-        return `<button class="icon-btn" onclick="convertCut(${idx}, '삼겹')">↩삼겹</button>`;
-      }
-      if (stdItem === "특미삼") {
-        return `<button class="icon-btn" onclick="convertCut(${idx}, '미삼')">↩미삼</button>`;
-      }
-      return `<span style="color:#94a3b8;font-size:11px;">-</span>`;
-    }
-
-    function addInboundRow() {
-      const now = new Date();
-      inboundItems.push({
-        month: String(now.getMonth() + 1),
-        day: String(now.getDate()),
-        supplier: "(포크)",
-        stdItem: "삼겹",
-        rawName: "둔포축산(직접입력)",
-        box: 1,
-        kg: 0
-      });
-      renderInboundUI();
-    }
-
-    function deleteInboundRow(idx) {
-      inboundItems.splice(idx, 1);
-      renderInboundUI();
-    }
-
-    function clearInbound() {
-      if (!confirm("업로드된 사진과 입고 목록을 모두 비울까요?")) return;
-      inboundItems = [];
-      document.getElementById("thumbStrip").innerHTML = "";
-      document.getElementById("rawOcrBox").value = "";
-      renderInboundUI();
-    }
-
-    function renderInboundUI() {
-      const tbody = document.getElementById("inboundTableBody");
-      tbody.innerHTML = "";
-
-      document.getElementById("inboundCountBadge").textContent = inboundItems.length;
-
-      let totalBox = 0;
-      let totalKg = 0;
-      inboundItems.forEach(r => {
-        totalBox += Number(r.box) || 0;
-        totalKg += Number(r.kg) || 0;
-      });
-      document.getElementById("inboundSummaryPill").textContent = `${inboundItems.length}건 / ${totalBox}박 / ${totalKg.toFixed(1)}kg`;
-
-      if (inboundItems.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px; color:#94a3b8;">인식된 내역이 없습니다. 좌측에 사진을 올리거나 '+ 행 직접 추가'를 눌러주세요.</td></tr>`;
-        document.getElementById("inboundOutput").value = "";
-        return;
+      if (plazaList.length) {
+        plazaList.forEach(o => {
+          offsiteBoxTotal += Number(o.box) || 0;
+          const c1 = o.item + makeMinimalIndent(Math.max(0.4, 6.2 - measureUnits(o.item)), true);
+          const c2 = o.supplier + makeMinimalIndent(Math.max(0.4, 5.5 - measureUnits(o.supplier)), true);
+          const c3 = `${o.box}박` + makeMinimalIndent(Math.max(0.4, 3.8 - measureUnits(`${o.box}박`)), true);
+          lines.push(`${c1}${c2}${c3}${o.tag}`);
+        });
       }
 
-      inboundItems.forEach((row, idx) => {
+      document.getElementById("coldOutput").value = lines.join("\n").trim();
+      document.getElementById("coldSheetTitle").textContent = `${dateHeader} 냉동 전체 요약표`;
+      document.getElementById("coldStatMainBox").textContent = mainBoxTotal.toLocaleString();
+      document.getElementById("coldStatOffsiteBox").textContent = offsiteBoxTotal.toLocaleString();
+
+      // 우측 냉동 요약표 (좌: 본점 냉동 / 우: 타창고 유상·프라자)
+      const grid = document.getElementById("coldSummaryGrid");
+      grid.innerHTML = "";
+
+      const tblMain = document.createElement("table");
+      tblMain.className = "summary-tbl cold-tbl";
+      tblMain.innerHTML = `<thead><tr><th style="width:40%">본점 냉동 품목</th><th style="width:24%">거래처</th><th style="width:36%">수량</th></tr></thead><tbody></tbody>`;
+      const tbMain = tblMain.querySelector("tbody");
+      mainRows.forEach(r => {
         const tr = document.createElement("tr");
+        if (r.isZero) tr.className = "row-zero";
+        tr.innerHTML = `<td class="col-item">${r.item}</td><td class="col-sup">${r.supplier}</td><td class="col-stock">${
+          r.isZero ? '<span class="stock-zero">없음</span>' : `<span class="stock-chip ${r.hasLoose ? "loose" : ""}">${r.displayVal}</span>`
+        }</td>`;
+        tbMain.appendChild(tr);
+      });
+
+      const tblOff = document.createElement("table");
+      tblOff.className = "summary-tbl cold-tbl";
+      tblOff.innerHTML = `<thead><tr><th style="width:28%">타창고 품목</th><th style="width:22%">거래처</th><th style="width:50%">수량 / 보관 구분</th></tr></thead><tbody></tbody>`;
+      const tbOff = tblOff.querySelector("tbody");
+      offsiteBoard.forEach(o => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td class="col-item">${o.item}</td><td class="col-sup">${o.supplier}</td><td class="col-stock">
+          <span class="stock-chip offsite">${o.box}박</span>
+          <span class="stock-chip ${o.priority ? "priority" : ""}">${o.tag}${o.priority ? " ←먼저" : ""}</span>
+        </td>`;
+        tbOff.appendChild(tr);
+      });
+
+      grid.appendChild(tblMain);
+      grid.appendChild(tblOff);
+    }
+
+    // 타창고(칠판) 편집 테이블
+    function renderOffsiteTable() {
+      const tbody = document.getElementById("offsiteTableBody");
+      tbody.innerHTML = "";
+      offsiteBoard.forEach((o, idx) => {
+        const tr = document.createElement("tr");
+        if (o.priority) tr.className = "row-first";
         tr.innerHTML = `
-          <td><input class="tbl-input" value="${row.day}" data-i="${idx}" data-f="day" /></td>
-          <td><input class="tbl-input bold" value="${row.supplier}" data-i="${idx}" data-f="supplier" /></td>
-          <td><input class="tbl-input bold" value="${row.stdItem}" data-i="${idx}" data-f="stdItem" /></td>
-          <td><div class="row-actions">${getVisualCheckButtons(idx, row.stdItem)}</div></td>
-          <td><input class="tbl-input" type="number" value="${row.box}" data-i="${idx}" data-f="box" /></td>
-          <td><input class="tbl-input" type="number" step="0.01" value="${row.kg}" data-i="${idx}" data-f="kg" /></td>
+          <td><input class="tbl-input bold" value="${escapeHtml(o.item)}" data-oi="${idx}" data-of="item" /></td>
+          <td><input class="tbl-input" value="${escapeHtml(o.supplier)}" data-oi="${idx}" data-of="supplier" /></td>
+          <td><input class="tbl-input" type="number" value="${o.box}" data-oi="${idx}" data-of="box" /></td>
+          <td><input class="tbl-input" value="${escapeHtml(o.tag)}" data-oi="${idx}" data-of="tag" /></td>
+          <td><input class="tbl-input" value="${escapeHtml(o.deductCode || "")}" data-oi="${idx}" data-of="deductCode" placeholder="ERP코드" /></td>
+          <td style="text-align:center;">
+            <label style="font-size:11px; cursor:pointer;"><input type="checkbox" ${o.priority ? "checked" : ""} data-oi="${idx}" data-of="priority" /> ←먼저</label>
+          </td>
           <td>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
-              <span style="font-size:11px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px;" title="${row.rawName}">${row.rawName}</span>
-              <button class="icon-btn del" onclick="deleteInboundRow(${idx})">×</button>
+            <div class="row-actions">
+              <button class="icon-btn" onclick="moveOffsite(${idx}, -1)">▲</button>
+              <button class="icon-btn" onclick="moveOffsite(${idx}, 1)">▼</button>
+              <button class="icon-btn del" onclick="deleteOffsite(${idx})">×</button>
             </div>
           </td>
         `;
         tbody.appendChild(tr);
       });
 
-      tbody.querySelectorAll("input[data-i]").forEach(inp => {
-        inp.addEventListener("change", (e) => {
-          const i = Number(e.target.dataset.i);
-          const f = e.target.dataset.f;
-          inboundItems[i][f] = (f === "box" || f === "kg") ? Number(e.target.value) || 0 : e.target.value.trim();
-          renderInboundUI();
-        });
-      });
+      tbody.querySelectorAll("input[data-oi]").forEach(el => el.addEventListener("change", e => {
+        const i = Number(e.target.dataset.oi), f = e.target.dataset.of;
+        if (f === "priority") offsiteBoard[i][f] = e.target.checked;
+        else if (f === "box") offsiteBoard[i][f] = Number(e.target.value) || 0;
+        else offsiteBoard[i][f] = e.target.value.trim();
+        saveLocalOverride();
+        renderOffsiteTable();
+        renderColdFromWorkbook();
+      }));
+    }
 
-      const mLabel = inboundItems[0]?.month || String(new Date().getMonth() + 1);
-      const dayLabel = inboundItems[0]?.day ? `${mLabel}월 ${inboundItems[0].day}일 입고현황` : "입고현황";
-      const bySupplier = new Map();
+    function addOffsiteRow() {
+      offsiteBoard.push({ item: "냉동품목", supplier: "", box: 0, tag: "유상()", deductCode: "", priority: false });
+      saveLocalOverride(); renderOffsiteTable(); renderColdFromWorkbook();
+    }
+    function deleteOffsite(idx) {
+      offsiteBoard.splice(idx, 1); saveLocalOverride(); renderOffsiteTable(); renderColdFromWorkbook();
+    }
+    function moveOffsite(idx, dir) {
+      const t = idx + dir; if (t < 0 || t >= offsiteBoard.length) return;
+      [offsiteBoard[idx], offsiteBoard[t]] = [offsiteBoard[t], offsiteBoard[idx]];
+      saveLocalOverride(); renderOffsiteTable(); renderColdFromWorkbook();
+    }
+
+    // =========================================================
+    // 5. 냉장 매핑 테이블 CRUD
+    // =========================================================
+    function openInsertAt(idx) { insertAfterIdx = idx; renderMappingTable(); setTimeout(() => document.getElementById("new_supplier_input")?.focus(), 20); }
+    function closeInsert() { insertAfterIdx = null; renderMappingTable(); }
+    function confirmInsert() {
+      const item = document.getElementById("new_item_input").value.trim();
+      if (!item) return showToast("품목명을 입력해주세요.");
+      templateData.splice(insertAfterIdx + 1, 0, {
+        col: Number(document.getElementById("new_col_input").value) || 1,
+        item,
+        supplier: document.getElementById("new_supplier_input").value.trim(),
+        codes: document.getElementById("new_codes_input").value.trim(),
+        erpName: document.getElementById("new_erp_input").value.trim(),
+        suffix: document.getElementById("new_suffix_input").value.trim(),
+        type: document.getElementById("new_type_input").value || "standard"
+      });
+      insertAfterIdx = null; saveLocalOverride(); renderMappingTable(); renderChilledFromWorkbook();
+    }
+    function moveRow(idx, dir) {
+      const t = idx + dir; if (t < 0 || t >= templateData.length) return;
+      [templateData[idx], templateData[t]] = [templateData[t], templateData[idx]];
+      saveLocalOverride(); renderMappingTable(); renderChilledFromWorkbook();
+    }
+    function deleteRow(idx) {
+      if (!confirm(`'${templateData[idx].item} ${templateData[idx].supplier}' 항목을 삭제할까요?`)) return;
+      templateData.splice(idx, 1);
+      if (insertAfterIdx === idx) insertAfterIdx = null;
+      saveLocalOverride(); renderMappingTable(); renderChilledFromWorkbook();
+    }
+    function createInsertEditorRow(afterIdx) {
+      const ref = afterIdx >= 0 && templateData[afterIdx] ? templateData[afterIdx] : (templateData[0] || { item: "", col: 1, type: "standard" });
+      const tr = document.createElement("tr");
+      tr.className = "insert-row";
+      tr.innerHTML = `<td colspan="7"><div class="insert-label">➕ 신규 항목 끼워 넣기</div>
+        <div style="display:grid; grid-template-columns:1fr 0.9fr 0.9fr 1.2fr 0.8fr 0.65fr 0.85fr auto; gap:4px; align-items:center;">
+          <input id="new_item_input" class="tbl-input bold" value="${escapeHtml(ref.item)}" placeholder="품목" />
+          <input id="new_supplier_input" class="tbl-input" placeholder="메이커" />
+          <input id="new_codes_input" class="tbl-input" placeholder="상품코드" />
+          <input id="new_erp_input" class="tbl-input" placeholder="ERP 상품명" />
+          <input id="new_suffix_input" class="tbl-input" placeholder="유통기한" />
+          <select id="new_col_input" class="tbl-select"><option value="1" ${ref.col===1?"selected":""}>1열</option><option value="2" ${ref.col===2?"selected":""}>2열</option><option value="3" ${ref.col===3?"selected":""}>3열</option></select>
+          <select id="new_type_input" class="tbl-select"><option value="standard" ${ref.type==="standard"?"selected":""}>일반형</option><option value="import_block" ${ref.type==="import_block"?"selected":""}>수입2줄</option><option value="import_inline" ${ref.type==="import_inline"?"selected":""}>수입1줄</option></select>
+          <div style="display:flex; gap:3px;"><button class="btn btn-primary btn-sm" onclick="confirmInsert()">추가</button><button class="btn btn-sm" onclick="closeInsert()">취소</button></div>
+        </div></td>`;
+      return tr;
+    }
+    function renderMappingTable() {
+      const tbody = document.getElementById("mappingBody");
+      tbody.innerHTML = "";
+      if (insertAfterIdx === -1) tbody.appendChild(createInsertEditorRow(-1));
+      templateData.forEach((row, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input class="tbl-input bold" value="${escapeHtml(row.item)}" data-idx="${idx}" data-field="item" /></td>
+          <td><input class="tbl-input" value="${escapeHtml(row.supplier)}" data-idx="${idx}" data-field="supplier" /></td>
+          <td><input class="tbl-input" value="${escapeHtml(row.codes)}" data-idx="${idx}" data-field="codes" /></td>
+          <td><input class="tbl-input" value="${escapeHtml(row.erpName || "")}" data-idx="${idx}" data-field="erpName" /></td>
+          <td><input class="tbl-input" value="${escapeHtml(row.suffix || "")}" data-idx="${idx}" data-field="suffix" placeholder="~12/24" /></td>
+          <td><select class="tbl-select" data-idx="${idx}" data-field="col"><option value="1" ${row.col===1?"selected":""}>1열</option><option value="2" ${row.col===2?"selected":""}>2열</option><option value="3" ${row.col===3?"selected":""}>3열</option></select></td>
+          <td><div class="row-actions"><button class="icon-btn add" onclick="openInsertAt(${idx})">+</button><button class="icon-btn" onclick="moveRow(${idx},-1)">▲</button><button class="icon-btn" onclick="moveRow(${idx},1)">▼</button><button class="icon-btn del" onclick="deleteRow(${idx})">×</button></div></td>`;
+        tbody.appendChild(tr);
+        if (insertAfterIdx === idx) tbody.appendChild(createInsertEditorRow(idx));
+      });
+      tbody.querySelectorAll("input[data-idx], select[data-idx]").forEach(el => el.addEventListener("change", e => {
+        const idx = Number(e.target.dataset.idx), field = e.target.dataset.field;
+        templateData[idx][field] = field === "col" ? Number(e.target.value) : e.target.value.trim();
+        saveLocalOverride(); renderChilledFromWorkbook();
+      }));
+    }
+
+    // =========================================================
+    // 6. 탭 3: 입고 내역 사진 OCR
+    // =========================================================
+    const imgDropzone = document.getElementById("imgDropzone");
+    const imgFileInput = document.getElementById("imgFileInput");
+    imgDropzone.addEventListener("click", () => imgFileInput.click());
+    imgDropzone.addEventListener("dragover", e => { e.preventDefault(); imgDropzone.classList.add("dragover"); });
+    imgDropzone.addEventListener("dragleave", () => imgDropzone.classList.remove("dragover"));
+    imgDropzone.addEventListener("drop", e => { e.preventDefault(); imgDropzone.classList.remove("dragover"); if (e.dataTransfer.files.length) handleImageFiles(e.dataTransfer.files); });
+    imgFileInput.addEventListener("change", e => { if (e.target.files.length) handleImageFiles(e.target.files); });
+    document.addEventListener("paste", e => {
+      const imgs = [...(e.clipboardData || e.originalEvent.clipboardData).items].filter(it => it.type.includes("image")).map(it => it.getAsFile());
+      if (imgs.length) { switchTab("inbound"); handleImageFiles(imgs); }
+    });
+
+    function normalizeCutName(raw) {
+      const s = raw.replace(/\s+/g, "");
+      if (s.includes("원삼겹(암)") || s.includes("삼겹(암)") || s.includes("암삼겹")) return "암삼겹";
+      if (s.includes("미삼겹(암)") || s.includes("암미삼")) return "암미삼";
+      if (s.includes("특삼겹") || s.includes("(특)")) return "특삼겹";
+      if (s.includes("빵삼겹")) return "빵삼겹";
+      if (s.includes("미삼겹") || s.includes("미박삼겹") || s.includes("미삼")) return "미삼";
+      if (s.includes("삼겹")) return "삼겹";
+      if (s.includes("B목심") || s.includes("B목살")) return "B목살";
+      if (s.includes("선별목심") || s.includes("특목살") || s.includes("특목심")) return "특목살";
+      if (s.includes("목살") || s.includes("목심")) return "목살";
+      if (s.includes("지방전지") || s.includes("지전지")) return "지전지";
+      if (s.includes("미전지") || s.includes("미박앞다리")) return "미전지";
+      if (s.includes("전지") || s.includes("앞다리")) return "전지";
+      if (s.includes("미박뒷다리") || s.includes("미후지")) return "미후지";
+      if (s.includes("뒷다리") || s.includes("후지")) return "후지";
+      if (s.includes("등갈비")) return "등갈비";
+      if (s.includes("갈비")) return "갈비";
+      if (s.includes("등심덧살") || s.includes("가브리")) return "가브리";
+      if (s.includes("등심")) return "등심";
+      if (s.includes("안심")) return "안심";
+      if (s.includes("미사태") || s.includes("(앞)미사태") || s.includes("앞미사태")) return "앞미사태";
+      if (s.includes("사태")) return "사태";
+      if (s.includes("항정")) return "항정";
+      if (s.includes("갈매기")) return "갈매기";
+      if (s.includes("등뼈")) return "등뼈";
+      return raw.replace(/^돈\/?/, "").split("/")[0];
+    }
+
+    function parseOcrText(text) {
+      const extracted = [], lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let docMonth = String(new Date().getMonth() + 1), docDay = String(new Date().getDate());
+      const mDate = text.match(/202\d[-./](\d{2})[-./](\d{2})/) || text.match(/L1\d{2}(\d{2})(\d{2})\d{7}/);
+      if (mDate) { docMonth = String(parseInt(mDate[1], 10)); docDay = String(parseInt(mDate[2], 10)); }
+      let supplier = "(포크)";
+      if ((text.includes("이력") && text.includes("집계")) || text.includes("6807")) supplier = "(대산)";
+      else if (text.includes("정담한돈") || text.includes("출고처")) supplier = "(정담)";
+      const seen = new Set();
+      for (const line of lines) {
+        if (/합\s*계|월\s*계|누\s*계|부가세|공급가액|미수금|전기이월|잔\s*액/.test(line)) continue;
+        const mD = line.match(/(돈[^\s]+(?:냉장|냉동)[^\s]*)\s+(\d+)\s*(?:Box|BOX|box|박스)\s+([\d,.]+)\s*(?:Kg|KG|kg)/i);
+        if (mD) { extracted.push({ month: docMonth, day: docDay, supplier: "(대산)", stdItem: normalizeCutName(mD[1].trim()), rawName: mD[1].trim(), box: parseInt(mD[2], 10), kg: parseFloat(mD[3].replace(/,/g, "")) }); continue; }
+        const mJ = line.match(/(정담한돈\/[^\s]+)\s+(?:출\s*고\s+)?(\d+)\s+([\d,.]+)/);
+        if (mJ) { extracted.push({ month: docMonth, day: docDay, supplier: "(정담)", stdItem: normalizeCutName(mJ[1].trim()), rawName: mJ[1].trim(), box: parseInt(mJ[2], 10), kg: parseFloat(mJ[3].replace(/,/g, "")) }); continue; }
+        const mF = line.match(/(?:\d+\s+)?(돈\/[^\s]+)\s+(\d+)\s+([\d,.]+)/) || line.match(/^(?:\d+\s+)?([가-힣()A-Za-z/]+(?:삼겹|목심|목살|전지|앞다리|후지|뒷다리|갈비|등심|안심|사태|항정|가브리|갈매기|등뼈)[가-힣()A-Za-z/]*)\s+(\d+)\s+([\d,.]+)/);
+        if (mF) {
+          const rawName = mF[1].trim(), box = parseInt(mF[2], 10), kg = parseFloat(mF[3].replace(/,/g, "")), sig = `${rawName}|${box}|${kg}`;
+          if (!seen.has(sig)) { seen.add(sig); extracted.push({ month: docMonth, day: docDay, supplier, stdItem: normalizeCutName(rawName), rawName, box, kg }); }
+        }
+      }
+      return extracted;
+    }
+
+    async function handleImageFiles(fileList) {
+      const files = Array.from(fileList), prog = document.getElementById("ocrProgress"), strip = document.getElementById("thumbStrip");
+      prog.style.display = "block";
+      let combinedRaw = document.getElementById("rawOcrBox").value;
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        prog.textContent = `⏳ 이미지 판독 중 (${i + 1}/${files.length})...`;
+        const card = document.createElement("div"); card.className = "thumb-card";
+        card.innerHTML = `<img src="${URL.createObjectURL(f)}" /><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${f.name || "붙여넣기"}</div>`;
+        strip.appendChild(card);
+        try {
+          const res = await Tesseract.recognize(f, "kor+eng");
+          combinedRaw += `\n--- [${f.name || "이미지"}] ---\n` + (res.data.text || "");
+          inboundItems.push(...parseOcrText(res.data.text || ""));
+        } catch (e) {}
+      }
+      document.getElementById("rawOcrBox").value = combinedRaw.trim();
+      prog.style.display = "none"; renderInboundUI();
+    }
+
+    function parseFromRawOcrBox() { inboundItems = parseOcrText(document.getElementById("rawOcrBox").value); renderInboundUI(); }
+    function convertCut(idx, name) { inboundItems[idx].stdItem = name; renderInboundUI(); }
+    function splitCut(idx, name) {
+      const row = inboundItems[idx]; if (row.box <= 1) return convertCut(idx, name);
+      const val = parseInt(prompt(`전체 ${row.box}박 중 '${name}' 박스 수:`, "1"), 10);
+      if (isNaN(val) || val <= 0 || val > row.box) return;
+      if (val === row.box) return convertCut(idx, name);
+      const moveKg = Number(((row.kg / row.box) * val).toFixed(2));
+      row.box -= val; row.kg = Number((row.kg - moveKg).toFixed(2));
+      inboundItems.splice(idx + 1, 0, { ...row, stdItem: name, rawName: row.rawName + "(분할)", box: val, kg: moveKg });
+      renderInboundUI();
+    }
+    function getVisualBtns(idx, s) {
+      if (s === "목살") return `<button class="icon-btn spec" onclick="convertCut(${idx},'특목살')">→특목살</button><button class="icon-btn" onclick="splitCut(${idx},'특목살')">분할</button>`;
+      if (s === "삼겹") return `<button class="icon-btn spec" onclick="convertCut(${idx},'특삼겹')">→특삼겹</button><button class="icon-btn spec" onclick="convertCut(${idx},'빵삼겹')">→빵삼겹</button><button class="icon-btn" onclick="splitCut(${idx},'특삼겹')">분할</button>`;
+      if (s === "미삼") return `<button class="icon-btn spec" onclick="convertCut(${idx},'특미삼')">→특미삼</button><button class="icon-btn" onclick="splitCut(${idx},'특미삼')">분할</button>`;
+      return `<span style="color:#94a3b8;font-size:11px;">-</span>`;
+    }
+    function addInboundRow() { inboundItems.push({ month: String(new Date().getMonth() + 1), day: String(new Date().getDate()), supplier: "(포크)", stdItem: "삼겹", rawName: "직접입력", box: 1, kg: 0 }); renderInboundUI(); }
+    function deleteInboundRow(idx) { inboundItems.splice(idx, 1); renderInboundUI(); }
+    function clearInbound() { inboundItems = []; document.getElementById("thumbStrip").innerHTML = ""; document.getElementById("rawOcrBox").value = ""; renderInboundUI(); }
+
+    function renderInboundUI() {
+      const tbody = document.getElementById("inboundTableBody");
+      tbody.innerHTML = "";
+      document.getElementById("inboundCountBadge").textContent = inboundItems.length;
+      const totBox = inboundItems.reduce((a, b) => a + (Number(b.box) || 0), 0);
+      const totKg = inboundItems.reduce((a, b) => a + (Number(b.kg) || 0), 0);
+      document.getElementById("inboundSummaryPill").textContent = `${inboundItems.length}건 / ${totBox}박 / ${totKg.toFixed(1)}kg`;
+      if (!inboundItems.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px; color:#94a3b8;">좌측에 사진을 업로드하거나 '+ 행 직접 추가'를 눌러주세요.</td></tr>`;
+        document.getElementById("inboundOutput").value = ""; return;
+      }
+      inboundItems.forEach((row, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><input class="tbl-input" value="${row.day}" data-i="${idx}" data-f="day" /></td>
+          <td><input class="tbl-input bold" value="${row.supplier}" data-i="${idx}" data-f="supplier" /></td>
+          <td><input class="tbl-input bold" value="${row.stdItem}" data-i="${idx}" data-f="stdItem" /></td>
+          <td><div class="row-actions">${getVisualBtns(idx, row.stdItem)}</div></td>
+          <td><input class="tbl-input" type="number" value="${row.box}" data-i="${idx}" data-f="box" /></td>
+          <td><input class="tbl-input" type="number" step="0.01" value="${row.kg}" data-i="${idx}" data-f="kg" /></td>
+          <td><div style="display:flex;align-items:center;justify-content:space-between;gap:4px;"><span style="font-size:11px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px;">${row.rawName}</span><button class="icon-btn del" onclick="deleteInboundRow(${idx})">×</button></div></td>`;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll("input[data-i]").forEach(el => el.addEventListener("change", e => {
+        const i = Number(e.target.dataset.i), f = e.target.dataset.f;
+        inboundItems[i][f] = (f === "box" || f === "kg") ? Number(e.target.value) || 0 : e.target.value.trim();
+        renderInboundUI();
+      }));
+      const bySup = new Map();
       inboundItems.forEach(r => {
-        if (!bySupplier.has(r.supplier)) bySupplier.set(r.supplier, new Map());
-        const itemMap = bySupplier.get(r.supplier);
-        if (!itemMap.has(r.stdItem)) itemMap.set(r.stdItem, { box: 0, kg: 0 });
-        const acc = itemMap.get(r.stdItem);
-        acc.box += Number(r.box) || 0;
-        acc.kg += Number(r.kg) || 0;
+        if (!bySup.has(r.supplier)) bySup.set(r.supplier, new Map());
+        const m = bySup.get(r.supplier), a = m.get(r.stdItem) || { box: 0, kg: 0 };
+        a.box += Number(r.box) || 0; a.kg += Number(r.kg) || 0; m.set(r.stdItem, a);
       });
-
-      const outLines = [dayLabel, ""];
-      bySupplier.forEach((itemMap, sup) => {
-        let supBox = 0, supKg = 0;
-        const subLines = [];
-        itemMap.forEach((val, itemName) => {
-          supBox += val.box;
-          supKg += val.kg;
-          const pad = itemName + makeMinimalIndent(Math.max(0.3, 4.6 - measureUnits(itemName)), true);
-          subLines.push(`${pad}${val.box}박 (${val.kg.toFixed(1)}kg)`);
-        });
-        outLines.push(`■ ${sup} 총 ${supBox}박 / ${supKg.toFixed(1)}kg`);
-        outLines.push(...subLines);
-        outLines.push("");
+      const out = [`${inboundItems[0]?.month || ""}월 ${inboundItems[0]?.day || ""}일 입고현황`, ""];
+      bySup.forEach((m, sup) => {
+        let sb = 0, sk = 0; const sub = [];
+        m.forEach((v, k) => { sb += v.box; sk += v.kg; sub.push(`${k + makeMinimalIndent(Math.max(0.3, 4.6 - measureUnits(k)), true)}${v.box}박 (${v.kg.toFixed(1)}kg)`); });
+        out.push(`■ ${sup} 총 ${sb}박 / ${sk.toFixed(1)}kg`, ...sub, "");
       });
-      outLines.push(`합계: 총 ${totalBox}박 / ${totalKg.toFixed(1)}kg`);
-
-      document.getElementById("inboundOutput").value = outLines.join("\n").trim();
+      out.push(`합계: 총 ${totBox}박 / ${totKg.toFixed(1)}kg`);
+      document.getElementById("inboundOutput").value = out.join("\n").trim();
     }
 
     function downloadInboundCSV() {
-      if (inboundItems.length === 0) {
-        showToast("저장할 입고 내역이 없습니다.");
-        return;
-      }
-      const header = ["월", "일자", "거래처", "표준품목", "원본품목명", "박스", "중량(kg)"];
-      const csvRows = [header.join(",")];
-      inboundItems.forEach(r => {
-        csvRows.push([r.month || "", r.day, r.supplier, r.stdItem, `"${r.rawName}"`, r.box, r.kg].join(","));
-      });
-      const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      if (!inboundItems.length) return showToast("저장할 입고 내역이 없습니다.");
+      const rows = [["월", "일자", "거래처", "표준품목", "원본품목", "박스", "중량(kg)"].join(",")];
+      inboundItems.forEach(r => rows.push([r.month || "", r.day, r.supplier, r.stdItem, `"${r.rawName}"`, r.box, r.kg].join(",")));
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `입고내역_${inboundItems[0]?.month || ""}월_${inboundItems[0]?.day || "정리"}일.csv`;
-      a.click();
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" }));
+      a.download = `입고내역_${inboundItems[0]?.day || "정리"}.csv`; a.click();
     }
 
-    function toggleFullscreen() {
-      const sec = document.getElementById("onePageSection");
-      const btn = document.getElementById("fullscreenBtn");
-      const isFull = sec.classList.toggle("fullscreen-mode");
-      btn.textContent = isFull ? "✖ 전체화면 닫기 (ESC)" : "🖥️ 전체화면";
+    // =========================================================
+    // 7. 공통 유틸리티
+    // =========================================================
+    function toggleFullscreen(sectionId, btnId) {
+      const sec = document.getElementById(sectionId), btn = document.getElementById(btnId);
+      btn.textContent = sec.classList.toggle("fullscreen-mode") ? "✖ 전체화면 닫기 (ESC)" : "🖥️ 전체화면";
     }
-
-    document.addEventListener("keydown", (e) => {
+    document.addEventListener("keydown", e => {
       if (e.key === "Escape") {
-        const sec = document.getElementById("onePageSection");
-        if (sec.classList.contains("fullscreen-mode")) toggleFullscreen();
+        [["onePageSection", "fullscreenBtn"], ["coldSheetSection", "coldFullscreenBtn"]].forEach(([s, b]) => {
+          if (document.getElementById(s).classList.contains("fullscreen-mode")) toggleFullscreen(s, b);
+        });
       }
     });
-
-    function copyText(elementId, successMsg) {
-      const textarea = document.getElementById(elementId);
-      if (!textarea.value.trim()) {
-        showToast("복사할 내용이 없습니다.");
-        return;
-      }
-      textarea.select();
-      navigator.clipboard.writeText(textarea.value).then(() => showToast(successMsg));
+    function copyCode(c) { navigator.clipboard.writeText(c).then(() => showToast(`상품코드 '${c}' 복사됨!`)); }
+    function copyText(id, msg) {
+      const el = document.getElementById(id);
+      if (!el.value.trim()) return showToast("복사할 내용이 없습니다.");
+      el.select(); navigator.clipboard.writeText(el.value).then(() => showToast(msg));
     }
-
+    function escapeHtml(s) { return String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
     function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.add("show");
+      const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
       setTimeout(() => t.classList.remove("show"), 2200);
     }
 
-    initMappings();
+    initApp();
   </script>
 </body>
 </html>
