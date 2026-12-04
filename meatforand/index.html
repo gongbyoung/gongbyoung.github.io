@@ -1687,6 +1687,38 @@
                 <button type="button" id="btnLooseSortWeight" class="sort-btn" onclick="setLooseSortMode('weight')">⚖️ 무게순</button>
             </div>
         </div>
+        <div class="section-card" style="padding:10px; margin-bottom:10px; border-color:#93c5fd; background:#f8fafc;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <h3 style="margin:0;">📦 그날 발주 품명별 출고 내역 정리</h3>
+                    <span id="looseItemShipmentSummaryBadge" class="badge b-client">0건</span>
+                </div>
+                <div class="filter-group">
+                    <select id="looseOrderedItemSelect" class="hdr-select" style="border-color:#93c5fd; height:28px; font-size:11.5px;" onchange="selectLooseShipmentItem(this.value)"></select>
+                    <button type="button" class="btn orange sm" onclick="copySelectedLooseItemShipmentText()">📋 품목출고 복사</button>
+                    <button type="button" class="btn green sm" onclick="downloadSelectedLooseItemShipmentCsv()">📥 품목출고 CSV</button>
+                </div>
+            </div>
+            <div id="looseOrderedItemButtons" class="sort-btn-group" style="margin-bottom:8px;"></div>
+            <p style="margin:0 0 8px 0; font-size:11px; color:#475569;">
+                • 그날 발주 들어온 품명만 자동 표시되며, 메이커가 명시되지 않은 건은 <b>재고우선</b>으로만 표시됩니다.
+            </p>
+            <div class="table-wrap" style="max-height:260px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:140px;">거래처</th>
+                            <th style="width:95px;">수량</th>
+                            <th style="width:105px;">메이커</th>
+                            <th>출고 조건 및 요청사항</th>
+                        </tr>
+                    </thead>
+                    <tbody id="looseItemShipmentTableBody">
+                        <tr><td colspan="4" style="text-align:center; padding:12px; color:#64748b;">발주 품명 출고 내역 대기 중...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
         <div id="looseTileGrid" class="order-tile-grid"></div>
     </div>
 
@@ -2142,15 +2174,15 @@
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
-<script src="js/1_state_utils.js?v=20261201h"></script>
-<script src="js/2_auth_admin.js?v=20261201h"></script>
-<script src="js/3_kakao_parser.js?v=20261201h"></script>
-<script src="js/4_orders_loose.js?v=20261201h"></script>
-<script src="js/5_stock_barcode.js?v=20261201h"></script>
-<script src="js/6_excel_stock_page.js?v=20261201h"></script>
-<script src="js/7_dispatch_map.js?v=20261201h"></script>
-<script src="js/8_bgm_nav_init.js?v=20261201h"></script>
-<script src="js/9_kakao_github_sync.js?v=20261201h"></script>
+<script src="js/1_state_utils.js?v=20261201j"></script>
+<script src="js/2_auth_admin.js?v=20261201j"></script>
+<script src="js/3_kakao_parser.js?v=20261201j"></script>
+<script src="js/4_orders_loose.js?v=20261201j"></script>
+<script src="js/5_stock_barcode.js?v=20261201j"></script>
+<script src="js/6_excel_stock_page.js?v=20261201j"></script>
+<script src="js/7_dispatch_map.js?v=20261201j"></script>
+<script src="js/8_bgm_nav_init.js?v=20261201j"></script>
+<script src="js/9_kakao_github_sync.js?v=20261201j"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');
