@@ -1182,3 +1182,220 @@ window.renderLearnedOrderExcludesAdmin = renderLearnedOrderExcludesAdmin;
 window.toggleLearnedOrderExcludeRule = toggleLearnedOrderExcludeRule;
 window.deleteLearnedOrderExcludeRule = deleteLearnedOrderExcludeRule;
 window.clearAllLearnedOrderExcludeRules = clearAllLearnedOrderExcludeRules;
+
+/* =========================================================================
+   15. 낱개목록 탭 내 '그날 발주 들어온 품명 선택 → 출고 내역 정리'
+       - 그날 발주(getFilteredOrderList(true))에 실제 들어온 품명만 자동 추출해
+         드롭다운 & 빠른 선택 버튼으로 표시
+       - 메이커가 명시되지 않은 건은 무조건 '재고우선'으로만 표시
+       - 거래처 · 수량 · 메이커 · 출고조건을 한 표로 정리 및 복사/CSV 지원
+   ========================================================================= */
+let selectedLooseShipmentItem = '';
+
+function detectExplicitMakerOnly(text) {
+    const t = String(text || '');
+    if (/대산/.test(t)) return '대산';
+    if (/포크|농협|둔포/.test(t)) return '포크';
+    if (/정담/.test(t)) return '정담';
+    if (/황금/.test(t)) return '황금';
+    if (/토레인/.test(t)) return '토레인';
+    if (/올리멜/.test(t)) return '올리멜';
+    if (/테니쉬|테니스|데니쉬/.test(t)) return '테니스';
+    if (/두메코/.test(t)) return '두메코';
+    if (/IBP/i.test(t)) return 'IBP';
+    if (/엑셀/.test(t)) return '엑셀';
+    if (/이나미트/.test(t)) return '이나미트';
+    if (/삼정/.test(t)) return '삼정';
+    return '재고우선';
+}
+
+function extractShipmentConditionsFromLine(line, fullMsg) {
+    const raw = String(line || '').trim();
+    const conds = [];
+
+    if (/세절|썰어|컷팅|슬라이스/.test(raw)) conds.push('세절/작업');
+    if (/낱개|팩|펙|판|봉지|봉|덩어리|덩이|진공|벌|두|마리분|개|키로|kg/i.test(raw) && !/\d+\s*(?:박스|빡스|박|box)/i.test(raw)) {
+        conds.push('낱개/소분');
+    }
+    const mmMatch = raw.match(/\d+(?:\.\d+)?\s*(?:mm|미리)/i);
+    if (mmMatch) conds.push(`두께 ${mmMatch[0]}`);
+    const specMatch = raw.match(/\d+(?:\.\d+)?\s*~\s*\d+(?:\.\d+)?\s*(?:키로|kg)?(?:대|이상)?|\d+\s*(?:키로|kg)\s*(?:대|이상)/i);
+    if (specMatch) conds.push(`중량 ${specMatch[0].trim()}`);
+    if (/냉동|얼려|얼릴것/.test(raw)) conds.push('냉동');
+    if (/냉장|생물/.test(raw)) conds.push('냉장');
+    if (/찔이|떡지방|지방/.test(raw) || /찔이|떡지방/.test(String(fullMsg || ''))) {
+        const fatM = raw.match(/(?:찔이|중간떡지방|떡지방|지방)[^\n,)]*/);
+        if (fatM) conds.push(fatM[0].trim());
+    }
+
+    const parenMatches = [...raw.matchAll(/\(([^)]+)\)/g)].map(m => m[1].trim()).filter(Boolean);
+    parenMatches.forEach(pm => {
+        if (!conds.includes(pm)) conds.push(pm);
+    });
+
+    const msgExtraLines = String(fullMsg || '')
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(l => l && l !== raw && /찔이|떡지방|겉박스|포장|반반|선입선출|주의|부탁|참고/.test(l));
+    msgExtraLines.slice(0, 2).forEach(el => {
+        const shortEl = el.length > 28 ? el.slice(0, 28) + '…' : el;
+        if (!conds.includes(shortEl)) conds.push(shortEl);
+    });
+
+    return conds.length > 0 ? conds.join(' · ') : '일반 출고';
+}
+
+function collectTodayOrderedItemShipments() {
+    const orders = getFilteredOrderList(true);
+    const byItem = {};
+
+    orders.forEach(ord => {
+        const fullTxt = ord.displayContent || ord.content || '';
+        if (/취소|삭제|빼달|패스/.test(fullTxt) && !/반품/.test(fullTxt)) return;
+
+        const lines = fullTxt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        let msgDefaultBrand = '재고우선';
+        if (/대산꺼로|대산으로/.test(fullTxt)) msgDefaultBrand = '대산';
+        else if (/포크로|농협/.test(fullTxt)) msgDefaultBrand = '포크';
+        else if (/정담/.test(fullTxt)) msgDefaultBrand = '정담';
+        else if (/황금/.test(fullTxt)) msgDefaultBrand = '황금';
+        else if (/토레인/.test(fullTxt)) msgDefaultBrand = '토레인';
+
+        lines.forEach(line => {
+            if (/반품|취소|삭제|빼달|패스/.test(line)) return;
+            const parsedList = typeof parseOrderLineQuantities === 'function' ? parseOrderLineQuantities(line) : [];
+            if (!parsedList || parsedList.length === 0) return;
+
+            const lineMaker = detectExplicitMakerOnly(line);
+            const maker = lineMaker !== '재고우선' ? lineMaker : msgDefaultBrand;
+            const conditionText = extractShipmentConditionsFromLine(line, fullTxt);
+            const clientLabel = ord.clientName || ord.officialName || '미확인거래처';
+
+            parsedList.forEach(p => {
+                const itemKey = p.key;
+                if (!byItem[itemKey]) byItem[itemKey] = [];
+                const qtyLabel = p.label || (p.boxes > 0 ? `${p.boxes}박` : `${p.packs}개`);
+                byItem[itemKey].push({
+                    clientName: clientLabel,
+                    qtyLabel,
+                    boxes: Number(p.boxes) || 0,
+                    packs: Number(p.packs) || 0,
+                    maker,
+                    conditionText,
+                    rawLine: line
+                });
+            });
+        });
+    });
+
+    return byItem;
+}
+
+function selectLooseShipmentItem(itemName) {
+    selectedLooseShipmentItem = itemName || '';
+    renderLooseItemShipmentView();
+}
+
+function renderLooseItemShipmentView() {
+    const btnWrap = document.getElementById('looseOrderedItemButtons');
+    const selEl = document.getElementById('looseOrderedItemSelect');
+    const tbody = document.getElementById('looseItemShipmentTableBody');
+    const summaryBadge = document.getElementById('looseItemShipmentSummaryBadge');
+    if (!btnWrap || !selEl || !tbody) return;
+
+    const byItem = collectTodayOrderedItemShipments();
+    const orderedItemNames = Object.keys(byItem);
+
+    if (orderedItemNames.length === 0) {
+        btnWrap.innerHTML = `<span style="font-size:11.5px; color:#64748b;">선택한 날짜에 발주 들어온 품명이 없습니다.</span>`;
+        selEl.innerHTML = `<option value="">-- 발주 품명 없음 --</option>`;
+        selectedLooseShipmentItem = '';
+        if (summaryBadge) summaryBadge.innerText = '0건';
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:12px; color:#64748b;">그날 발주 들어온 품명이 없어 표시할 출고 내역이 없습니다.</td></tr>`;
+        return;
+    }
+
+    if (!selectedLooseShipmentItem || !byItem[selectedLooseShipmentItem]) {
+        selectedLooseShipmentItem = orderedItemNames[0];
+    }
+
+    selEl.innerHTML = orderedItemNames
+        .map(nm => `<option value="${escapeHtml(nm)}" ${nm === selectedLooseShipmentItem ? 'selected' : ''}>${escapeHtml(nm)} (${byItem[nm].length}건)</option>`)
+        .join('');
+
+    btnWrap.innerHTML = orderedItemNames
+        .map(nm => {
+            const activeCls = nm === selectedLooseShipmentItem ? 'active' : '';
+            return `<button type="button" class="sort-btn ${activeCls}" onclick="selectLooseShipmentItem('${escapeHtml(nm)}')">${escapeHtml(nm)} (${byItem[nm].length})</button>`;
+        })
+        .join('');
+
+    const rows = byItem[selectedLooseShipmentItem] || [];
+    const totalBoxes = rows.reduce((acc, r) => acc + (r.boxes || 0), 0);
+    const totalLoose = rows.reduce((acc, r) => acc + (r.packs || 0), 0);
+    const makerCounts = {};
+    rows.forEach(r => { makerCounts[r.maker] = (makerCounts[r.maker] || 0) + 1; });
+    const makerSummary = Object.keys(makerCounts).map(k => `${k} ${makerCounts[k]}건`).join(' · ');
+
+    if (summaryBadge) {
+        const looseTxt = totalLoose > 0 ? ` · 낱개/소분 ${totalLoose}건` : '';
+        summaryBadge.innerText = `[${selectedLooseShipmentItem}] 총 ${rows.length}건 · ${totalBoxes}박스${looseTxt} (${makerSummary})`;
+    }
+
+    tbody.innerHTML = '';
+    rows.forEach(r => {
+        const isStockFirst = r.maker === '재고우선';
+        const makerBadge = isStockFirst
+            ? `<span class="badge b-other">재고우선</span>`
+            : `<span class="badge b-order">${escapeHtml(r.maker)}</span>`;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><b>${escapeHtml(r.clientName)}</b></td>
+            <td><b>${escapeHtml(r.qtyLabel)}</b></td>
+            <td>${makerBadge}</td>
+            <td style="font-size:11.5px; color:#111827;">${escapeHtml(r.conditionText)} <small style="color:#64748b;">(${escapeHtml(r.rawLine)})</small></td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function copySelectedLooseItemShipmentText() {
+    const byItem = collectTodayOrderedItemShipments();
+    const rows = byItem[selectedLooseShipmentItem] || [];
+    if (!selectedLooseShipmentItem || rows.length === 0) {
+        alert('복사할 품목 출고 내역이 없습니다.');
+        return;
+    }
+    const lines = [`[${selectedLooseShipmentItem} 출고 내역 (${rows.length}건)]`];
+    rows.forEach(r => {
+        lines.push(`• ${r.clientName} | ${r.qtyLabel} | 메이커: ${r.maker} | 조건: ${r.conditionText}`);
+    });
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        alert(`[${selectedLooseShipmentItem}] 출고 내역이 복사되었습니다!`);
+    });
+}
+
+function downloadSelectedLooseItemShipmentCsv() {
+    const byItem = collectTodayOrderedItemShipments();
+    const rows = byItem[selectedLooseShipmentItem] || [];
+    if (!selectedLooseShipmentItem || rows.length === 0) {
+        alert('다운로드할 품목 출고 내역이 없습니다.');
+        return;
+    }
+    let csv = "\uFEFF품목,거래처,수량,메이커,출고조건,원문\n";
+    rows.forEach(r => {
+        csv += `"${selectedLooseShipmentItem}","${r.clientName}","${r.qtyLabel}","${r.maker}","${r.conditionText.replace(/"/g, '""')}","${r.rawLine.replace(/"/g, '""')}"\n`;
+    });
+    downloadBlob(csv, `미트포앤_${selectedLooseShipmentItem}_출고내역.csv`);
+}
+
+const _origRenderLooseItemsPage = renderLooseItemsPage;
+renderLooseItemsPage = function() {
+    _origRenderLooseItemsPage();
+    renderLooseItemShipmentView();
+};
+
+window.selectLooseShipmentItem = selectLooseShipmentItem;
+window.renderLooseItemShipmentView = renderLooseItemShipmentView;
+window.copySelectedLooseItemShipmentText = copySelectedLooseItemShipmentText;
+window.downloadSelectedLooseItemShipmentCsv = downloadSelectedLooseItemShipmentCsv;

@@ -229,7 +229,7 @@
       }
 
       const rawList = await res.json();
-      const list = Array.isArray(rawList) ? rawList : [];
+      const list = Array.isArray(rawList) ? rawList : (rawList && (rawList.logs || rawList.messages || rawList.items || rawList.data)) || [];
       window.mfIncomingKakaoLogs = list;
       try {
         var roomLogs = list.filter(function (x) { return x && /(매입|직원)/.test(String(x.room || "")); }).slice(-400);
