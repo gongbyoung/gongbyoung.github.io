@@ -1308,6 +1308,149 @@
     .mf-bottom-tabbar-btn .tb-lbl { font-size: 12px; }
   }
 </style>
+
+<style id="mfCompactIconUiStyle">
+  /* =========================================================================
+     [모바일/전체 상단 아이콘화 · 설명문 축소 · 본문 데이터 우선 노출]
+     ========================================================================= */
+  @media (max-width: 900px) {
+    body {
+      font-size: 13px !important;
+      line-height: 1.4 !important;
+      padding: 4px 4px 66px 4px !important;
+    }
+
+    /* 상단 헤더 초슬림 한 줄 배치 */
+    .app-header.mf-minimal-header {
+      padding: 5px 8px !important;
+      gap: 4px 6px !important;
+      flex-wrap: nowrap !important;
+    }
+    .mf-header-date-wrap {
+      width: auto !important;
+      min-width: 0 !important;
+      gap: 4px !important;
+    }
+    .mf-header-date-label {
+      font-size: 11.5px !important;
+    }
+    .mf-header-date-wrap input[type="date"] {
+      min-height: 30px !important;
+      height: 30px !important;
+      font-size: 12.5px !important;
+      padding: 2px 6px !important;
+      max-width: 132px !important;
+    }
+    .mf-header-meta-wrap {
+      width: auto !important;
+      gap: 4px !important;
+      margin-left: auto !important;
+    }
+    .app-header.mf-minimal-header .pill-time,
+    .app-header.mf-minimal-header .user-session-pill {
+      font-size: 11px !important;
+      padding: 3px 6px !important;
+    }
+
+    /* 카드 및 상단 컨트롤 영역 압축 */
+    .tab-page {
+      padding: 6px 6px !important;
+    }
+    .section-card {
+      padding: 9px 10px !important;
+      margin-bottom: 8px !important;
+      border-radius: 10px !important;
+    }
+    .section-card h3 {
+      font-size: 14px !important;
+      margin-bottom: 4px !important;
+    }
+    .section-card p,
+    .filter-bar > div > span[style*="font-size:11px"] {
+      font-size: 11px !important;
+      line-height: 1.3 !important;
+      margin-bottom: 4px !important;
+    }
+
+    /* 필터바 가로 스크롤/컴팩트 배치로 세로 높이 절감 */
+    .filter-bar {
+      padding: 5px 7px !important;
+      margin-bottom: 6px !important;
+      gap: 5px !important;
+    }
+    .filter-group {
+      gap: 4px !important;
+    }
+    .sort-btn-group {
+      gap: 3px !important;
+    }
+
+    /* 버튼·입력창 크기 축소 (과도한 20px/50px 여백 제거) */
+    .btn, .sort-btn, .hdr-icon-btn, .dev-btn {
+      font-size: 11.5px !important;
+      min-height: 32px !important;
+      height: auto !important;
+      padding: 4px 8px !important;
+      border-radius: 6px !important;
+    }
+    .btn.sm {
+      font-size: 11px !important;
+      min-height: 30px !important;
+      padding: 3px 7px !important;
+    }
+    input[type="text"],
+    input[type="password"],
+    input[type="date"],
+    input[type="search"],
+    input[type="number"],
+    select,
+    .hdr-input,
+    .hdr-select {
+      font-size: 12px !important;
+      min-height: 34px !important;
+      padding: 4px 8px !important;
+      border-radius: 6px !important;
+    }
+    textarea {
+      font-size: 12px !important;
+      padding: 7px 8px !important;
+      height: 110px !important;
+    }
+
+    /* 표 가독성 및 밀도 */
+    table th {
+      font-size: 11px !important;
+      padding: 5px 5px !important;
+    }
+    table td {
+      font-size: 12px !important;
+      padding: 5px 5px !important;
+      line-height: 1.32 !important;
+    }
+
+    /* 하단 탭바 슬림화 */
+    .mf-bottom-tabbar {
+      padding: 3px 4px !important;
+    }
+    .mf-bottom-tabbar-btn {
+      min-width: 58px !important;
+      min-height: 40px !important;
+      padding: 3px 5px !important;
+    }
+    .mf-bottom-tabbar-btn .tb-num {
+      font-size: 9.5px !important;
+    }
+    .mf-bottom-tabbar-btn .tb-lbl {
+      font-size: 10.5px !important;
+    }
+    .mf-tabbar-util-btn {
+      min-height: 40px !important;
+      padding: 4px 7px !important;
+      font-size: 11px !important;
+    }
+  }
+</style>
+
 </head>
 <body class="ui-desktop">
 
@@ -1364,9 +1507,7 @@
                     <button type="button" id="btnPage1ResetBrowser" class="btn red sm" style="display:none;" onclick="clearSavedBrowserData()">🗑️ 브라우저 초기화</button>
                 </div>
             </div>
-            <p style="margin-bottom:10px;">
-                • 페이지에 접속하면 비공개 저장소(<b>gongbyoung/Private</b>)의 3개 대화방 카톡 데이터를 <b>버튼 누를 필요 없이 즉시 자동으로 불러와 실행</b>하며, 1분마다 최신 내역으로 자동 갱신됩니다.
-            </p>
+            <p style="margin-bottom:6px;">🔄 <b>gongbyoung/Private</b> 자동 동기화 (1분 주기)</p>
             <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:#f8fafc; padding:12px 14px; border:1px solid var(--border); border-radius:10px;">
                 <label for="ghSyncDaysSelect" style="font-weight:800; color:var(--primary); font-size:15.5px;">📅 자동 조회 기간:</label>
                 <select id="ghSyncDaysSelect" onchange="loadKakaoFromPrivateGithub(true)" style="flex:1; min-width:170px; background:#fff;">
@@ -1397,9 +1538,7 @@
 
         <div class="section-card">
             <h3>📦 2단계: 매입방·직원방 카톡 재고현황 자동 연동</h3>
-            <p style="margin-bottom:8px;">
-                • <b>매입방</b> 또는 <b>직원방</b>에 공유되는 최신 <b>일일 재고현황</b> 카톡 메시지를 자동으로 감지해 잔여재고표와 창고랙에 즉시 반영합니다.
-            </p>
+            <p style="margin-bottom:6px;">📦 매입·직원방 일일 재고현황 자동 반영</p>
             <div id="stockAutoSyncStatus" style="padding:10px 12px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:9px; color:#047857; font-weight:800; font-size:14.5px; margin-bottom:10px;">
                 ⏳ 매입방·직원방 최신 재고현황 카톡 자동 확인 중...
             </div>
@@ -1420,9 +1559,7 @@
                 </div>
                 <button type="button" class="btn gray sm" onclick="clearAllLearnedOrderExcludeRules()">전체 규칙 초기화</button>
             </div>
-            <p style="margin:0 0 8px 0; font-size:11.5px; color:#475569;">
-                • 발주목록에서 <b>[✕]</b>로 뺀 건의 <b>납품일(targetDeliveryDate) + 거래처 + 정규화 본문</b> 패턴이 알고리즘에 저장되어, 같은 납품일에 동일 내용이 들어오면 자동으로 제외됩니다. 잘못 뺀 규칙은 체크 해제하거나 <b>되돌리기(삭제)</b>로 복구할 수 있습니다.
-            </p>
+            <p style="margin:0 0 6px 0; font-size:11px; color:#475569;">✕ 제외 항목 동일 납품일 자동제외 규칙</p>
             <div class="table-wrap" style="max-height:220px;">
                 <table>
                     <thead>
@@ -1444,9 +1581,7 @@
 
         <div class="section-card">
             <h3>🏢 3단계: 거래처 목록 CSV 관리 (로컬 `clients.csv` 병합 & VWorld 지도 주소 연동)</h3>
-            <p>
-                • 대외비 보호를 위해 기본 코드에는 상호·별명만 들어 있습니다. 사내 <code>clients.csv</code> 파일을 선택하시면 상세 주소·전화번호·출입비번과 VWorld 지도 좌표가 즉시 연결됩니다.
-            </p>
+            <p>📍 거래처 주소·좌표 연동 (<code>clients.csv</code>)</p>
             <div class="filter-group" style="margin-bottom:8px;">
                 <input type="text" id="githubCsvUrl" style="flex:1; min-width:200px;" placeholder="https://raw.githubusercontent.com/...">
                 <button class="btn" onclick="loadCsvFromGithub()">🌐 외부 CSV URL 불러오기</button>
@@ -1574,9 +1709,9 @@
                     <span id="todayOrderVolumeSummaryBadge" class="badge b-client">0개 품목 · 총 0박스</span>
                 </div>
                 <div class="filter-group">
-                    <button type="button" class="btn orange sm" onclick="copyKakaoOrderCheckText()">💬 발주체크 카톡복사</button>
-                    <button type="button" class="btn green sm" onclick="downloadTodayOrderVolumeCsv()">📥 금일 발주량 CSV</button>
-                    <button type="button" class="btn gray sm" onclick="renderTodayOrderVolumeTable()">🔄 새로고침</button>
+                    <button type="button" class="btn orange sm" onclick="copyKakaoOrderCheckText()">💬 발주체크</button>
+                    <button type="button" class="btn green sm" onclick="downloadTodayOrderVolumeCsv()">📥 CSV</button>
+                    <button type="button" class="btn gray sm" onclick="renderTodayOrderVolumeTable()">🔄</button>
                 </div>
             </div>
             <div class="table-wrap">
@@ -1605,10 +1740,10 @@
         <div class="filter-bar">
             <div>
                 <span id="orderStats" style="font-weight:bold; color:var(--primary); font-size:13.5px;">📋 조회된 내역: 0건</span>
-                <span style="font-size:11px; color:#555; margin-left:6px;">(💡 헤더 <b>[🚚당 / ⏭익]</b> 클릭 시 당일 ↔ 익일 전환 · 중복제거 및 ●추가 자동병합)</span>
+                <span style="font-size:10.5px; color:#555; margin-left:4px;">🚚당/⏭익 · ⏮전일 · ✕</span>
             </div>
             <div class="filter-group">
-                <button class="btn green sm" onclick="downloadOrdersCsv()">📥 발주목록 CSV 저장</button>
+                <button class="btn green sm" onclick="downloadOrdersCsv()">📥 CSV</button>
             </div>
         </div>
         <div class="filter-bar" style="background:#f8fafc; border:1px solid #cbd5e1; margin-bottom:10px;">
@@ -1645,10 +1780,10 @@
                     <button type="button" id="btnLooseGroupItem" class="sort-btn" onclick="setLooseGroupMode('item')">🥩 품목별</button>
                     <button type="button" id="btnLooseGroupVehicle" class="sort-btn" onclick="setLooseGroupMode('vehicle')">🚚 호차별</button>
                 </div>
-                <button type="button" class="btn sm" style="background:#0284c7;" onclick="togglePhotoWeighinPanel()">📸 계근사진 OCR 추가</button>
-                <button type="button" class="btn gray sm" onclick="clearLooseChecks()">☑️ 체크초기화</button>
-                <button type="button" class="btn orange sm" onclick="copyKakaoLooseListText()">📋 카톡용 복사</button>
-                <button type="button" class="btn green sm" onclick="downloadLooseCsv()">📥 낱개·계근 CSV</button>
+                <button type="button" class="btn sm" style="background:#0284c7;" onclick="togglePhotoWeighinPanel()">📸 OCR</button>
+                <button type="button" class="btn gray sm" onclick="clearLooseChecks()">☑️ 해제</button>
+                <button type="button" class="btn orange sm" onclick="copyKakaoLooseListText()">📋 복사</button>
+                <button type="button" class="btn green sm" onclick="downloadLooseCsv()">📥 CSV</button>
             </div>
         </div>
 
@@ -1731,10 +1866,10 @@
                     <span id="inboundRoomSummaryBadge" class="badge b-weight">대기 0건 · 기록 0건</span>
                 </div>
                 <div class="filter-group">
-                    <button type="button" class="btn green sm" onclick="copyPurchaseRecordText()">📋 매입기록 카톡복사</button>
-                    <button type="button" class="btn sm" onclick="downloadPurchaseRecordCsv()">📥 매입기록 CSV</button>
-                    <button type="button" class="btn gray sm" onclick="restoreExcludedPurchaseItems()">↩️ 제외복원</button>
-                    <button type="button" class="btn sm" onclick="document.getElementById('inboundTxtFileInput').click()">📄 매입.txt 불러오기</button>
+                    <button type="button" class="btn green sm" onclick="copyPurchaseRecordText()">📋 복사</button>
+                    <button type="button" class="btn sm" onclick="downloadPurchaseRecordCsv()">📥 CSV</button>
+                    <button type="button" class="btn gray sm" onclick="restoreExcludedPurchaseItems()">↩️ 복원</button>
+                    <button type="button" class="btn sm" onclick="document.getElementById('inboundTxtFileInput').click()">📄 매입.txt</button>
                     <input type="file" id="inboundTxtFileInput" accept=".txt" style="display:none;" onchange="loadRawChatFileForRoom('매입', event)">
                 </div>
             </div>
@@ -1806,10 +1941,10 @@
                     <span id="staffNoticeCountBadge" class="badge b-client">0건</span>
                 </div>
                 <div class="filter-group">
-                    <button type="button" class="btn green sm" onclick="copyStaffClassifiedText()">📋 분류목록 카톡복사</button>
-                    <button type="button" class="btn sm" onclick="downloadStaffClassifiedCsv()">📥 분류목록 CSV</button>
-                    <button type="button" class="btn gray sm" onclick="restoreHiddenStaffNotices()">제외된 항목 복원</button>
-                    <button type="button" class="btn sm" onclick="document.getElementById('staffTxtFileInput').click()">📄 직원.txt 불러오기</button>
+                    <button type="button" class="btn green sm" onclick="copyStaffClassifiedText()">📋 복사</button>
+                    <button type="button" class="btn sm" onclick="downloadStaffClassifiedCsv()">📥 CSV</button>
+                    <button type="button" class="btn gray sm" onclick="restoreHiddenStaffNotices()">↩️ 복원</button>
+                    <button type="button" class="btn sm" onclick="document.getElementById('staffTxtFileInput').click()">📄 직원.txt</button>
                     <input type="file" id="staffTxtFileInput" accept=".txt" style="display:none;" onchange="loadRawChatFileForRoom('직원', event)">
                 </div>
             </div>
@@ -1877,9 +2012,9 @@
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:7px;">
                 <h3 style="margin:0;">🚚 1~6호차 기사 설정 및 냉장창고 경유 선택</h3>
                 <div class="filter-group">
-                    <button class="btn orange sm" onclick="autoDispatchByZoneAndRoute(true)">🧭 권역·동선별 스마트 자동배차</button>
-                    <button class="btn gray sm" onclick="resetCurrentDispatch()">🔄 배차 초기화</button>
-                    <button class="btn green sm" onclick="downloadDispatchCsv()">📥 당일 배차·동선표 CSV 저장</button>
+                    <button class="btn orange sm" onclick="autoDispatchByZoneAndRoute(true)">🧭 자동배차</button>
+                    <button class="btn gray sm" onclick="resetCurrentDispatch()">🔄 초기화</button>
+                    <button class="btn green sm" onclick="downloadDispatchCsv()">📥 배차CSV</button>
                 </div>
             </div>
             <div class="vehicle-config-grid" id="vehicleConfigGrid"></div>
@@ -2174,15 +2309,15 @@
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
-<script src="js/1_state_utils.js?v=20261201j"></script>
-<script src="js/2_auth_admin.js?v=20261201j"></script>
-<script src="js/3_kakao_parser.js?v=20261201j"></script>
-<script src="js/4_orders_loose.js?v=20261201j"></script>
-<script src="js/5_stock_barcode.js?v=20261201j"></script>
-<script src="js/6_excel_stock_page.js?v=20261201j"></script>
-<script src="js/7_dispatch_map.js?v=20261201j"></script>
-<script src="js/8_bgm_nav_init.js?v=20261201j"></script>
-<script src="js/9_kakao_github_sync.js?v=20261201j"></script>
+<script src="js/1_state_utils.js?v=20261201k"></script>
+<script src="js/2_auth_admin.js?v=20261201k"></script>
+<script src="js/3_kakao_parser.js?v=20261201k"></script>
+<script src="js/4_orders_loose.js?v=20261201k"></script>
+<script src="js/5_stock_barcode.js?v=20261201k"></script>
+<script src="js/6_excel_stock_page.js?v=20261201k"></script>
+<script src="js/7_dispatch_map.js?v=20261201k"></script>
+<script src="js/8_bgm_nav_init.js?v=20261201k"></script>
+<script src="js/9_kakao_github_sync.js?v=20261201k"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');
