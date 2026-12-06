@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#c41e3a">
+  <title>미트포앤 발주 및 재고 관리 마스터</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script type="module" crossorigin src="./assets/index-BtIkoT8q.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BW-g37k7.css">
+</head>
+<body>
+  <!-- 1. 보안 로그인 화면 -->
+  <div id="login-screen">
+    <div class="login-box">
+      <div class="brand-badge">MEATPOAN ERP</div>
+      <h1>🥩 미트포앤 마스터</h1>
+      <p>창고·발주·배차 통합 관리 시스템</p>
+      <input type="password" id="pw" maxlength="6" placeholder="••••" inputmode="numeric">
+      <button id="loginBtn">시스템 접속 (초기: 1234)</button>
+    </div>
+  </div>
+
+  <!-- 2. 메인 앱 셸 -->
+  <div id="app" style="display:none;">
+    <header class="app-header">
+      <div class="header-left">
+        <h1>🥩 미트포앤 발주·재고</h1>
+        <span id="date-indicator" class="header-sub"></span>
+      </div>
+      <div class="header-actions">
+        <button id="barcodeQuickBtn" class="icon-btn" title="바코드 스캔">📷</button>
+        <button id="homeBtn" class="icon-btn" title="종합 현황">🏠</button>
+      </div>
+    </header>
+
+    <!-- 5대 마스터 모듈 탭 내비게이션 -->
+    <div class="tabs" id="mainTabs">
+      <div class="tab active" data-tab="ingest">1.카톡수집</div>
+      <div class="tab" data-tab="orders">2.발주·계근</div>
+      <div class="tab" data-tab="route">3.6호차배차</div>
+      <div class="tab" data-tab="stock">4.재고·추천</div>
+      <div class="tab" data-tab="settings">5.바코드·설정</div>
+    </div>
+
+    <!-- 동적 메인 콘텐츠 영역 -->
+    <div class="content" id="mainView"></div>
+  </div>
+
+  <!-- HID 블루투스/OTG 바코드 스캐너 상시 수신 인디케이터 (토스트) -->
+  <div id="toast-container"></div>
+
+</body>
+</html>

@@ -1,0 +1,168 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.meatpoan.gb"
+4    android:versionCode="3"
+5    android:versionName="1.0.3" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="23"
+9        android:targetSdkVersion="35" />
+10
+11    <!-- 안드로이드 폰 하드웨어(카메라 바코드 스캔, 네트워크, 파일 접근) 권한 설정 -->
+12    <uses-permission android:name="android.permission.INTERNET" />
+12-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:40:5-67
+12-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:40:22-64
+13    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+13-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:41:5-79
+13-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:41:22-76
+14    <uses-permission android:name="android.permission.CAMERA" />
+14-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:42:5-65
+14-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:42:22-62
+15
+16    <uses-feature
+16-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:43:5-85
+17        android:name="android.hardware.camera"
+17-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:43:19-57
+18        android:required="false" />
+18-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:43:58-82
+19
+20    <permission
+20-->[androidx.core:core:1.15.0] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\5f51ed623ec66baebfa6a053fe8a8b2a\transformed\core-1.15.0\AndroidManifest.xml:22:5-24:47
+21        android:name="com.meatpoan.gb.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+21-->[androidx.core:core:1.15.0] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\5f51ed623ec66baebfa6a053fe8a8b2a\transformed\core-1.15.0\AndroidManifest.xml:23:9-81
+22        android:protectionLevel="signature" />
+22-->[androidx.core:core:1.15.0] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\5f51ed623ec66baebfa6a053fe8a8b2a\transformed\core-1.15.0\AndroidManifest.xml:24:9-44
+23
+24    <uses-permission android:name="com.meatpoan.gb.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+24-->[androidx.core:core:1.15.0] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\5f51ed623ec66baebfa6a053fe8a8b2a\transformed\core-1.15.0\AndroidManifest.xml:26:5-97
+24-->[androidx.core:core:1.15.0] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\5f51ed623ec66baebfa6a053fe8a8b2a\transformed\core-1.15.0\AndroidManifest.xml:26:22-94
+25
+26    <application
+26-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:4:5-37:19
+27        android:allowBackup="true"
+27-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:5:9-35
+28        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+28-->[androidx.core:core:1.15.0] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\5f51ed623ec66baebfa6a053fe8a8b2a\transformed\core-1.15.0\AndroidManifest.xml:28:18-86
+29        android:extractNativeLibs="false"
+30        android:icon="@mipmap/ic_launcher"
+30-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:6:9-43
+31        android:label="@string/app_name"
+31-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:7:9-41
+32        android:roundIcon="@mipmap/ic_launcher_round"
+32-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:8:9-54
+33        android:supportsRtl="true"
+33-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:9:9-35
+34        android:theme="@style/AppTheme"
+34-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:11:9-40
+35        android:usesCleartextTraffic="true" >
+35-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:10:9-44
+36        <activity
+36-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:13:9-26:20
+37            android:name="com.meatpoan.app.MainActivity"
+37-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:15:13-41
+38            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation"
+38-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:14:13-140
+39            android:exported="true"
+39-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:19:13-36
+40            android:label="@string/title_activity_main"
+40-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:16:13-56
+41            android:launchMode="singleTask"
+41-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:18:13-44
+42            android:theme="@style/AppTheme.NoActionBarLaunch" >
+42-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:17:13-62
+43            <intent-filter>
+43-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:21:13-24:29
+44                <action android:name="android.intent.action.MAIN" />
+44-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:22:17-69
+44-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:22:25-66
+45
+46                <category android:name="android.intent.category.LAUNCHER" />
+46-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:23:17-77
+46-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:23:27-74
+47            </intent-filter>
+48        </activity>
+49
+50        <provider
+51            android:name="androidx.core.content.FileProvider"
+51-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:29:13-62
+52            android:authorities="com.meatpoan.gb.fileprovider"
+52-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:30:13-64
+53            android:exported="false"
+53-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:31:13-37
+54            android:grantUriPermissions="true" >
+54-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:32:13-47
+55            <meta-data
+55-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:33:13-35:64
+56                android:name="android.support.FILE_PROVIDER_PATHS"
+56-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:34:17-67
+57                android:resource="@xml/file_paths" />
+57-->E:\graphic\Antigravity\Ordering&Inventory\android\app\src\main\AndroidManifest.xml:35:17-51
+58        </provider>
+59        <provider
+59-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\455628e39230ce08b70f281b4ac99c3c\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
+60            android:name="androidx.startup.InitializationProvider"
+60-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\455628e39230ce08b70f281b4ac99c3c\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
+61            android:authorities="com.meatpoan.gb.androidx-startup"
+61-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\455628e39230ce08b70f281b4ac99c3c\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
+62            android:exported="false" >
+62-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\455628e39230ce08b70f281b4ac99c3c\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
+63            <meta-data
+63-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\455628e39230ce08b70f281b4ac99c3c\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
+64                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+64-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\455628e39230ce08b70f281b4ac99c3c\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
+65                android:value="androidx.startup" />
+65-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\455628e39230ce08b70f281b4ac99c3c\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
+66            <meta-data
+66-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\2086035d7e747a32c2be40e6ed7f404e\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:29:13-31:52
+67                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+67-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\2086035d7e747a32c2be40e6ed7f404e\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:30:17-78
+68                android:value="androidx.startup" />
+68-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\2086035d7e747a32c2be40e6ed7f404e\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:31:17-49
+69            <meta-data
+69-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
+70                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+70-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
+71                android:value="androidx.startup" />
+71-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
+72        </provider>
+73
+74        <receiver
+74-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
+75            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+75-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
+76            android:directBootAware="false"
+76-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
+77            android:enabled="true"
+77-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
+78            android:exported="true"
+78-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
+79            android:permission="android.permission.DUMP" >
+79-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
+80            <intent-filter>
+80-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
+81                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+81-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
+81-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
+82            </intent-filter>
+83            <intent-filter>
+83-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
+84                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+84-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
+84-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
+85            </intent-filter>
+86            <intent-filter>
+86-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
+87                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+87-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
+87-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
+88            </intent-filter>
+89            <intent-filter>
+89-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
+90                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+90-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
+90-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kjm70\.gradle\caches\8.11.1\transforms\0f3d68271fd414f74f11a6a9c308b287\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
+91            </intent-filter>
+92        </receiver>
+93    </application>
+94
+95</manifest>

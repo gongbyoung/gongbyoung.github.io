@@ -1,0 +1,7 @@
+#Mon Nov 23 01:35:23 KST 2026
+base.0=E\:\\graphic\\Antigravity\\Ordering&Inventory\\android\\app\\build\\intermediates\\dex\\release\\mergeDexRelease\\classes.dex
+base.1=E\:\\graphic\\Antigravity\\Ordering&Inventory\\android\\app\\build\\intermediates\\global_synthetics_dex\\release\\mergeReleaseGlobalSynthetics\\classes.dex
+path.0=classes.dex
+path.1=classes.dex
+renamed.0=classes.dex
+renamed.1=classes2.dex

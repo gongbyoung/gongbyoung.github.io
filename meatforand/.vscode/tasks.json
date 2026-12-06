@@ -1,0 +1,35 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "★ 1. 스마트폰 무선 직통 설치 서버 켜기 (압축 없이 바로 설치)",
+      "type": "npm",
+      "script": "apk:serve",
+      "problemMatcher": [],
+      "isBackground": true
+    },
+    {
+      "label": "★ 2. 안드로이드 폰 설치용 APK 새로 만들기 (원클릭 빌드)",
+      "type": "npm",
+      "script": "apk:build",
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "3. 실시간 화면 수정·미리보기 서버 켜기 (Vite Dev)",
+      "type": "npm",
+      "script": "dev",
+      "problemMatcher": [],
+      "isBackground": true
+    },
+    {
+      "label": "4. Android Studio 열기 (USB 연결 시 폰에 바로 꽂기)",
+      "type": "npm",
+      "script": "cap:open",
+      "problemMatcher": []
+    }
+  ]
+}

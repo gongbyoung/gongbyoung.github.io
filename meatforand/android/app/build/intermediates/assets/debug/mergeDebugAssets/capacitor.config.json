@@ -1,0 +1,6 @@
+{
+	"appId": "com.meatpoan.app",
+	"appName": "미트포앤 발주재고",
+	"webDir": "dist",
+	"bundledWebRuntime": false
+}
