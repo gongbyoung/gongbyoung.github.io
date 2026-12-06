@@ -1459,7 +1459,23 @@ function collectTodayOrderedItemShipments() {
 
         lines.forEach(line => {
             if (/반품|취소|삭제|빼달|패스/.test(line)) return;
-            const parsedList = typeof parseOrderLineQuantities === 'function' ? parseOrderLineQuantities(line) : [];
+            let parsedList = typeof parseOrderLineQuantities === 'function' ? parseOrderLineQuantities(line) : [];
+            if (!parsedList || parsedList.length === 0) {
+                // 품목 사전에 없더라도 '품목명 + 수량단위' 형태가 있으면 누락 없이 취합
+                const fb = line.match(/^([가-힣A-Za-z0-9()\/\-\s]{1,22}?)\s+(\d+(?:\.\d+)?)\s*(박스|빡스|박|box|팩|펙|판|봉지|봉|덩어리|덩이|kg|키로|킬로|개|통|망|포|근|마리분|마리)(?![a-zA-Z가-힣])/i);
+                if (fb) {
+                    const itemNameRaw = fb[1].replace(/^[■●\*\-\d\.\s]+/, '').trim() || '기타품목';
+                    const qVal = parseFloat(fb[2]) || 0;
+                    const unit = fb[3];
+                    const isBox = /^(박스|빡스|박|box)$/i.test(unit);
+                    parsedList = [{
+                        key: itemNameRaw,
+                        boxes: isBox ? qVal : 0,
+                        packs: isBox ? 0 : qVal,
+                        label: `${qVal}${unit}`
+                    }];
+                }
+            }
             if (!parsedList || parsedList.length === 0) return;
 
             const lineMaker = detectExplicitMakerOnly(line);
@@ -1511,22 +1527,28 @@ function renderLooseItemShipmentView() {
         return;
     }
 
-    if (!selectedLooseShipmentItem || !byItem[selectedLooseShipmentItem]) {
-        selectedLooseShipmentItem = orderedItemNames[0];
+    if (!selectedLooseShipmentItem || (selectedLooseShipmentItem !== '__ALL__' && !byItem[selectedLooseShipmentItem])) {
+        selectedLooseShipmentItem = '__ALL__';
     }
 
-    selEl.innerHTML = orderedItemNames
-        .map(nm => `<option value="${escapeHtml(nm)}" ${nm === selectedLooseShipmentItem ? 'selected' : ''}>${escapeHtml(nm)} (${byItem[nm].length}건)</option>`)
-        .join('');
+    const totalAllRows = orderedItemNames.reduce((acc, nm) => acc + byItem[nm].length, 0);
+    selEl.innerHTML = `<option value="__ALL__" ${selectedLooseShipmentItem === '__ALL__' ? 'selected' : ''}>전체 품목 취합 (${orderedItemNames.length}종 · ${totalAllRows}건)</option>` +
+        orderedItemNames
+            .map(nm => `<option value="${escapeHtml(nm)}" ${nm === selectedLooseShipmentItem ? 'selected' : ''}>${escapeHtml(nm)} (${byItem[nm].length}건)</option>`)
+            .join('');
 
-    btnWrap.innerHTML = orderedItemNames
-        .map(nm => {
-            const activeCls = nm === selectedLooseShipmentItem ? 'active' : '';
-            return `<button type="button" class="sort-btn ${activeCls}" onclick="selectLooseShipmentItem('${escapeHtml(nm)}')">${escapeHtml(nm)} (${byItem[nm].length})</button>`;
-        })
-        .join('');
+    btnWrap.innerHTML = `<button type="button" class="sort-btn ${selectedLooseShipmentItem === '__ALL__' ? 'active' : ''}" onclick="selectLooseShipmentItem('__ALL__')">전체 (${orderedItemNames.length}종)</button>` +
+        orderedItemNames
+            .map(nm => {
+                const activeCls = nm === selectedLooseShipmentItem ? 'active' : '';
+                return `<button type="button" class="sort-btn ${activeCls}" onclick="selectLooseShipmentItem('${escapeHtml(nm)}')">${escapeHtml(nm)} (${byItem[nm].length})</button>`;
+            })
+            .join('');
 
-    const rows = byItem[selectedLooseShipmentItem] || [];
+    const rows = selectedLooseShipmentItem === '__ALL__'
+        ? orderedItemNames.flatMap(nm => byItem[nm].map(r => ({ ...r, _itemName: nm })))
+        : (byItem[selectedLooseShipmentItem] || []).map(r => ({ ...r, _itemName: selectedLooseShipmentItem }));
+
     const totalBoxes = rows.reduce((acc, r) => acc + (r.boxes || 0), 0);
     const totalLoose = rows.reduce((acc, r) => acc + (r.packs || 0), 0);
     const makerCounts = {};
@@ -1534,8 +1556,9 @@ function renderLooseItemShipmentView() {
     const makerSummary = Object.keys(makerCounts).map(k => `${k} ${makerCounts[k]}건`).join(' · ');
 
     if (summaryBadge) {
-        const looseTxt = totalLoose > 0 ? ` · 낱개/소분 ${totalLoose}건` : '';
-        summaryBadge.innerText = `[${selectedLooseShipmentItem}] 총 ${rows.length}건 · ${totalBoxes}박스${looseTxt} (${makerSummary})`;
+        const looseTxt = totalLoose > 0 ? ` · 낱개/소분 ${totalLoose}` : '';
+        const titlePrefix = selectedLooseShipmentItem === '__ALL__' ? '전체 품목' : selectedLooseShipmentItem;
+        summaryBadge.innerText = `[${titlePrefix}] 총 ${rows.length}건 · ${totalBoxes}박스${looseTxt} (${makerSummary})`;
     }
 
     tbody.innerHTML = '';
@@ -1544,9 +1567,12 @@ function renderLooseItemShipmentView() {
         const makerBadge = isStockFirst
             ? `<span class="badge b-other">재고우선</span>`
             : `<span class="badge b-order">${escapeHtml(r.maker)}</span>`;
+        const itemTag = selectedLooseShipmentItem === '__ALL__'
+            ? `<div style="font-size:10.5px; color:#0066cc; font-weight:700;">[${escapeHtml(r._itemName)}]</div>`
+            : '';
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td><b>${escapeHtml(r.clientName)}</b></td>
+            <td>${itemTag}<b>${escapeHtml(r.clientName)}</b></td>
             <td><b>${escapeHtml(r.qtyLabel)}</b></td>
             <td>${makerBadge}</td>
             <td style="font-size:11.5px; color:#111827;">${escapeHtml(r.conditionText)} <small style="color:#64748b;">(${escapeHtml(r.rawLine)})</small></td>
@@ -1557,32 +1583,40 @@ function renderLooseItemShipmentView() {
 
 function copySelectedLooseItemShipmentText() {
     const byItem = collectTodayOrderedItemShipments();
-    const rows = byItem[selectedLooseShipmentItem] || [];
-    if (!selectedLooseShipmentItem || rows.length === 0) {
+    const isAll = !selectedLooseShipmentItem || selectedLooseShipmentItem === '__ALL__';
+    const rows = isAll
+        ? Object.keys(byItem).flatMap(nm => byItem[nm].map(r => ({ ...r, _itemName: nm })))
+        : (byItem[selectedLooseShipmentItem] || []).map(r => ({ ...r, _itemName: selectedLooseShipmentItem }));
+    if (rows.length === 0) {
         alert('복사할 품목 출고 내역이 없습니다.');
         return;
     }
-    const lines = [`[${selectedLooseShipmentItem} 출고 내역 (${rows.length}건)]`];
+    const headerTitle = isAll ? `전체 발주 품목 취합 (${rows.length}건)` : `${selectedLooseShipmentItem} 출고 내역 (${rows.length}건)`;
+    const lines = [`[${headerTitle}]`];
     rows.forEach(r => {
-        lines.push(`• ${r.clientName} | ${r.qtyLabel} | 메이커: ${r.maker} | 조건: ${r.conditionText}`);
+        lines.push(`• ${isAll ? `[${r._itemName}] ` : ''}${r.clientName} | ${r.qtyLabel} | 메이커: ${r.maker} | 조건: ${r.conditionText}`);
     });
     navigator.clipboard.writeText(lines.join('\n')).then(() => {
-        alert(`[${selectedLooseShipmentItem}] 출고 내역이 복사되었습니다!`);
+        alert(`[${headerTitle}]이(가) 복사되었습니다!`);
     });
 }
 
 function downloadSelectedLooseItemShipmentCsv() {
     const byItem = collectTodayOrderedItemShipments();
-    const rows = byItem[selectedLooseShipmentItem] || [];
-    if (!selectedLooseShipmentItem || rows.length === 0) {
+    const isAll = !selectedLooseShipmentItem || selectedLooseShipmentItem === '__ALL__';
+    const rows = isAll
+        ? Object.keys(byItem).flatMap(nm => byItem[nm].map(r => ({ ...r, _itemName: nm })))
+        : (byItem[selectedLooseShipmentItem] || []).map(r => ({ ...r, _itemName: selectedLooseShipmentItem }));
+    if (rows.length === 0) {
         alert('다운로드할 품목 출고 내역이 없습니다.');
         return;
     }
     let csv = "\uFEFF품목,거래처,수량,메이커,출고조건,원문\n";
     rows.forEach(r => {
-        csv += `"${selectedLooseShipmentItem}","${r.clientName}","${r.qtyLabel}","${r.maker}","${r.conditionText.replace(/"/g, '""')}","${r.rawLine.replace(/"/g, '""')}"\n`;
+        csv += `"${r._itemName}","${r.clientName}","${r.qtyLabel}","${r.maker}","${r.conditionText.replace(/"/g, '""')}","${r.rawLine.replace(/"/g, '""')}"\n`;
     });
-    downloadBlob(csv, `미트포앤_${selectedLooseShipmentItem}_출고내역.csv`);
+    const fname = isAll ? '미트포앤_전체품목출고취합.csv' : `미트포앤_${selectedLooseShipmentItem}_출고내역.csv`;
+    downloadBlob(csv, fname);
 }
 
 const _origRenderLooseItemsPage = renderLooseItemsPage;

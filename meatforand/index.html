@@ -2091,10 +2091,13 @@
                 <button type="button" id="btnLooseSortWeight" class="sort-btn" onclick="setLooseSortMode('weight')">⚖️ 무게순</button>
             </div>
         </div>
-        <div class="section-card" style="padding:10px; margin-bottom:10px; border-color:#93c5fd; background:#f8fafc;">
+        <div id="looseTileGrid" class="order-tile-grid"></div>
+
+        <!-- 낱개목록 아래: 전체 발주 품목별 취합 (박스 + 낱개 전체) -->
+        <div class="section-card" style="padding:12px; margin-top:16px; border-color:#93c5fd; background:#f8fafc;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                    <h3 style="margin:0;">📦 그날 발주 품명별 출고 내역 정리</h3>
+                    <h3 style="margin:0;">📦 전체 발주 품목별 취합 (박스 + 낱개 전체)</h3>
                     <span id="looseItemShipmentSummaryBadge" class="badge b-client">0건</span>
                 </div>
                 <div class="filter-group">
@@ -2105,13 +2108,13 @@
             </div>
             <div id="looseOrderedItemButtons" class="sort-btn-group" style="margin-bottom:8px;"></div>
             <p style="margin:0 0 8px 0; font-size:11px; color:#475569;">
-                • 그날 발주 들어온 품명만 자동 표시되며, 메이커가 명시되지 않은 건은 <b>재고우선</b>으로만 표시됩니다.
+                • 낱개뿐만 아니라 <b>박스 + 낱개 + kg 전체 발주 품목</b>을 모두 취합해 보여줍니다. 메이커 미지정 건은 <b>재고우선</b>으로 표시됩니다.
             </p>
-            <div class="table-wrap" style="max-height:260px;">
+            <div class="table-wrap" style="max-height:340px;">
                 <table>
                     <thead>
                         <tr>
-                            <th style="width:140px;">거래처</th>
+                            <th style="width:140px;">거래처 (품명)</th>
                             <th style="width:95px;">수량</th>
                             <th style="width:105px;">메이커</th>
                             <th>출고 조건 및 요청사항</th>
@@ -2123,7 +2126,6 @@
                 </table>
             </div>
         </div>
-        <div id="looseTileGrid" class="order-tile-grid"></div>
     </div>
 
     <!-- ==================== [페이지 4: 재고정리·창고랙 → 매입방 매입기록 목록] ==================== -->
