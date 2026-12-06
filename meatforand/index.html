@@ -1449,6 +1449,242 @@
       font-size: 11px !important;
     }
   }
+
+  /* =========================================================================
+     [Apple DESIGN.md 시스템 테마 레이어]
+     - Canvas: #f5f5f7 (Parchment) / #ffffff (Pure White) / #fafafc (Pearl)
+     - Action Blue: #0066cc (Focus #0071e3) / Ink: #1d1d1f / Hairline: #e0e0e0
+     - Radii: 8px(Utility/Input) · 18px(Card) · 9999px(Pill)
+     - Frosted Chrome: saturate(180%) blur(20px)
+     ========================================================================= */
+  :root {
+    --primary: #0066cc !important;
+    --primary-focus: #0071e3 !important;
+    --primary-light: #e8f2ff !important;
+    --bg: #f5f5f7 !important;
+    --card: #ffffff !important;
+    --text: #1d1d1f !important;
+    --border: #e0e0e0 !important;
+  }
+
+  body {
+    background-color: #f5f5f7 !important;
+    color: #1d1d1f !important;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.014em;
+  }
+
+  h1, h2, h3 {
+    color: #1d1d1f !important;
+    letter-spacing: -0.025em;
+    font-weight: 600 !important;
+  }
+
+  /* 로그인 게이트: Apple 모던 다크 캔버스 + 18px 화이트 카드 */
+  .login-gate-overlay {
+    background: radial-gradient(circle at 50% 20%, #272729 0%, #000000 100%) !important;
+  }
+  .login-card {
+    border-radius: 18px !important;
+    border-top: 4px solid #0066cc !important;
+    border: 1px solid #e0e0e0;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35) !important;
+  }
+  .login-submit-btn {
+    background: #0066cc !important;
+    border-radius: 9999px !important;
+    font-weight: 600 !important;
+  }
+  .login-submit-btn:active {
+    background: #0071e3 !important;
+  }
+
+  /* 상단 헤더: Apple Frosted Glass (saturate 180% + blur 20px) */
+  .app-header.mf-minimal-header {
+    background: rgba(255, 255, 255, 0.85) !important;
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    color: #1d1d1f !important;
+    border-bottom: 1px solid #e0e0e0 !important;
+    box-shadow: none !important;
+    border-radius: 0 0 18px 18px !important;
+  }
+  .mf-header-date-label {
+    color: #1d1d1f !important;
+    font-weight: 600 !important;
+  }
+  .pill-time {
+    background: #f5f5f7 !important;
+    color: #1d1d1f !important;
+    border: 1px solid #e0e0e0 !important;
+    border-radius: 9999px !important;
+  }
+  .user-session-pill {
+    background: #0066cc !important;
+    color: #ffffff !important;
+    border-radius: 9999px !important;
+  }
+
+  /* 카드 & 필터 바: 18px 둥근 모서리 + 1px Hairline (장식적 그림자 제거) */
+  .section-card,
+  .filter-bar,
+  .table-wrap {
+    background: #ffffff !important;
+    border: 1px solid #e0e0e0 !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+  }
+  .section-card {
+    padding: 18px !important;
+    margin-bottom: 14px !important;
+  }
+  .filter-bar {
+    padding: 12px 16px !important;
+  }
+
+  /* 발주/배제 타일 카드: Apple Card (18px + 1px border + 깔끔한 상단 포인트) */
+  .order-tile-card {
+    background: #ffffff !important;
+    border: 1px solid #e0e0e0 !important;
+    border-top: 3px solid #0066cc !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+  .order-tile-card.is-weight {
+    background: #fafafc !important;
+    border-top-color: #d97706 !important;
+  }
+  .order-tile-card.is-other {
+    background: #fafafc !important;
+    border-top-color: #a1a1aa !important;
+  }
+  .order-tile-body {
+    color: #1d1d1f !important;
+    line-height: 1.48 !important;
+  }
+
+  /* 입력창 & 선택박스: Apple 8px Utility Radius + #0071e3 포커스 */
+  input[type="text"],
+  input[type="password"],
+  input[type="search"],
+  input[type="date"],
+  input[type="number"],
+  select,
+  textarea {
+    border-radius: 8px !important;
+    border: 1px solid #d2d2d7 !important;
+    background: #fafafc !important;
+    color: #1d1d1f !important;
+  }
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none !important;
+    border-color: #0071e3 !important;
+    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16) !important;
+    background: #ffffff !important;
+  }
+
+  /* 버튼 & 칩 & 배지: Apple Pill (9999px) */
+  .btn,
+  .sort-btn,
+  .hdr-icon-btn,
+  .badge,
+  .deliv-icon-btn {
+    border-radius: 9999px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.012em;
+  }
+  .btn {
+    background: #0066cc !important;
+    color: #ffffff !important;
+    border: 1px solid transparent !important;
+  }
+  .btn.green {
+    background: #047857 !important;
+    color: #ffffff !important;
+  }
+  .btn.orange {
+    background: #d97706 !important;
+    color: #ffffff !important;
+  }
+  .btn.red {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+  }
+  .btn.purple {
+    background: #1d1d1f !important;
+    color: #ffffff !important;
+  }
+  .btn.gray,
+  .sort-btn {
+    background: #ffffff !important;
+    color: #1d1d1f !important;
+    border: 1px solid #d2d2d7 !important;
+  }
+  .sort-btn.active,
+  .hdr-icon-btn.active {
+    background: #0066cc !important;
+    color: #ffffff !important;
+    border-color: #0066cc !important;
+  }
+  .hdr-icon-btn {
+    background: #ffffff !important;
+    color: #1d1d1f !important;
+    border: 1px solid #d2d2d7 !important;
+  }
+
+  /* 테이블: Apple Hairline (#f0f0f0) */
+  table th {
+    background: #fafafc !important;
+    color: #333333 !important;
+    border-bottom: 1px solid #e0e0e0 !important;
+    font-weight: 600 !important;
+  }
+  table td {
+    border-bottom: 1px solid #f0f0f0 !important;
+    color: #1d1d1f !important;
+  }
+
+  /* 하단 플로팅 탭바: Apple Frosted Glass + Action Blue Pill */
+  .mf-bottom-tabbar {
+    background: rgba(255, 255, 255, 0.88) !important;
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-top: 1px solid #e0e0e0 !important;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06) !important;
+  }
+  .mf-bottom-tabbar-btn {
+    border-radius: 9999px !important;
+    color: #333333 !important;
+    background: transparent !important;
+  }
+  .mf-bottom-tabbar-btn.active {
+    background: #0066cc !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+  .mf-bottom-tabbar-btn.active .tb-num {
+    background: rgba(255, 255, 255, 0.25) !important;
+    color: #ffffff !important;
+  }
+  .mf-tabbar-util-btn {
+    border-radius: 9999px !important;
+    background: #f5f5f7 !important;
+    color: #1d1d1f !important;
+    border: 1px solid #d2d2d7 !important;
+  }
+
+  /* 모달 / 팝업 시트: Apple 18px 둥근 모서리 */
+  .center-modal-box,
+  .bottom-tab-popup {
+    background: #ffffff !important;
+    border: 1px solid #e0e0e0 !important;
+    border-radius: 18px !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18) !important;
+  }
 </style>
 
 </head>
