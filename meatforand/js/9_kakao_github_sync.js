@@ -373,6 +373,242 @@
   window.startAutoKakaoSync = startAutoKakaoSync;
   window.stopAutoKakaoSync = stopAutoKakaoSync;
 
+  async function readFileAutoEncodingAsync(file) {
+    const buf = await file.arrayBuffer();
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(buf);
+    } catch (_) {
+      try { return new TextDecoder("euc-kr").decode(buf); }
+      catch (__) { return new TextDecoder("utf-8").decode(buf); }
+    }
+  }
+
+  function parseKakaoExportToPrivateEntries(text, roomName) {
+    const cleaned = String(text || "").replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, "");
+    const lines = cleaned.split(/\r?\n/);
+    const nowKst = new Date(Date.now() + 9 * 3600000);
+    let curDate = nowKst.toISOString().slice(0, 10);
+
+    const pcRe = /^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일\s+(오전|오후)\s*(\d{1,2}:\d{2}),\s*(.*?)\s*:\s*(.*)$/;
+    const dotRe = /^(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*(?:\([월화수목금토일]\)\s*)?(오전|오후)?\s*(\d{1,2}:\d{2}),\s*(.*?)\s*:\s*(.*)$/;
+    const mobRe = /^\[(.*?)\]\s*\[(오전|오후)\s*(\d{1,2}:\d{2})\]\s*(.*)$/;
+    const dateLineRe = /(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/;
+
+    const out = [];
+    let cur = null;
+
+    function toIsoUtc(dateStr, ampm, hmStr) {
+      const parts = String(hmStr || "0:0").split(":");
+      let h = parseInt(parts[0], 10) || 0;
+      const m = parseInt(parts[1], 10) || 0;
+      if (ampm === "오후" && h < 12) h += 12;
+      if (ampm === "오전" && h === 12) h = 0;
+      const kstIso = `${dateStr}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00+09:00`;
+      const t = Date.parse(kstIso);
+      return isNaN(t) ? new Date().toISOString() : new Date(t).toISOString();
+    }
+
+    function pushCur() {
+      if (!cur) return;
+      const msg = String(cur.message || "").trim();
+      if (!msg || msg === "메시지가 삭제되었습니다." || /^저장한 날짜\s*:/.test(msg)) {
+        cur = null;
+        return;
+      }
+      const keySrc = `${cur.room}|${cur.receivedAt}|${cur.sender}|${msg.slice(0, 40)}`;
+      let hash = 0;
+      for (let i = 0; i < keySrc.length; i++) {
+        hash = ((hash << 5) - hash + keySrc.charCodeAt(i)) | 0;
+      }
+      cur.id = `web_${Math.abs(hash).toString(36)}_${Date.parse(cur.receivedAt) || Date.now()}`;
+      cur.message = msg;
+      out.push(cur);
+      cur = null;
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      if (/^저장한 날짜\s*:/.test(line) || line === "메시지가 삭제되었습니다." || line.includes("초대했습니다")) continue;
+
+      if (line.includes("---") && line.includes("년")) {
+        const dm = line.match(dateLineRe);
+        if (dm) {
+          curDate = `${dm[1]}-${String(dm[2]).padStart(2, "0")}-${String(dm[3]).padStart(2, "0")}`;
+        }
+        continue;
+      }
+      if (/^\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s+(오전|오후)\s*\d{1,2}:\d{2}$/.test(line)) continue;
+
+      const mPc = line.match(pcRe);
+      if (mPc) {
+        pushCur();
+        curDate = `${mPc[1]}-${String(mPc[2]).padStart(2, "0")}-${String(mPc[3]).padStart(2, "0")}`;
+        cur = { room: roomName, sender: mPc[6].trim(), message: mPc[7], receivedAt: toIsoUtc(curDate, mPc[4], mPc[5]) };
+        continue;
+      }
+      const mDot = line.match(dotRe);
+      if (mDot) {
+        pushCur();
+        curDate = `${mDot[1]}-${String(mDot[2]).padStart(2, "0")}-${String(mDot[3]).padStart(2, "0")}`;
+        cur = { room: roomName, sender: mDot[6].trim(), message: mDot[7], receivedAt: toIsoUtc(curDate, mDot[4] || "", mDot[5]) };
+        continue;
+      }
+      const mMob = line.match(mobRe);
+      if (mMob) {
+        pushCur();
+        cur = { room: roomName, sender: mMob[1].trim(), message: mMob[4], receivedAt: toIsoUtc(curDate, mMob[2], mMob[3]) };
+        continue;
+      }
+      if (cur) {
+        cur.message += "\n" + line;
+      }
+    }
+    pushCur();
+    return out;
+  }
+
+  function decodeBase64Utf8(b64) {
+    const bin = atob(String(b64 || "").replace(/\s+/g, ""));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+
+  function encodeUtf8Base64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  async function uploadKakaoTxtToPrivateGithub(roomName, event) {
+    const files = event && event.target && event.target.files;
+    if (!files || files.length === 0) return;
+
+    const statusEl = document.getElementById("kakaoTxtSyncStatus");
+    const token = typeof window.getActivePrivateToken === "function"
+      ? window.getActivePrivateToken()
+      : (sessionStorage.getItem("mf_session_gh_token") || "");
+
+    if (!token) {
+      if (statusEl) statusEl.textContent = "⚠️ 로그인 토큰이 없어 Private 서버에 저장할 수 없습니다.";
+      event.target.value = "";
+      return;
+    }
+
+    if (statusEl) statusEl.textContent = `⏳ ${roomName} .txt 분석 및 Private 병합 중...`;
+
+    try {
+      let newEntries = [];
+      for (let i = 0; i < files.length; i++) {
+        const text = await readFileAutoEncodingAsync(files[i]);
+        newEntries = newEntries.concat(parseKakaoExportToPrivateEntries(text, roomName));
+      }
+
+      if (newEntries.length === 0) {
+        if (statusEl) statusEl.textContent = "⚠️ 선택한 파일에서 카톡 메시지를 찾지 못했습니다.";
+        event.target.value = "";
+        return;
+      }
+
+      const apiUrl =
+        "https://api.github.com/repos/" +
+        encodeURIComponent(GH_CONFIG.owner) + "/" +
+        encodeURIComponent(GH_CONFIG.repo) +
+        "/contents/" + GH_CONFIG.dataPath;
+
+      const metaRes = await fetch(apiUrl + "?ref=" + encodeURIComponent(GH_CONFIG.branch) + "&t=" + Date.now(), {
+        headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" }
+      });
+      if (!metaRes.ok) throw new Error("Private 파일 메타 조회 실패 (HTTP " + metaRes.status + ")");
+      const meta = await metaRes.json();
+
+      let rawJsonText = "";
+      if (meta && meta.content) {
+        rawJsonText = decodeBase64Utf8(meta.content);
+      } else {
+        const rawRes = await fetch(apiUrl + "?ref=" + encodeURIComponent(GH_CONFIG.branch) + "&t=" + Date.now(), {
+          headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github.raw+json" }
+        });
+        if (!rawRes.ok) throw new Error("Private 원본 JSON 조회 실패 (HTTP " + rawRes.status + ")");
+        rawJsonText = await rawRes.text();
+      }
+
+      const parsedRaw = JSON.parse(rawJsonText || "[]");
+      const isWrappedObj = !Array.isArray(parsedRaw) && parsedRaw && typeof parsedRaw === "object";
+      const existingList = Array.isArray(parsedRaw)
+        ? parsedRaw
+        : (parsedRaw.logs || parsedRaw.messages || parsedRaw.items || parsedRaw.data || []);
+
+      const dedupKey = (it) => {
+        const t = Date.parse(it.receivedAt);
+        const minBucket = isNaN(t) ? String(it.receivedAt || "") : String(Math.floor(t / 60000));
+        const sender = String(it.sender || "").trim();
+        const msg = String(it.message || "").replace(/\s+/g, "").slice(0, 60);
+        return `${minBucket}|${sender}|${msg}`;
+      };
+
+      const seen = new Set(existingList.map(dedupKey));
+      let addedCount = 0;
+      const merged = existingList.slice();
+      newEntries.forEach((ne) => {
+        const k = dedupKey(ne);
+        if (!seen.has(k)) {
+          seen.add(k);
+          merged.push(ne);
+          addedCount++;
+        }
+      });
+
+      merged.sort((a, b) => (Date.parse(a.receivedAt) || 0) - (Date.parse(b.receivedAt) || 0));
+
+      let outPayload = merged;
+      if (isWrappedObj) {
+        const copyObj = Object.assign({}, parsedRaw);
+        if (Array.isArray(parsedRaw.logs)) copyObj.logs = merged;
+        else if (Array.isArray(parsedRaw.messages)) copyObj.messages = merged;
+        else if (Array.isArray(parsedRaw.items)) copyObj.items = merged;
+        else copyObj.data = merged;
+        outPayload = copyObj;
+      }
+
+      const putRes = await fetch(apiUrl, {
+        method: "PUT",
+        headers: {
+          Authorization: "Bearer " + token,
+          Accept: "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: `Web 보정: ${roomName} 카톡 내보내기 +${addedCount}건 병합`,
+          content: encodeUtf8Base64(JSON.stringify(outPayload, null, 2)),
+          sha: meta.sha,
+          branch: GH_CONFIG.branch
+        })
+      });
+
+      if (!putRes.ok) {
+        const errBody = await putRes.text().catch(() => "");
+        throw new Error(`Private 저장 실패 (HTTP ${putRes.status}) ${errBody.slice(0, 80)}`);
+      }
+
+      lastPayloadSignature = "";
+      await loadKakaoFromPrivateGithub(false);
+      if (statusEl) {
+        statusEl.textContent = `✅ ${roomName} 신규 ${addedCount}건 병합 → Private 저장 및 화면 반영 완료! (파일 총 ${newEntries.length}건 중 중복 제외)`;
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = "⚠️ " + (err.message || "Private 업데이트 실패");
+    } finally {
+      event.target.value = "";
+    }
+  }
+  window.uploadKakaoTxtToPrivateGithub = uploadKakaoTxtToPrivateGithub;
+
   function bootSyncAndUi() {
     if (typeof toggleOnlyOrder === "function") window.toggleOnlyOrder = toggleOnlyOrder;
     if (typeof toggleKnownClient === "function") window.toggleKnownClient = toggleKnownClient;
