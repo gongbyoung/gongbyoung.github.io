@@ -181,7 +181,7 @@ function isWeighinMessage(txt) {
         .replace(/\d{1,3},\d{3}\s*원?/g, '')
         .replace(/\d+\.\d{3}\s*원?/g, '')
         .replace(/\d+(?:\.\d+)?\s*~\s*\d+(?:\.\d+)?/g, '')
-        .replace(/\d+\.\d+\s*(?:센치|cm|mm|미리|톤|키로|kg|k|작업|일자|일)/gi, '')
+        .replace(/\d+\.\d+\s*(?:센치|cm|mm|미리|톤|키로|kg|k|박스|빡스|박|팩|펙|판|봉지|봉|개|통|작업|일자|일)/gi, '')
         .replace(/작업\s*\d+\.\d+/g, '')
         .replace(/\d{1,2}\.\d{1,2}일(?:자|자로|재고)?/g, '')
         .replace(/[a-zA-Z]+\d+|\d+[a-zA-Z]+/g, '')

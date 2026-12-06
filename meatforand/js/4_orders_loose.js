@@ -235,6 +235,27 @@ if (document.readyState === 'loading') {
     setTimeout(renderLearnedOrderExcludesAdmin, 0);
 }
 
+function jumpToOrderDeliveryDate(dateStr) {
+    const dateEl = document.getElementById('orderTargetDate');
+    const modeEl = document.getElementById('orderTimeMode');
+    if (dateStr === 'ALL') {
+        if (modeEl) modeEl.value = 'all';
+    } else {
+        if (dateEl) {
+            dateEl.value = dateStr;
+            dateEl.dataset.userPicked = '1';
+        }
+        if (modeEl && modeEl.value === 'all') {
+            modeEl.value = 'smart';
+        }
+    }
+    if (typeof onFilterCriteriaChange === 'function') {
+        onFilterCriteriaChange(false);
+    } else {
+        renderOrdersTable();
+    }
+}
+
 function getFilteredOrderList(forceOnlyOrder = false) {
     const targetDateStr = document.getElementById('orderTargetDate').value;
     const mode = document.getElementById('orderTimeMode').value;
@@ -350,7 +371,30 @@ function renderOrdersTable() {
     const modeLabel = mode === 'smart' ? `스마트 납품일(${toShortDate(targetDateStr)}) 기준` : '선택 시간범위 기준';
     const sortLabelMap = { name: '가나다순', time: '시간순', distance: '거리순', boxes: '박스순' };
     const searchSuffix = orderSearchQuery.trim() ? ` · 검색 "${orderSearchQuery.trim()}"` : '';
-    document.getElementById('orderStats').innerText = `📋 조회된 내역: 총 ${list.length}건 (${modeLabel} · ${sortLabelMap[orderSortMode] || '시간순'}${searchSuffix})`;
+    const totalAllOrders = allChatItems.filter(it => it && it.type === '발주' && !it._isDeletedFromOrder && !deletedOrderKeySet.has(getOrderStableKey(it))).length;
+    document.getElementById('orderStats').innerText = `📋 조회된 내역: 총 ${list.length}건 / 전체 발주 ${totalAllOrders}건 (${modeLabel} · ${sortLabelMap[orderSortMode] || '시간순'}${searchSuffix})`;
+
+    const barEl = document.getElementById('orderDateBreakdownBar');
+    if (barEl) {
+        const delivCounts = {};
+        allChatItems.forEach(it => {
+            if (!it || it.type !== '발주') return;
+            if (it._isDeletedFromOrder || deletedOrderKeySet.has(getOrderStableKey(it))) return;
+            const dKey = it.targetDeliveryDate || it.dateFull || '';
+            if (dKey) delivCounts[dKey] = (delivCounts[dKey] || 0) + 1;
+        });
+        const dKeys = Object.keys(delivCounts).sort();
+        if (dKeys.length > 0) {
+            const chipsHtml = dKeys.map(dk => {
+                const active = (mode !== 'all' && dk === targetDateStr);
+                return `<button type="button" class="sort-btn ${active ? 'active' : ''}" onclick="jumpToOrderDeliveryDate('${dk}')">📅 ${toShortDate(dk)} (${delivCounts[dk]}건)</button>`;
+            }).join('');
+            const allActive = (mode === 'all');
+            barEl.innerHTML = `<span style="font-size:11.5px; font-weight:800; color:#1f4e79;">납품일별 발주:</span>${chipsHtml}<button type="button" class="sort-btn ${allActive ? 'active' : ''}" onclick="jumpToOrderDeliveryDate('ALL')">전체보기 (${totalAllOrders}건)</button>`;
+        } else {
+            barEl.innerHTML = '';
+        }
+    }
 
     if (list.length === 0) {
         grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:24px; color:#dc2626; background:#fff; border-radius:8px; border:1px solid var(--border);">조건에 해당하는 발주 내역이 없습니다.</div>`;

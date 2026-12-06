@@ -1525,6 +1525,10 @@ function getIncomingKakaoLogList() {
     } catch (e) {}
 
     normalizeIncomingArray(window.mfManualRoomLogs).forEach(pushUnique);
+    try {
+        const savedManual = normalizeIncomingArray(JSON.parse(localStorage.getItem('mf_manual_room_logs_v1') || '[]'));
+        savedManual.forEach(pushUnique);
+    } catch (e) {}
 
     return combined;
 }
@@ -1534,18 +1538,34 @@ function loadRawChatFileForRoom(roomKind, event) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (e) => {
-        const text = String(e.target.result || '');
+        const buf = e.target.result;
+        let text = '';
+        try {
+            text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+        } catch (_) {
+            try { text = new TextDecoder('euc-kr').decode(buf); }
+            catch (__) { text = new TextDecoder('utf-8').decode(buf); }
+        }
         const roomLabel = roomKind === '매입' ? '매입방' : '직원방';
         const parsed = parseKakaoExportTextToEntries(text, roomLabel);
-        window.mfManualRoomLogs = (window.mfManualRoomLogs || []).filter(x => x.room !== roomLabel).concat(parsed);
+        const existing = (() => {
+            try { return JSON.parse(localStorage.getItem('mf_manual_room_logs_v1') || '[]'); } catch (_) { return []; }
+        })();
+        const baseArr = Array.isArray(window.mfManualRoomLogs) && window.mfManualRoomLogs.length > 0
+            ? window.mfManualRoomLogs
+            : (Array.isArray(existing) ? existing : []);
+        window.mfManualRoomLogs = baseArr.filter(x => x && x.room !== roomLabel).concat(parsed);
+        try {
+            localStorage.setItem('mf_manual_room_logs_v1', JSON.stringify(window.mfManualRoomLogs.slice(-600)));
+        } catch (_) {}
         if (typeof recordLastUpdatedTime === 'function') {
             recordLastUpdatedTime(`${roomLabel} 대화파일(${file.name}) ${parsed.length}건 불러옴`);
         }
         if (roomKind === '매입') renderInboundPurchaseProposals();
         else renderStaffNoticesList();
-        alert(`✅ '${file.name}'에서 ${roomLabel} 카톡 ${parsed.length}건을 불러왔습니다.`);
+        alert(`✅ '${file.name}'에서 ${roomLabel} 카톡 ${parsed.length}건을 불러왔습니다. (기존 데이터에 영구 저장됨)`);
     };
-    reader.readAsText(file, 'utf-8');
+    reader.readAsArrayBuffer(file);
     event.target.value = '';
 }
 
@@ -1752,11 +1772,13 @@ function extractInboundProposalsFromRoom() {
             isEssential: parsed.isEssential,
             sender: formatSenderShortName(entry.sender || '매입방'),
             timeLabel: formatKstDateTimeDot(entry.receivedAt),
+            _ts: Date.parse(entry.receivedAt) || 0,
             decision,
             tagLabel
         });
     });
 
+    proposals.sort((a, b) => (b._ts || 0) - (a._ts || 0));
     return proposals;
 }
 
@@ -2036,12 +2058,14 @@ function collectStaffNoticesList() {
         notices.push({
             noticeId,
             dateTimeStr: formatKstDateTimeDot(entry.receivedAt),
+            _ts: Date.parse(entry.receivedAt) || 0,
             sender: formatSenderShortName(entry.sender || '직원방'),
             category,
             content
         });
     });
 
+    notices.sort((a, b) => (b._ts || 0) - (a._ts || 0));
     return notices;
 }
 
