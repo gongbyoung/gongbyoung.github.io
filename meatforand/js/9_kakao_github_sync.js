@@ -294,8 +294,19 @@
       }
       if (allChatItems.length > 0) {
         const lastItem = allChatItems[allChatItems.length - 1];
-        const lastOrderItem = allChatItems.slice().reverse().find(function (x) { return x.type === "발주"; }) || lastItem;
-        const defaultTarget = lastOrderItem.targetDeliveryDate || lastOrderItem.dateFull;
+        const recentOrders = allChatItems.filter(function (x) { return x.type === "발주" && x.targetDeliveryDate; });
+        let defaultTarget = lastItem.targetDeliveryDate || lastItem.dateFull;
+        if (recentOrders.length > 0) {
+          const counts = {};
+          recentOrders.forEach(function (o) {
+            counts[o.targetDeliveryDate] = (counts[o.targetDeliveryDate] || 0) + 1;
+          });
+          // 가장 건수가 많은 납품일(동률 시 더 최근 날짜)을 기본 조회일로 선택
+          defaultTarget = Object.keys(counts).sort(function (a, b) {
+            if (counts[b] !== counts[a]) return counts[b] - counts[a];
+            return b.localeCompare(a);
+          })[0];
+        }
         const targetDateEl = document.getElementById("orderTargetDate");
         if (targetDateEl && !targetDateEl.dataset.userPicked) {
           targetDateEl.value = defaultTarget;

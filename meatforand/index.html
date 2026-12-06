@@ -1760,6 +1760,21 @@
             </div>
         </div>
         <div id="orderTileGrid" class="order-tile-grid"></div>
+
+        <!-- 발주에서 배제된 항목 목록 (클릭 시 발주로 복구 가능) -->
+        <div id="excludedOrderSection" style="margin-top:18px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; padding:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <span style="font-weight:800; color:#b91c1c; font-size:13.5px;">🚫 발주에서 배제된 목록</span>
+                    <span id="excludedOrderCountBadge" class="badge" style="background:#fee2e2; color:#991b1b; font-size:11px;">0건</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <button type="button" id="btnToggleExcludedWeighin" class="btn gray sm" onclick="toggleExcludedWeighin()">⚖️ 계근제외: ON</button>
+                    <button type="button" id="btnToggleExcludedFold" class="btn gray sm" onclick="toggleExcludedSectionFold()">접기</button>
+                </div>
+            </div>
+            <div id="excludedOrderGrid" class="order-tile-grid"></div>
+        </div>
     </div>
 
     <!-- ==================== [페이지 4: 낱개 목록 & 카톡 계근(문자/사진 OCR) 자동대조 검토] ==================== -->
@@ -2309,15 +2324,15 @@
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
-<script src="js/1_state_utils.js?v=20261201l"></script>
-<script src="js/2_auth_admin.js?v=20261201l"></script>
-<script src="js/3_kakao_parser.js?v=20261201l"></script>
-<script src="js/4_orders_loose.js?v=20261201l"></script>
-<script src="js/5_stock_barcode.js?v=20261201l"></script>
-<script src="js/6_excel_stock_page.js?v=20261201l"></script>
-<script src="js/7_dispatch_map.js?v=20261201l"></script>
-<script src="js/8_bgm_nav_init.js?v=20261201l"></script>
-<script src="js/9_kakao_github_sync.js?v=20261201l"></script>
+<script src="js/1_state_utils.js?v=20261206"></script>
+<script src="js/2_auth_admin.js?v=20261206"></script>
+<script src="js/3_kakao_parser.js?v=20261206"></script>
+<script src="js/4_orders_loose.js?v=20261206"></script>
+<script src="js/5_stock_barcode.js?v=20261206"></script>
+<script src="js/6_excel_stock_page.js?v=20261206"></script>
+<script src="js/7_dispatch_map.js?v=20261206"></script>
+<script src="js/8_bgm_nav_init.js?v=20261206"></script>
+<script src="js/9_kakao_github_sync.js?v=20261206"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');

@@ -128,6 +128,10 @@ function deleteOrderItem(itemIdx) {
     deletedOrderKeySet.add(key);
     item._isDeletedFromOrder = true;
     try { localStorage.setItem('mf_deleted_order_keys_v1', JSON.stringify([...deletedOrderKeySet])); } catch (e) {}
+    try {
+        const fMap = JSON.parse(localStorage.getItem('mf_manual_force_orders_v1') || '{}') || {};
+        if (fMap[key]) { delete fMap[key]; localStorage.setItem('mf_manual_force_orders_v1', JSON.stringify(fMap)); }
+    } catch (e) {}
 
     // 동일 납품일(targetDeliveryDate) + 동일 거래처 + 동일 본문 패턴을 알고리즘 제외 규칙에 학습 저장
     const pat = buildSameDayExcludePattern(item);
@@ -350,6 +354,7 @@ function renderOrdersTable() {
 
     if (list.length === 0) {
         grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:24px; color:#dc2626; background:#fff; border-radius:8px; border:1px solid var(--border);">조건에 해당하는 발주 내역이 없습니다.</div>`;
+        if (typeof renderExcludedOrdersSection === 'function') renderExcludedOrdersSection();
         return;
     }
 
@@ -398,6 +403,153 @@ function renderOrdersTable() {
                 <span class="order-tile-sender">${escapeHtml(shortSender)}</span>
             </div>
             <div class="order-tile-body">${escapeHtml(bodyText)}</div>
+        `;
+        grid.appendChild(card);
+    });
+
+    if (typeof renderExcludedOrdersSection === 'function') renderExcludedOrdersSection();
+}
+
+let hideWeighinInExcluded = true;
+let isExcludedSectionFolded = false;
+
+function toggleExcludedWeighin() {
+    hideWeighinInExcluded = !hideWeighinInExcluded;
+    const btn = document.getElementById('btnToggleExcludedWeighin');
+    if (btn) {
+        btn.innerText = hideWeighinInExcluded ? '⚖️ 계근제외: ON' : '⚖️ 계근제외: OFF';
+        btn.className = hideWeighinInExcluded ? 'btn gray sm' : 'btn blue sm';
+    }
+    renderExcludedOrdersSection();
+}
+
+function toggleExcludedSectionFold() {
+    isExcludedSectionFolded = !isExcludedSectionFolded;
+    const grid = document.getElementById('excludedOrderGrid');
+    const btn = document.getElementById('btnToggleExcludedFold');
+    if (grid) grid.style.display = isExcludedSectionFolded ? 'none' : '';
+    if (btn) btn.innerText = isExcludedSectionFolded ? '펼치기' : '접기';
+}
+
+function restoreExcludedToOrder(itemIdx) {
+    const item = allChatItems[itemIdx];
+    if (!item) return;
+    const key = getOrderStableKey(item);
+
+    // 1) 삭제 목록에서 제거
+    deletedOrderKeySet.delete(key);
+    item._isDeletedFromOrder = false;
+    try { localStorage.setItem('mf_deleted_order_keys_v1', JSON.stringify([...deletedOrderKeySet])); } catch (e) {}
+
+    // 2) 수동 발주 복구 맵에 영구 저장 (60초 자동 동기화 후에도 유지)
+    let forceMap = {};
+    try { forceMap = JSON.parse(localStorage.getItem('mf_manual_force_orders_v1') || '{}') || {}; } catch (e) {}
+    forceMap[key] = true;
+    try { localStorage.setItem('mf_manual_force_orders_v1', JSON.stringify(forceMap)); } catch (e) {}
+
+    // 3) 현재 상단 선택 납품일이 있으면 해당 납품일로 지정
+    const targetDateStr = document.getElementById('orderTargetDate')?.value || '';
+    if (targetDateStr) {
+        manualDelivMap[key] = targetDateStr;
+        try { localStorage.setItem('mf_manual_deliv_dates', JSON.stringify(manualDelivMap)); } catch (e) {}
+    }
+
+    if (typeof inferDeliveryDatesForAllItems === 'function') {
+        inferDeliveryDatesForAllItems();
+    }
+    if (typeof recordLastUpdatedTime === 'function') {
+        recordLastUpdatedTime(`${item.clientName} 발주로 복구`);
+    }
+    if (typeof onFilterCriteriaChange === 'function') {
+        onFilterCriteriaChange(true);
+    } else {
+        renderOrdersTable();
+    }
+    if (typeof showPdsToast === 'function') {
+        showPdsToast(`✅ [${item.clientName}] 발주 목록으로 복구되었습니다.`);
+    }
+}
+
+function getExcludedOrderList() {
+    const targetDateStr = document.getElementById('orderTargetDate')?.value || '';
+    const mode = document.getElementById('orderTimeMode')?.value || 'smart';
+    const qNorm = String(orderSearchQuery || '').trim().toLowerCase();
+    const prevDateStr = targetDateStr ? addDaysToDateStr(targetDateStr, -1) : '';
+
+    return allChatItems.filter(item => {
+        const key = getOrderStableKey(item);
+        const isDeleted = Boolean(item._isDeletedFromOrder || deletedOrderKeySet.has(key));
+        const isExcludedType = item.type !== '발주';
+        if (!isDeleted && !isExcludedType) return false;
+        if (hideWeighinInExcluded && item.type === '계근' && !isDeleted) return false;
+
+        if (qNorm) {
+            const hay = [
+                item.clientName,
+                item.officialName,
+                item.sender,
+                item.content,
+                item.excludeReason,
+                item.delivReason
+            ].join(' ').toLowerCase();
+            if (!hay.includes(qNorm)) return false;
+        }
+
+        if (mode === 'all' || !targetDateStr) return true;
+        if (mode === 'smart') {
+            // 스마트 모드에서는 당일 또는 전날(마감 이후) 작성된 배제 메시지까지 함께 확인 가능하도록 포함
+            return item.dateFull === targetDateStr || item.dateFull === prevDateStr || item.targetDeliveryDate === targetDateStr;
+        }
+        if (mode === 'fullday') {
+            return item.dateFull === targetDateStr;
+        }
+        if (mode === 'prev10_to_16') {
+            return (item.dateFull === prevDateStr && item.timeMins >= 10 * 60) || (item.dateFull === targetDateStr && item.timeMins <= 16 * 60);
+        }
+        if (mode === 'prev22_to_16') {
+            return (item.dateFull === prevDateStr && item.timeMins >= 22 * 60) || (item.dateFull === targetDateStr && item.timeMins <= 16 * 60);
+        }
+        return true;
+    }).sort((a, b) => {
+        if (a.dateFull !== b.dateFull) return String(b.dateFull).localeCompare(String(a.dateFull));
+        return (b.timeMins - a.timeMins);
+    });
+}
+
+function renderExcludedOrdersSection() {
+    const grid = document.getElementById('excludedOrderGrid');
+    const badge = document.getElementById('excludedOrderCountBadge');
+    if (!grid) return;
+
+    const list = getExcludedOrderList();
+    if (badge) badge.innerText = `${list.length}건`;
+    grid.innerHTML = '';
+
+    if (list.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:16px; color:#64748b; background:#f8fafc; border-radius:8px; border:1px dashed #cbd5e1; font-size:12px;">발주에서 배제된 항목이 없습니다.</div>`;
+        return;
+    }
+
+    const maxShow = 120;
+    list.slice(0, maxShow).forEach(item => {
+        const key = getOrderStableKey(item);
+        const isDeleted = Boolean(item._isDeletedFromOrder || deletedOrderKeySet.has(key));
+        const reasonLabel = isDeleted
+            ? '수동삭제'
+            : (item.delivReason && item.delivReason !== '-' ? item.delivReason : (item.excludeReason || '기타제외'));
+        const shortSender = formatSenderShortName(item.sender);
+
+        const card = document.createElement('div');
+        card.className = 'order-tile-card is-other';
+        card.style.opacity = '0.92';
+        card.innerHTML = `
+            <div class="order-tile-head">
+                <span class="order-tile-dt">${escapeHtml(item.dateShort)} ${escapeHtml(item.timeStr)}</span>
+                <span class="order-tile-client" title="${escapeHtml(item.clientName)}">${escapeHtml(item.clientName)} <span class="badge b-other" style="font-size:9px; background:#fee2e2; color:#991b1b;">${escapeHtml(reasonLabel)}</span></span>
+                <button type="button" class="deliv-icon-btn" style="background:#047857; color:#fff; border-color:#047857; padding:2px 6px; font-weight:800;" onclick="restoreExcludedToOrder(${item.idx})" title="이 항목을 발주 목록으로 복구">↩️ 발주로 넣기</button>
+                <span class="order-tile-sender">${escapeHtml(shortSender)}</span>
+            </div>
+            <div class="order-tile-body">${escapeHtml(item.content)}</div>
         `;
         grid.appendChild(card);
     });

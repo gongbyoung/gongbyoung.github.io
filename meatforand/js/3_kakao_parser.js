@@ -448,52 +448,73 @@ function classifyChatItem(item) {
     item.displayContent = txt;
     item.mergedAddCount = 0;
 
-    const ignoreKw = [
-        '사진', '삭제되었습니다', '재고현황', '발주체크', '분류전', '입금', '반품장',
+    const hardIgnoreKw = [
+        '삭제되었습니다', '재고현황', '발주체크', '분류전', '반품장',
         '여기까지', '팩스 보냈습니다', '코드 잡았습니다', '원가내역',
         '자동차검사', '타이어', '어떤거 주문하신걸까요', '어떤걸로 할까요', '기존 재고 늑간',
-        '정정 해두었습니다', '정정취소됨', '복사해서 했었는데', '그냥 박스로주시죠', '인사요',
-        '참고바랍니다', '출고하면 없으니', '상호 바뀐거 수정', '상호변경'
+        '정정 해두었습니다', '정정취소됨', '복사해서 했었는데', '그냥 박스로주시죠',
+        '상호 바뀐거 수정', '상호변경'
     ];
-    if (ignoreKw.some(k => txt.includes(k))) {
+    const softIgnoreKw = ['사진', '입금', '인사요', '참고바랍니다', '출고하면 없으니'];
+
+    const hitHard = hardIgnoreKw.find(k => txt.includes(k));
+    if (hitHard) {
         item.type = '기타';
         item.baseType = '기타';
+        item.excludeReason = `제외(${hitHard})`;
         return;
     }
+
+    const hasMeatAndQty = MEAT_ANY_REGEX.test(txt) && (/\d/.test(txt) || /(?:한|두|세|네|반)\s*(?:박스|박|팩|판|키로|봉|개|통)/.test(txt));
+    const hitSoft = softIgnoreKw.find(k => txt.includes(k));
+    if (hitSoft && !hasMeatAndQty) {
+        item.type = '기타';
+        item.baseType = '기타';
+        item.excludeReason = `제외(${hitSoft})`;
+        return;
+    }
+
     if (/\(대산\)\s*\d+박|\(포크\)\s*\d+박|나눌꺼요/.test(txt)) {
         item.type = '기타';
         item.baseType = '기타';
+        item.excludeReason = '창고배분메모';
         return;
     }
     if (isWeighinMessage(txt)) {
         item.type = '계근';
         item.baseType = '계근';
+        item.excludeReason = '계근분리';
         return;
     }
 
     const validLines = txt.split('\n').filter(l => !/전체단가표요|단가표요/.test(l));
     const txtClean = validLines.join('\n').replace(/팩스/g, '').trim();
 
-    if (MEAT_ANY_REGEX.test(txtClean) || /박스|팩|판|키로|kg|덩이|봉/i.test(txtClean)) {
-        if (/납품$|반품$|교환인가요|패스래요|패스요|바꿔달래요|보내야죠|갖고감요|뿐이 안됨|두메코입니다|인가요\?$/.test(txtClean)) {
-            if (!(/(?:삭제|취소|빼달)/.test(txtClean) && MEAT_ANY_REGEX.test(txtClean))) {
+    if (MEAT_ANY_REGEX.test(txtClean) || /박스|박|팩|펙|판|키로|kg|덩이|봉|개|통|망|포|근|마리/i.test(txtClean)) {
+        if (/반품$|교환인가요|패스래요|패스요|바꿔달래요|보내야죠|갖고감요|뿐이 안됨|두메코입니다|인가요\?$/.test(txtClean)) {
+            if (!(/(?:삭제|취소|빼달)/.test(txtClean) && MEAT_ANY_REGEX.test(txtClean)) && !/\d+\s*(?:박스|박|팩|kg|키로|봉|판)/i.test(txtClean)) {
                 item.type = '기타';
                 item.baseType = '기타';
+                item.excludeReason = '문의/반품/패스';
                 return;
             }
         }
-        if (txtClean.length <= 15 && !/\d/.test(txtClean)) {
+        const hasKoreanNum = /(?:한|두|세|네|다섯|반)\s*(?:박스|박|팩|펙|판|키로|덩이|봉|개|통|망|포|근|마리|하나|둘)/.test(txtClean);
+        if (txtClean.length <= 15 && !/\d/.test(txtClean) && !hasKoreanNum) {
             item.type = '기타';
             item.baseType = '기타';
+            item.excludeReason = '수량없음(단문)';
             return;
         }
         item.type = '발주';
         item.baseType = '발주';
+        item.excludeReason = '';
         return;
     }
 
     item.type = '기타';
     item.baseType = '기타';
+    item.excludeReason = '품목/단위 미감지';
 }
 
 function addDaysToDateStr(dateFullStr, days) {
@@ -766,6 +787,26 @@ function inferDeliveryDatesForAllItems() {
             }
             cur.type = '기타';
             cur.delivReason = '기존발주에 병합됨';
+        }
+    }
+
+    // 4단계 후처리: 사용자가 [발주로 넣기]로 수동 복구한 항목은 항상 발주로 유지
+    let forceOrderMap = {};
+    try {
+        forceOrderMap = JSON.parse(localStorage.getItem('mf_manual_force_orders_v1') || '{}') || {};
+    } catch (e) {}
+    for (let i = 0; i < allChatItems.length; i++) {
+        const it = allChatItems[i];
+        const k = it.itemKey || `${it.dateFull || ''}_${it.timeStr || ''}_${it.clientName || ''}_${it.idx ?? i}`;
+        if (forceOrderMap[k]) {
+            it.type = '발주';
+            it.baseType = '발주';
+            it._isDeletedFromOrder = false;
+            if (!it.targetDeliveryDate) {
+                it.targetDeliveryDate = manualDelivMap[k] || it.dateFull;
+                it.delivShort = toShortDate(it.targetDeliveryDate);
+            }
+            it.delivReason = '수동발주복구';
         }
     }
 }
