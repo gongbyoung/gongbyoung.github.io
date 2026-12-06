@@ -241,7 +241,12 @@
       const stockUpdated = applyAutoStockFromKakao(list);
 
       // 2) 발주/계근 카톡 필터링 및 반영
-      const cutoff = daysVal > 0 ? Date.now() - daysVal * 86400000 : 0;
+      var kstNowWd = new Date(Date.now() + 9 * 3600000).getUTCDay();
+      var effectiveDays = daysVal;
+      if (daysVal > 0 && daysVal < 4 && (kstNowWd === 0 || kstNowWd === 1 || kstNowWd === 6)) {
+        effectiveDays = 4;
+      }
+      const cutoff = effectiveDays > 0 ? Date.now() - effectiveDays * 86400000 : 0;
       const filtered = list.filter(function (item) {
         if (!item || !item.message) return false;
         if (cutoff > 0) {
@@ -288,10 +293,12 @@
         inferDeliveryDatesForAllItems();
       }
       if (allChatItems.length > 0) {
-        const lastDate = allChatItems[allChatItems.length - 1].dateFull;
+        const lastItem = allChatItems[allChatItems.length - 1];
+        const lastOrderItem = allChatItems.slice().reverse().find(function (x) { return x.type === "발주"; }) || lastItem;
+        const defaultTarget = lastOrderItem.targetDeliveryDate || lastOrderItem.dateFull;
         const targetDateEl = document.getElementById("orderTargetDate");
         if (targetDateEl && !targetDateEl.dataset.userPicked) {
-          targetDateEl.value = lastDate;
+          targetDateEl.value = defaultTarget;
         }
       }
 

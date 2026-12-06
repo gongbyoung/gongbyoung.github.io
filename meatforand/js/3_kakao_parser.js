@@ -614,9 +614,13 @@ function inferDeliveryDatesForAllItems() {
         }
 
         if (/내일|낼주문|(?:^|[^가-힣])낼(?:$|[^가-힣])|아침에\s*(?:들리|갖을러|가지러)|오전\s*급\s*배송|10시\s*전에/.test(txt)) {
-            item.targetDeliveryDate = addDaysToDateStr(item.dateFull, 1);
+            let addDays = 1;
+            let reason = '익일키워드(내일)';
+            if (msgWd === 5) { addDays = 3; reason = '금요일익일→월요일'; }
+            else if (msgWd === 6) { addDays = 2; reason = '토요일익일→월요일'; }
+            item.targetDeliveryDate = addDaysToDateStr(item.dateFull, addDays);
             item.delivShort = toShortDate(item.targetDeliveryDate);
-            item.delivReason = '익일키워드(내일)';
+            item.delivReason = reason;
             continue;
         }
 
@@ -646,6 +650,19 @@ function inferDeliveryDatesForAllItems() {
             continue;
         }
 
+        // 주말(금요일 오후 ~ 토요일 ~ 일요일) 발주는 모두 다음주 월요일 납품으로 자동 포함
+        if (msgWd === 5 && mins >= 12 * 60) {
+            item.targetDeliveryDate = addDaysToDateStr(item.dateFull, 3);
+            item.delivShort = toShortDate(item.targetDeliveryDate);
+            item.delivReason = '금요오후→월요일';
+            continue;
+        }
+        if (msgWd === 6) {
+            item.targetDeliveryDate = addDaysToDateStr(item.dateFull, 2);
+            item.delivShort = toShortDate(item.targetDeliveryDate);
+            item.delivReason = '토요일→월요일';
+            continue;
+        }
         if (msgWd === 0) {
             item.targetDeliveryDate = addDaysToDateStr(item.dateFull, 1);
             item.delivShort = toShortDate(item.targetDeliveryDate);
