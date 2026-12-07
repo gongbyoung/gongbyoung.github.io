@@ -45,6 +45,7 @@
     { "col": 2, "item": "갈비", "supplier": "(대산)", "codes": "1566", "erpName": "돈갈비(대산)", "suffix": "", "type": "standard" },
     { "col": 2, "item": "갈비", "supplier": "(포크)", "codes": "6928", "erpName": "돈갈비(포크)", "suffix": "", "type": "standard" },
     { "col": 2, "item": "갈비", "supplier": "(정담)", "codes": "7058", "erpName": "돈갈비(정담한돈)", "suffix": "", "type": "standard" },
+    { "col": 2, "item": "갈비", "supplier": "(황금)", "codes": "6174", "erpName": "돈갈비(황금)", "suffix": "", "type": "standard" },
 
     { "col": 2, "item": "등갈비", "supplier": "(대산)", "codes": "1574", "erpName": "돈등갈비(대산)", "suffix": "", "type": "standard" },
     { "col": 2, "item": "등갈비", "supplier": "(포크)", "codes": "6929", "erpName": "돈등갈비(포크)", "suffix": "", "type": "standard" },
