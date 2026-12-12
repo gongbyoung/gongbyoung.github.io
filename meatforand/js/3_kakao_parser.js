@@ -733,12 +733,12 @@ function inferDeliveryDatesForAllItems() {
     // 1단계 후처리: '●이거로 정정요'가 있으면 같은 거래처·같은 납품일의 직전 주문을 대체(기타) 처리
     for (let i = 0; i < allChatItems.length; i++) {
         const cur = allChatItems[i];
-        if (cur.type === '발주' && /이거로\s*정정/.test(cur.content)) {
+        if (cur.type === '발주' && /이거로\s*정정|수정\s*(?:합니다|해요|요|부탁)|변경\s*(?:합니다|해요|요|부탁)|다시\s*(?:올립|보냅|주문)/.test(cur.content)) {
             for (let p = 0; p < i; p++) {
                 const prev = allChatItems[p];
                 if (prev.type === '발주' && prev.officialName === cur.officialName && prev.targetDeliveryDate === cur.targetDeliveryDate) {
                     prev.type = '기타';
-                    prev.delivReason = '정정대체됨';
+                    prev.delivReason = '수정/정정대체됨';
                 }
             }
         }
@@ -762,14 +762,13 @@ function inferDeliveryDatesForAllItems() {
         }
     }
 
-    // 3단계 후처리: '●추가' 발주는 같은 거래처·같은 납품일의 기존 발주 카드에 품목만 병합
+    // 3단계 후처리: 같은 거래처·같은 납품일의 모든 추가/수정 발주를 첫 번째 발주 카드 1개로 자동 통합
     for (let i = 0; i < allChatItems.length; i++) {
         const cur = allChatItems[i];
         if (cur.type !== '발주') continue;
-        const isAddMsg = /(?:●\s*(?:더|또)?\s*추가|추가발주|추가주문|추가요|추가할께요)/.test(cur.content);
-        if (!isAddMsg) continue;
+        if (!cur.officialName || cur.officialName === '(미지정)') continue;
 
-        // 같은 거래처 + 같은 납품일의 기존 발주 찾기
+        // 같은 거래처 + 같은 납품일의 기존 첫 번째 발주 찾기
         let baseOrder = null;
         for (let p = 0; p < i; p++) {
             const prev = allChatItems[p];
@@ -780,13 +779,26 @@ function inferDeliveryDatesForAllItems() {
         }
 
         if (baseOrder) {
-            const addedBody = extractAdditionBody(cur.content, cur.clientName);
-            if (addedBody) {
-                baseOrder.displayContent = `${baseOrder.displayContent}\n[+${cur.timeStr} 추가] ${addedBody}`;
+            const baseLines = String(baseOrder.displayContent || baseOrder.content || '')
+                .split(/\r?\n/)
+                .map(l => l.replace(/\s+/g, '').trim())
+                .filter(l => l.length >= 2);
+            const curNormAll = String(cur.content || '').replace(/\s+/g, '');
+            const overlapCount = baseLines.filter(bl => curNormAll.includes(bl)).length;
+            const isRevisedFullOrder = baseLines.length >= 2 && (overlapCount / baseLines.length) >= 0.5 && curNormAll.length >= baseLines.join('').length * 0.7;
+
+            if (isRevisedFullOrder) {
+                baseOrder.displayContent = `${cur.content}\n[${cur.timeStr} 수정반영]`;
                 baseOrder.mergedAddCount = (baseOrder.mergedAddCount || 0) + 1;
+            } else {
+                const addedBody = extractAdditionBody(cur.content, cur.clientName) || String(cur.content || '').trim();
+                if (addedBody) {
+                    baseOrder.displayContent = `${baseOrder.displayContent}\n[+${cur.timeStr} 추가] ${addedBody}`;
+                    baseOrder.mergedAddCount = (baseOrder.mergedAddCount || 0) + 1;
+                }
             }
             cur.type = '기타';
-            cur.delivReason = '기존발주에 병합됨';
+            cur.delivReason = '같은업체 병합됨';
         }
     }
 
