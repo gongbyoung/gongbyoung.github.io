@@ -67,6 +67,54 @@ function getOrderStableKey(item) {
     return item.itemKey || `${item.dateFull || ''}_${item.timeStr || ''}_${item.clientName || ''}_${(item.idx ?? 0)}`;
 }
 
+function handleOrderActionSelect(itemIdx, action) {
+    const item = allChatItems[itemIdx];
+    if (!item) return;
+    const key = getOrderStableKey(item);
+
+    if (action === 'today') {
+        manualDelivMap[key] = item.dateFull;
+        try { localStorage.setItem('mf_manual_deliv_dates', JSON.stringify(manualDelivMap)); } catch (e) {}
+        if (typeof inferDeliveryDatesForAllItems === 'function') inferDeliveryDatesForAllItems();
+        if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} 당일 지정`);
+        onFilterCriteriaChange(true);
+        return;
+    }
+
+    if (action === 'next') {
+        const msgDt = new Date(item.dateFull + 'T00:00:00');
+        const wd = msgDt.getDay();
+        const add = (wd === 5) ? 3 : ((wd === 6) ? 2 : 1);
+        manualDelivMap[key] = addDaysToDateStr(item.dateFull, add);
+        try { localStorage.setItem('mf_manual_deliv_dates', JSON.stringify(manualDelivMap)); } catch (e) {}
+        if (typeof inferDeliveryDatesForAllItems === 'function') inferDeliveryDatesForAllItems();
+        if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} 익일 지정`);
+        onFilterCriteriaChange(true);
+        return;
+    }
+
+    if (action === 'prev') {
+        setOrderPrevDay(itemIdx);
+        return;
+    }
+
+    if (action === 'delete') {
+        deleteOrderItem(itemIdx);
+        return;
+    }
+
+    if (action === 'purchase' || action === 'notice') {
+        const roomLabel = action === 'purchase' ? '매입방' : '직원방';
+        if (typeof moveOrderItemToRoom === 'function') {
+            moveOrderItemToRoom(item, roomLabel);
+        }
+        deleteOrderItem(itemIdx);
+        if (typeof showPdsToast === 'function') {
+            showPdsToast(`✅ [${item.clientName}] → ${action === 'purchase' ? '매입' : '공지(직원방)'} 목록으로 이동됨`);
+        }
+    }
+}
+
 function setOrderPrevDay(itemIdx) {
     const item = allChatItems[itemIdx];
     if (!item) return;
@@ -424,16 +472,19 @@ function renderOrdersTable() {
 
         let delivIconHtml = '';
         const isNextDay = item.targetDeliveryDate !== item.dateFull;
+        const isPrevDay = item.targetDeliveryDate < item.dateFull;
+        const curModeVal = isPrevDay ? 'prev' : (isNextDay ? 'next' : 'today');
         const extraCls = item.isManualDeliv ? 'manual' : (isNextDay ? 'next-day' : '');
-        const iconText = isNextDay ? '⏭익' : '🚚당';
-        const tipText = `납품일: ${item.delivShort} (${item.delivReason}) — 클릭하면 당일(${item.dateShort}) ↔ 익일 전환`;
-        const prevDayStr = addDaysToDateStr(item.dateFull, -1);
+        const tipText = `납품일: ${item.delivShort} (${item.delivReason})`;
         delivIconHtml = `
-            <span style="display:inline-flex; align-items:center; gap:2px; flex-shrink:0;">
-                <button type="button" class="deliv-icon-btn ${extraCls}" onclick="toggleItemDeliveryDate(${item.idx})" title="${escapeHtml(tipText)}">${iconText}</button>
-                <button type="button" class="deliv-icon-btn" style="background:#f1f5f9; color:#334155; border-color:#cbd5e1;" onclick="setOrderPrevDay(${item.idx})" title="전일(${toShortDate(prevDayStr)}) 납품으로 지정">⏮전일</button>
-                <button type="button" class="deliv-icon-btn" style="background:#fef2f2; color:#dc2626; border-color:#fca5a5;" onclick="deleteOrderItem(${item.idx})" title="이 항목을 발주목록에서 삭제">✕</button>
-            </span>`;
+            <select class="deliv-icon-btn ${extraCls}" style="padding:2px 6px; font-size:11px; font-weight:800; cursor:pointer;" onchange="handleOrderActionSelect(${item.idx}, this.value, this)" title="${escapeHtml(tipText)}">
+                <option value="today" ${curModeVal === 'today' ? 'selected' : ''}>🚚 당일</option>
+                <option value="next" ${curModeVal === 'next' ? 'selected' : ''}>⏭ 익일</option>
+                <option value="prev" ${curModeVal === 'prev' ? 'selected' : ''}>⏮ 전일</option>
+                <option value="purchase">🏭 매입</option>
+                <option value="notice">📢 공지</option>
+                <option value="delete">✕ 제거</option>
+            </select>`;
 
         const bodyText = item.displayContent || item.content;
 

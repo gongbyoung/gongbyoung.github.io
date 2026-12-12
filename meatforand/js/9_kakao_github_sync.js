@@ -232,7 +232,7 @@
       const list = Array.isArray(rawList) ? rawList : (rawList && (rawList.logs || rawList.messages || rawList.items || rawList.data)) || [];
       window.mfIncomingKakaoLogs = list;
       try {
-        var roomLogs = list.filter(function (x) { return x && /(매입|직원)/.test(String(x.room || "")); }).slice(-400);
+        var roomLogs = list.filter(function (x) { return x && /(매입|직원)/.test(String(x.room || "")); }).slice(-1000);
         var otherLogs = list.filter(function (x) { return x && !/(매입|직원)/.test(String(x.room || "")); }).slice(-200);
         localStorage.setItem("mf_incoming_kakao_logs_v1", JSON.stringify(roomLogs.concat(otherLogs)));
       } catch (e) {}
@@ -262,12 +262,16 @@
         if (stockUpdated && typeof onFilterCriteriaChange === "function") {
           onFilterCriteriaChange(true);
         }
+        if (typeof window.renderInboundPurchaseProposals === "function") window.renderInboundPurchaseProposals();
+        if (typeof window.renderStaffNoticesList === "function") window.renderStaffNoticesList();
         return;
       }
 
       const sig = daysVal + "|" + filtered.length + "|" + (filtered[0].id || "") + "|" + (filtered[filtered.length - 1].id || "");
       if (isSilentAuto && sig === lastPayloadSignature && allChatItems.length > 0 && !stockUpdated) {
         if (statusEl) statusEl.textContent = "✅ 최신 유지 중 · " + nowStr + " (" + filtered.length + "건)";
+        if (typeof window.renderInboundPurchaseProposals === "function") window.renderInboundPurchaseProposals();
+        if (typeof window.renderStaffNoticesList === "function") window.renderStaffNoticesList();
         return;
       }
       lastPayloadSignature = sig;
@@ -293,24 +297,15 @@
         inferDeliveryDatesForAllItems();
       }
       if (allChatItems.length > 0) {
-        const lastItem = allChatItems[allChatItems.length - 1];
-        const recentOrders = allChatItems.filter(function (x) { return x.type === "발주" && x.targetDeliveryDate; });
-        let defaultTarget = lastItem.targetDeliveryDate || lastItem.dateFull;
-        if (recentOrders.length > 0) {
-          const counts = {};
-          recentOrders.forEach(function (o) {
-            counts[o.targetDeliveryDate] = (counts[o.targetDeliveryDate] || 0) + 1;
-          });
-          // 가장 건수가 많은 납품일(동률 시 더 최근 날짜)을 기본 조회일로 선택
-          defaultTarget = Object.keys(counts).sort(function (a, b) {
-            if (counts[b] !== counts[a]) return counts[b] - counts[a];
-            return b.localeCompare(a);
-          })[0];
-        }
         const targetDateEl = document.getElementById("orderTargetDate");
         if (targetDateEl && !targetDateEl.dataset.userPicked) {
-          targetDateEl.value = defaultTarget;
+          targetDateEl.value = typeof getSmartCurrentOrderDate === "function"
+            ? getSmartCurrentOrderDate()
+            : targetDateEl.value;
         }
+      }
+      if (typeof updateLastOrderInputTimePill === "function") {
+        updateLastOrderInputTimePill();
       }
 
       const orderCnt = allChatItems.filter(function (x) { return x.type === "발주"; }).length;
@@ -322,7 +317,20 @@
           "✅ 자동 로딩 완료 (" + filtered.length + "건 수신 → 순수발주 " + orderCnt + "건 / 계근 " + weightCnt + "건)";
       }
       if (statusEl) {
-        statusEl.textContent = "✅ 자동 동기화 완료 · " + nowStr;
+        let newestTs = 0;
+        filtered.forEach(function (it) {
+          const t = Date.parse(it && it.receivedAt);
+          if (!isNaN(t) && t > newestTs) newestTs = t;
+        });
+        const newestStr = newestTs > 0 ? formatKstShort(new Date(newestTs).toISOString()) : "-";
+        const lagHours = newestTs > 0 ? Math.floor((Date.now() - newestTs) / 3600000) : 0;
+        if (lagHours >= 3) {
+          statusEl.textContent = "⚠️ 동기화 완료 · 메신저봇 마지막 전송 " + newestStr + " (" + lagHours + "시간 전 — 폰 메신저봇 확인)";
+          statusEl.style.color = "#b45309";
+        } else {
+          statusEl.textContent = "✅ 자동 동기화 완료 · 마지막 수신 " + newestStr;
+          statusEl.style.color = "#047857";
+        }
       }
 
       if (typeof saveStateToBrowser === "function") {

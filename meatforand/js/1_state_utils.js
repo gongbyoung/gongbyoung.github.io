@@ -253,14 +253,97 @@ function getNowTimeFormatted() {
     return `${m}/${d} ${hh}:${mm}:${ss}`;
 }
 
+function getSmartCurrentOrderDate() {
+    const kst = new Date(Date.now() + 9 * 3600000);
+    const wd = kst.getUTCDay(); // 0:일, 1:월..5:금, 6:토
+    const h = kst.getUTCHours();
+    let addDays = 0;
+    if (wd === 6) addDays = 2; // 토 -> 월
+    else if (wd === 0) addDays = 1; // 일 -> 월
+    else if (wd === 5) addDays = (h >= 12) ? 3 : 0; // 금 오후 -> 월, 오전 -> 금
+    else addDays = (h >= 12) ? 1 : 0; // 월~목 오후 -> 익일(화~금), 오전 -> 당일
+    const target = new Date(kst.getTime() + addDays * 86400000);
+    return `${target.getUTCFullYear()}-${String(target.getUTCMonth() + 1).padStart(2, '0')}-${String(target.getUTCDate()).padStart(2, '0')}`;
+}
+
+function snapToWeekdayDate(dateStr, dir = 1) {
+    if (!dateStr) return getSmartCurrentOrderDate();
+    const dt = new Date(dateStr + 'T00:00:00');
+    if (isNaN(dt.getTime())) return getSmartCurrentOrderDate();
+    const wd = dt.getDay();
+    if (wd === 6) dt.setDate(dt.getDate() + (dir < 0 ? -1 : 2)); // 토 -> 금(뒤) 또는 월(앞)
+    else if (wd === 0) dt.setDate(dt.getDate() + (dir < 0 ? -2 : 1)); // 일 -> 금(뒤) 또는 월(앞)
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function stepHeaderOrderDate(delta) {
+    const inp = document.getElementById('orderTargetDate');
+    if (!inp) return;
+    const base = inp.value || getSmartCurrentOrderDate();
+    const dt = new Date(base + 'T00:00:00');
+    if (isNaN(dt.getTime())) return;
+    dt.setDate(dt.getDate() + (delta < 0 ? -1 : 1));
+    const rawNext = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    const weekdayNext = snapToWeekdayDate(rawNext, delta < 0 ? -1 : 1);
+    inp.value = weekdayNext;
+    inp.dataset.userPicked = '1';
+    if (typeof onFilterCriteriaChange === 'function') onFilterCriteriaChange();
+}
+
+function resetOrderDateToCurrentTime() {
+    const inp = document.getElementById('orderTargetDate');
+    if (!inp) return;
+    delete inp.dataset.userPicked;
+    inp.value = getSmartCurrentOrderDate();
+    if (typeof onFilterCriteriaChange === 'function') onFilterCriteriaChange();
+}
+
+function onOrderTargetDateManualChange(inp) {
+    if (!inp) return;
+    const val = inp.value;
+    if (val) {
+        const dt = new Date(val + 'T00:00:00');
+        if (!isNaN(dt.getTime()) && (dt.getDay() === 0 || dt.getDay() === 6)) {
+            const snapped = snapToWeekdayDate(val, 1);
+            inp.value = snapped;
+            if (typeof showPdsToast === 'function') {
+                showPdsToast('주말(토·일)은 휴무이므로 다음 평일(월요일)로 전환됩니다.');
+            }
+        }
+    }
+    inp.dataset.userPicked = '1';
+    if (typeof onFilterCriteriaChange === 'function') onFilterCriteriaChange();
+}
+
+function updateLastOrderInputTimePill() {
+    const pill = document.getElementById('pillUpdated');
+    if (!pill) return;
+    const orders = (typeof allChatItems !== 'undefined' && Array.isArray(allChatItems))
+        ? allChatItems.filter(x => x && x.type === '발주')
+        : [];
+    const pool = orders.length > 0 ? orders : (Array.isArray(allChatItems) ? allChatItems : []);
+    if (pool.length === 0) {
+        pill.innerText = '🕒 마지막발주 대기중';
+        return;
+    }
+    let latest = pool[0];
+    for (let i = 1; i < pool.length; i++) {
+        const cur = pool[i];
+        if (!cur) continue;
+        if (String(cur.dateFull || '') > String(latest.dateFull || '') ||
+            (cur.dateFull === latest.dateFull && (cur.timeMins || 0) > (latest.timeMins || 0))) {
+            latest = cur;
+        }
+    }
+    const label = `${latest.dateShort || ''} ${latest.timeStr || ''}`.trim();
+    pill.innerText = label ? `🕒 마지막발주 ${label}` : '🕒 마지막발주 대기중';
+    pill.title = latest.clientName ? `마지막 발주: ${latest.clientName} (${label})` : `마지막 발주 입력시간: ${label}`;
+}
+
 function recordLastUpdatedTime(customAction) {
     const stamp = getNowTimeFormatted();
     localStorage.setItem('mf_last_updated', stamp);
-    const pill = document.getElementById('pillUpdated');
-    if (pill) {
-        pill.innerText = `🕒 ${stamp}`;
-        pill.title = customAction ? `마지막 작업: ${customAction} (${stamp})` : `마지막 업데이트: ${stamp}`;
-    }
+    updateLastOrderInputTimePill();
 }
 
 function saveStateToBrowser(actionLabel) {
@@ -301,9 +384,6 @@ function restoreStateFromBrowser() {
     try {
         const savedSettings = JSON.parse(localStorage.getItem('mf_saved_settings') || 'null');
         if (savedSettings) {
-            if (savedSettings.targetDate) {
-                document.getElementById('orderTargetDate').value = savedSettings.targetDate;
-            }
             if (savedSettings.timeMode) {
                 document.getElementById('orderTimeMode').value = savedSettings.timeMode;
             }
@@ -315,6 +395,12 @@ function restoreStateFromBrowser() {
             }
         }
     } catch (e) {}
+
+    // 항시 현재 시간 기준(월~금 평일만)으로 발주일 자동 선택
+    const dateEl = document.getElementById('orderTargetDate');
+    if (dateEl) {
+        dateEl.value = getSmartCurrentOrderDate();
+    }
 
     updateHeaderToggleButtonsUI();
 
@@ -349,13 +435,7 @@ function restoreStateFromBrowser() {
         }
     } catch (e) {}
 
-    const lastUpd = localStorage.getItem('mf_last_updated');
-    if (lastUpd) {
-        document.getElementById('pillUpdated').innerText = `🕒 ${lastUpd}`;
-    } else {
-        recordLastUpdatedTime('초기 로드');
-    }
-
+    updateLastOrderInputTimePill();
     onFilterCriteriaChange(true);
 }
 

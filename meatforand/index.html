@@ -1685,6 +1685,37 @@
     border-radius: 18px !important;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18) !important;
   }
+
+  /* 스마트폰 하단 메뉴 2배 이상 확대 & 한 단어 가독성 최적화 */
+  @media (max-width: 900px) {
+    body {
+      padding-bottom: 88px !important;
+    }
+    .mf-bottom-tabbar {
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)) 6px !important;
+    }
+    .mf-bottom-tabbar-scroll {
+      gap: 4px !important;
+    }
+    .mf-bottom-tabbar-btn {
+      min-width: 52px !important;
+      min-height: 54px !important;
+      padding: 8px 10px !important;
+      flex-direction: row !important;
+    }
+    .mf-bottom-tabbar-btn .tb-lbl {
+      font-size: 16px !important;
+      font-weight: 800 !important;
+      line-height: 1.1 !important;
+      white-space: nowrap !important;
+    }
+    .mf-tabbar-util-btn {
+      min-height: 54px !important;
+      padding: 8px 10px !important;
+      font-size: 14px !important;
+      font-weight: 800 !important;
+    }
+  }
 </style>
 
 </head>
@@ -1724,9 +1755,12 @@
 <div id="mainAppShell" class="app-container protected-shell locked">
     <!-- 상단 헤더: 한 줄 통합 컨트롤 바 -->
     <div class="app-header mf-minimal-header">
-        <div class="mf-header-date-wrap">
-            <label for="orderTargetDate" class="mf-header-date-label">📅 납품일</label>
-            <input type="date" id="orderTargetDate" class="hdr-input" onchange="onFilterCriteriaChange()" title="납품 기준 날짜 선택">
+        <div class="mf-header-date-wrap" style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+            <label for="orderTargetDate" class="mf-header-date-label">📅 발주일</label>
+            <button type="button" class="btn gray sm" style="padding:3px 8px; font-size:12px;" onclick="stepHeaderOrderDate(-1)" title="이전 평일(월~금)">◀</button>
+            <input type="date" id="orderTargetDate" class="hdr-input" onchange="onOrderTargetDateManualChange(this)" title="발주 기준 날짜 선택 (월~금)">
+            <button type="button" class="btn gray sm" style="padding:3px 8px; font-size:12px;" onclick="stepHeaderOrderDate(1)" title="다음 평일(월~금)">▶</button>
+            <button type="button" class="btn sm" style="padding:3px 9px; font-size:11px;" onclick="resetOrderDateToCurrentTime()" title="현재 시간 기준 발주일로 복귀">현재기준</button>
         </div>
         <div class="mf-header-meta-wrap">
             <span id="pillUpdated" class="pill-time">🕒 대기중</span>
@@ -2146,6 +2180,7 @@
             </div>
             <div class="filter-bar" style="margin-bottom:8px; padding:6px 8px;">
                 <div class="sort-btn-group">
+                    <button type="button" id="btnPurDateFilter" class="sort-btn active" onclick="togglePurchaseDateFilterMode()">📅 선택일만: ON</button>
                     <button type="button" id="btnPurCat_ALL" class="sort-btn active" onclick="setPurchaseCatFilter('ALL')">전체</button>
                     <button type="button" id="btnPurCat_매입(필수)" class="sort-btn" onclick="setPurchaseCatFilter('매입(필수)')">🔥 매입(필수)</button>
                     <button type="button" id="btnPurCat_입고·출고" class="sort-btn" onclick="setPurchaseCatFilter('입고·출고')">📦 입고·출고</button>
@@ -2221,6 +2256,9 @@
             </div>
 
             <div class="filter-bar" style="margin-bottom:8px; padding:6px 8px;">
+                <div style="width:100%; margin-bottom:6px;">
+                    <input type="search" id="staffNoticeSearchInput" placeholder="🔎 거래처명 · 비번 · 공지 · 차량번호 검색 (전체 기간 항상 표시)..." oninput="renderStaffNoticesList()" style="width:100%; background:#fff;">
+                </div>
                 <div class="sort-btn-group" id="staffCategoryFilterGroup">
                     <button type="button" id="btnStaffCat_ALL" class="sort-btn active" onclick="setStaffCategoryFilter('ALL')">전체</button>
                     <button type="button" id="btnStaffCat_매입발주" class="sort-btn" onclick="setStaffCategoryFilter('매입발주')">🛒 매입발주(필수)</button>
@@ -2545,25 +2583,25 @@
 <nav id="bottomFloatingDock" class="mf-bottom-tabbar protected-shell locked" role="navigation" aria-label="하단 고정 탭바">
     <div class="mf-bottom-tabbar-scroll">
         <button type="button" class="mf-bottom-tabbar-btn active" data-page="page1" onclick="switchTab('page1', this)">
-            <span class="tb-num">1</span><span class="tb-lbl">데이터입력</span>
+            <span class="tb-lbl">입력</span>
         </button>
         <button type="button" class="mf-bottom-tabbar-btn" data-page="pageExcelStock" onclick="switchTab('pageExcelStock', this)">
-            <span class="tb-num">2</span><span class="tb-lbl">재고·발주량</span>
+            <span class="tb-lbl">재고</span>
         </button>
         <button type="button" class="mf-bottom-tabbar-btn" data-page="page2" onclick="switchTab('page2', this)">
-            <span class="tb-num">3</span><span class="tb-lbl">발주목록</span>
+            <span class="tb-lbl">발주</span>
         </button>
         <button type="button" class="mf-bottom-tabbar-btn" data-page="pageLoose" onclick="switchTab('pageLoose', this)">
-            <span class="tb-num">4</span><span class="tb-lbl">낱개목록</span>
+            <span class="tb-lbl">낱개</span>
         </button>
         <button type="button" class="mf-bottom-tabbar-btn" data-page="pageStockOrg" onclick="switchTab('pageStockOrg', this)">
-            <span class="tb-num">5</span><span class="tb-lbl">매입입고·기록</span>
+            <span class="tb-lbl">매입</span>
         </button>
         <button type="button" class="mf-bottom-tabbar-btn" data-page="page5" onclick="switchTab('page5', this)">
-            <span class="tb-num">6</span><span class="tb-lbl">직원반품·공지</span>
+            <span class="tb-lbl">공지</span>
         </button>
         <button type="button" class="mf-bottom-tabbar-btn" data-page="page6" onclick="switchTab('page6', this)">
-            <span class="tb-num">7</span><span class="tb-lbl">배송·배차</span>
+            <span class="tb-lbl">배차</span>
         </button>
     </div>
     <div class="mf-bottom-tabbar-utils">
@@ -2580,15 +2618,15 @@
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
-<script src="js/1_state_utils.js?v=20261206"></script>
-<script src="js/2_auth_admin.js?v=20261206"></script>
-<script src="js/3_kakao_parser.js?v=20261206"></script>
-<script src="js/4_orders_loose.js?v=20261206"></script>
-<script src="js/5_stock_barcode.js?v=20261206"></script>
-<script src="js/6_excel_stock_page.js?v=20261206"></script>
-<script src="js/7_dispatch_map.js?v=20261206"></script>
-<script src="js/8_bgm_nav_init.js?v=20261206"></script>
-<script src="js/9_kakao_github_sync.js?v=20261206"></script>
+<script src="js/1_state_utils.js?v=20261212"></script>
+<script src="js/2_auth_admin.js?v=20261212"></script>
+<script src="js/3_kakao_parser.js?v=20261212"></script>
+<script src="js/4_orders_loose.js?v=20261212"></script>
+<script src="js/5_stock_barcode.js?v=20261212"></script>
+<script src="js/6_excel_stock_page.js?v=20261212"></script>
+<script src="js/7_dispatch_map.js?v=20261212"></script>
+<script src="js/8_bgm_nav_init.js?v=20261212"></script>
+<script src="js/9_kakao_github_sync.js?v=20261212"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');
