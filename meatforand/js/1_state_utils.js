@@ -11,36 +11,42 @@ let stockItems = [];
 let showOnlyOrder = true;
 let showOnlyKnownClient = false;
 
-// 6대 차량 기본 설정, 배차 저장소, 수동 납품일 지정 저장소
+// 7대 차량 기본 설정, 배차 저장소, 수동 납품일 지정 저장소
 const DEFAULT_VEHICLES = [
-    "1호차 (장거리: 화성·평택·음성)",
-    "2호차 (김석민: 시흥·대부권)",
-    "3호차 (한승희: 군포·수원·판교·동부)",
-    "4호차 (최규진: 안산 단원·상록권)",
-    "5호차 (엄태원: 인천·부천권)",
-    "6호차 (최청호: 광명·서울·고양권)"
+    "1호차 (1차 09:00 · 화성·평택·음성)",
+    "2호차 (1차 10:00 · 시흥·대부권)",
+    "3호차 (1차 09:30 · 군포·수원·판교)",
+    "4호차 (1차 10:00 · 안산 단원·상록)",
+    "5호차 (1차 09:30 · 인천·부천권)",
+    "6호차 (2차 13:30 · 광명·서울근교)",
+    "7호차 (2차 13:30 · 안산·시흥지원)"
 ];
 let _rawSavedVehicles = null;
 try { _rawSavedVehicles = JSON.parse(localStorage.getItem('mf_vehicles') || 'null'); } catch (e) {}
 let vehicleNames = (Array.isArray(_rawSavedVehicles) && _rawSavedVehicles.length > 0)
-    ? _rawSavedVehicles.slice(0, 6)
+    ? _rawSavedVehicles.slice(0, 7)
     : [...DEFAULT_VEHICLES];
-while (vehicleNames.length < 6) {
+while (vehicleNames.length < 7) {
     vehicleNames.push(DEFAULT_VEHICLES[vehicleNames.length]);
 }
 
-// 냉장창고 4곳 기본 설정 (사용자 편집 및 호차 선택 가능)
+// 냉장창고 6곳 기본 설정 (4~6곳 선택 및 호차 지정 가능)
 const DEFAULT_COLD_STORAGES = [
     { id: "CS0", name: "유상냉장", addr: "경기도 안산시 단원구 신길동", assigned: "NONE" },
     { id: "CS1", name: "포크빌리지(냉창)", addr: "경기도 용인시 처인구 백암면", assigned: "NONE" },
     { id: "CS2", name: "대산냉장", addr: "경기도 안산시 단원구 원시동", assigned: "NONE" },
-    { id: "CS3", name: "황금비앤피(냉창)", addr: "경기도 안산시 상록구 청곡길 36", assigned: "NONE" }
+    { id: "CS3", name: "황금비앤피(냉창)", addr: "경기도 안산시 상록구 청곡길 36", assigned: "NONE" },
+    { id: "CS4", name: "냉장창고 5", addr: "", assigned: "NONE" },
+    { id: "CS5", name: "냉장창고 6", addr: "", assigned: "NONE" }
 ];
 let _rawSavedCS = null;
 try { _rawSavedCS = JSON.parse(localStorage.getItem('mf_cold_storages') || 'null'); } catch (e) {}
-let coldStorages = (Array.isArray(_rawSavedCS) && _rawSavedCS.length === 4)
-    ? _rawSavedCS
+let coldStorages = (Array.isArray(_rawSavedCS) && _rawSavedCS.length > 0)
+    ? _rawSavedCS.slice(0, 6)
     : DEFAULT_COLD_STORAGES.map(x => ({ ...x }));
+while (coldStorages.length < 6) {
+    coldStorages.push({ ...DEFAULT_COLD_STORAGES[coldStorages.length] });
+}
 
 let dispatchMap = JSON.parse(localStorage.getItem('mf_dispatch') || '{}');
 let manualDelivMap = JSON.parse(localStorage.getItem('mf_manual_deliv_dates') || '{}');

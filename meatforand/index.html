@@ -2319,9 +2319,9 @@
     <div id="page6" class="tab-page">
         <div class="section-card" style="margin-bottom:10px; padding:10px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:7px;">
-                <h3 style="margin:0;">🚚 1~6호차 기사 설정 및 냉장창고 경유 선택</h3>
+                <h3 style="margin:0;">🚚 1~7호차 기사 설정 및 냉장창고 경유 (16:00 전원 입고 균형배차)</h3>
                 <div class="filter-group">
-                    <button class="btn orange sm" onclick="autoDispatchByZoneAndRoute(true)">🧭 자동배차</button>
+                    <button class="btn orange sm" onclick="autoDispatchByZoneAndRoute(true)">🧭 7대 자동배차 (16시입고)</button>
                     <button class="btn gray sm" onclick="resetCurrentDispatch()">🔄 초기화</button>
                     <button class="btn green sm" onclick="downloadDispatchCsv()">📥 배차CSV</button>
                 </div>
@@ -2329,15 +2329,18 @@
             <div class="vehicle-config-grid" id="vehicleConfigGrid"></div>
             <div class="cold-storage-panel">
                 <div class="cold-storage-title">
-                    <span>❄️ 냉장창고 경유 추가 (최대 4곳 선택하여 호차 배정 가능)</span>
-                    <span style="font-size:10.5px; font-weight:normal; color:#155e75;">호차를 선택하면 해당 기사의 배차 목록과 VWorld 지도에 함께 표시됩니다</span>
+                    <span>❄️ 냉장창고 경유 먼저 선택 (최대 6곳 · 1곳당 25분 경유 반영)</span>
+                    <label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; color:#0e7490; cursor:pointer;">
+                        <input type="checkbox" id="chkAutoRebalanceOnCold" checked style="width:15px; height:15px; margin:0;" />
+                        냉장창고 선택 시 자동배차 즉시 재계산
+                    </label>
                 </div>
                 <div class="cold-storage-grid" id="coldStorageGrid"></div>
             </div>
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
-            <b style="color:var(--primary); font-size:13.5px;">📋 기사별 배차 거래처 목록 (6열 한눈에 보기)</b>
+            <b style="color:var(--primary); font-size:13.5px;">📋 기사별 배차 거래처 목록 (7대 · 1차 09~11시 / 2차 13:30 → 16시 입고)</b>
             <span id="pickupSummaryBadge" style="font-size:11px; color:#374151; font-weight:bold;"></span>
         </div>
         <div id="driverSixColGrid" class="driver-six-col-grid"></div>
@@ -2350,13 +2353,14 @@
                 </div>
                 <div class="filter-group">
                     <select id="mapVehicleFilter" class="hdr-select" style="height:24px; font-size:11px;" onchange="refreshVworldMapMarkers()">
-                        <option value="ALL">전체 차량(1~6호차) 표시</option>
+                        <option value="ALL">전체 차량(1~7호차) 표시</option>
                         <option value="V0">1호차만 보기</option>
                         <option value="V1">2호차만 보기</option>
                         <option value="V2">3호차만 보기</option>
                         <option value="V3">4호차만 보기</option>
                         <option value="V4">5호차만 보기</option>
                         <option value="V5">6호차만 보기</option>
+                        <option value="V6">7호차만 보기</option>
                     </select>
                     <button type="button" class="btn sm" onclick="geocodeMissingDestinations()">📍 VWorld 주소 좌표변환</button>
                     <button type="button" class="btn orange sm" id="btnToggleSatMap" onclick="toggleVworldSatellite()">🛰️ 위성지도 전환</button>
@@ -2368,7 +2372,7 @@
 
         <div class="all-dest-header">
             <div>
-                <b style="color:var(--primary); font-size:13.5px;">🏢 전체 배송처별 기사 배정 (6열 작업판)</b>
+                <b style="color:var(--primary); font-size:13.5px;">🏢 전체 배송처별 기사 배정 (1~7호차 작업판)</b>
                 <span id="allDestCountInfo" style="font-size:11.5px; color:#4b5563; margin-left:6px;"></span>
             </div>
             <div class="sort-btn-group">
@@ -2618,15 +2622,15 @@
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
-<script src="js/1_state_utils.js?v=20261212"></script>
-<script src="js/2_auth_admin.js?v=20261212"></script>
-<script src="js/3_kakao_parser.js?v=20261212"></script>
-<script src="js/4_orders_loose.js?v=20261212"></script>
-<script src="js/5_stock_barcode.js?v=20261212"></script>
-<script src="js/6_excel_stock_page.js?v=20261212"></script>
-<script src="js/7_dispatch_map.js?v=20261212"></script>
-<script src="js/8_bgm_nav_init.js?v=20261212"></script>
-<script src="js/9_kakao_github_sync.js?v=20261212"></script>
+<script src="js/1_state_utils.js?v=20261213"></script>
+<script src="js/2_auth_admin.js?v=20261213"></script>
+<script src="js/3_kakao_parser.js?v=20261213"></script>
+<script src="js/4_orders_loose.js?v=20261213"></script>
+<script src="js/5_stock_barcode.js?v=20261213"></script>
+<script src="js/6_excel_stock_page.js?v=20261213"></script>
+<script src="js/7_dispatch_map.js?v=20261213"></script>
+<script src="js/8_bgm_nav_init.js?v=20261213"></script>
+<script src="js/9_kakao_github_sync.js?v=20261213"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');
