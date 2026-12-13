@@ -440,7 +440,11 @@ function convertAmPmTime(ampm, hmStr) {
 
 function classifyChatItem(item) {
     const txt = item.content.trim();
-    const clientMatch = matchClientFromText(txt);
+    let clientMatch = matchClientFromText(txt);
+    if (!clientMatch.matched && item.sender) {
+        const senderMatch = matchClientFromText(item.sender);
+        if (senderMatch.matched) clientMatch = senderMatch;
+    }
     item.clientName = clientMatch.clientName;
     item.officialName = clientMatch.officialName || clientMatch.clientName;
     item.isKnownClient = clientMatch.matched;
@@ -623,7 +627,7 @@ function inferDeliveryDatesForAllItems() {
             continue;
         }
 
-        const mWd = txt.match(/(?:^|[^내금당명월화수목토일])(월|화|수|목|금|토|일)(?:요일|욜|주문=|발주분)|^\s*(월|화|수|목|금|토|일)\s*$/m);
+        const mWd = txt.match(/(?:^|[^내금당명월화수목토일난])(월|화|수|목|금|토|일)(?:요일|욜|주문=|발주분)|^\s*(월|화|수|목|금|토|일)\s*$/m);
         if (mWd) {
             const wdChar = mWd[1] || mWd[2];
             const targetWd = JS_WEEKDAY_MAP[wdChar];

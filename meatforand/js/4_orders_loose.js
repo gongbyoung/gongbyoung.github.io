@@ -488,12 +488,16 @@ function renderOrdersTable() {
 
         const bodyText = item.displayContent || item.content;
 
+        const reasonBadge = (item.targetDeliveryDate !== item.dateFull && item.delivReason && item.delivReason !== '-')
+            ? `<span class="badge" style="background:#e0f2fe; color:#0369a1; font-size:9px; margin-left:2px;">${escapeHtml(item.delivReason)}</span>`
+            : '';
+
         const card = document.createElement('div');
         card.className = `order-tile-card ${cardTypeClass}`;
         card.innerHTML = `
             <div class="order-tile-head">
                 <span class="order-tile-dt">${escapeHtml(item.dateShort)} ${escapeHtml(item.timeStr)}</span>
-                <span class="order-tile-client" title="${escapeHtml(item.clientName)}">${escapeHtml(item.clientName)}${splitTag}${mergedTag}${nonOrderTag}</span>
+                <span class="order-tile-client" title="${escapeHtml(item.clientName)}">${escapeHtml(item.clientName)}${splitTag}${mergedTag}${reasonBadge}${nonOrderTag}</span>
                 ${delivIconHtml}
                 <span class="order-tile-sender">${escapeHtml(shortSender)}</span>
             </div>
