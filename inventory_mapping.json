@@ -1,6 +1,6 @@
 {
-  "version": "2.0",
-  "updatedAt": "2026-12-03",
+  "version": "2.1",
+  "updatedAt": "2026-12-15",
   "chilledMappings": [
     { "col": 1, "item": "삼겹", "supplier": "(대산)", "codes": "1564", "erpName": "돈삼겹f(대산)", "suffix": "", "type": "standard" },
     { "col": 1, "item": "삼겹", "supplier": "(포크)", "codes": "6917", "erpName": "돈삼겹f(포크빌리지)", "suffix": "", "type": "standard" },
@@ -29,6 +29,7 @@
     { "col": 2, "item": "미전지", "supplier": "(정담)", "codes": "7050", "erpName": "돈미전지f(정담한돈)", "suffix": "", "type": "standard" },
     { "col": 2, "item": "전지", "supplier": "(대산)", "codes": "1620", "erpName": "돈전지f(대산)", "suffix": "", "type": "standard" },
     { "col": 2, "item": "전지", "supplier": "(포크)", "codes": "6927", "erpName": "돈전지f(포크빌리지)", "suffix": "", "type": "standard" },
+    { "col": 2, "item": "전지", "supplier": "(정담)", "codes": "7049", "erpName": "돈전지f(정담한돈)", "suffix": "", "type": "standard" },
     { "col": 2, "item": "지전지", "supplier": "(대산)", "codes": "1866", "erpName": "돈전지f(대산)스키너", "suffix": "", "type": "standard" },
     { "col": 2, "item": "갈비", "supplier": "(대산)", "codes": "1566", "erpName": "돈갈비f(대산)", "suffix": "", "type": "standard" },
     { "col": 2, "item": "갈비", "supplier": "(포크)", "codes": "6928", "erpName": "돈갈비f(포크빌리지)", "suffix": "", "type": "standard" },
@@ -40,6 +41,7 @@
     { "col": 2, "item": "등심", "supplier": "(대산)", "codes": "1568", "erpName": "돈등심f(대산)", "suffix": "", "type": "standard" },
     { "col": 2, "item": "등심", "supplier": "(포크)", "codes": "6931", "erpName": "돈등심f(포크빌리지)", "suffix": "", "type": "standard" },
     { "col": 2, "item": "등심", "supplier": "(정담)", "codes": "7062", "erpName": "돈등심f(정담한돈)", "suffix": "", "type": "standard" },
+    { "col": 2, "item": "안심", "supplier": "(대산)", "codes": "1567", "erpName": "돈안심f(대산)", "suffix": "", "type": "standard" },
     { "col": 2, "item": "안심", "supplier": "(포크)", "codes": "6930", "erpName": "돈안심f(포크빌리지)", "suffix": "", "type": "standard" },
     { "col": 2, "item": "안심", "supplier": "(정담)", "codes": "7068", "erpName": "돈안심f(정담한돈)", "suffix": "", "type": "standard" },
     { "col": 2, "item": "사태", "supplier": "(대산)", "codes": "1603", "erpName": "돈사태f(대산)", "suffix": "", "type": "standard" },
@@ -66,9 +68,9 @@
     { "col": 3, "item": "등뼈", "supplier": "(포크)", "codes": "6937", "erpName": "돈등뼈f(포크빌리지)", "suffix": "", "type": "standard" },
     { "col": 3, "item": "등뼈", "supplier": "(정담)", "codes": "7054", "erpName": "돈등뼈f(정담한돈)", "suffix": "", "type": "standard" },
     { "col": 3, "item": "토레인 삼겹", "supplier": "(토레인)", "codes": "1003", "erpName": "돈삼겹f(토레인)", "suffix": "", "type": "standard" },
-    { "col": 3, "item": "알목심f PR", "supplier": "IBP", "codes": "4775", "erpName": "알목심f(IBP)PR", "suffix": "", "type": "import_block" },
-    { "col": 3, "item": "살치f PR", "supplier": "엑셀", "codes": "4243", "erpName": "살치f(엑셀)", "suffix": "", "type": "import_block" },
-    { "col": 3, "item": "늑간f CH NBP", "supplier": "-", "codes": "4462", "erpName": "늑간(NBP-냉장)", "suffix": "", "type": "import_inline" },
+    { "col": 3, "item": "알목심f PR", "supplier": "IBP", "codes": "4775", "erpName": "알목심f(IBP)PR", "suffix": "~1/18", "type": "import_block" },
+    { "col": 3, "item": "살치f PR", "supplier": "엑셀", "codes": "4243", "erpName": "살치f(엑셀)", "suffix": "~1/26", "type": "import_block" },
+    { "col": 3, "item": "늑간f CH NBP", "supplier": "-", "codes": "4462", "erpName": "늑간(NBP-냉장)", "suffix": "~1/17", "type": "import_inline" },
     { "col": 3, "item": "냉장 수입 올리멜 삼겹", "supplier": "올리멜", "codes": "3086", "erpName": "수입삼겹f(올리멜)", "suffix": "~12/24", "type": "import_inline" },
     { "col": 3, "item": "냉장 수입 올리멜 목살", "supplier": "올리멜", "codes": "3124", "erpName": "수입목살f(올리멜)", "suffix": "~12/26", "type": "import_inline" }
   ],
