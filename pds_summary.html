@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Meat for And PDS</title>
+  <title>회사 냉장·냉동 재고 파악 & 입고 사진 자동 목록화</title>
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -27,9 +27,7 @@
       <button class="tab-btn" id="tabBtnInbound" onclick="switchTab('inbound')">📸 3. 입고 내역 사진 → 목록 자동화 <span id="inboundCountBadge" style="background:#059669;color:#fff;padding:1px 6px;border-radius:99px;font-size:11px;">0</span></button>
     </div>
 
-    <!-- =========================================================
-         탭 1: 냉장 재고현황 (수입냉장 유통기한 수기 입력 + 전체표 추가)
-         ========================================================= -->
+    <!-- 탭 1: 냉장 재고현황 -->
     <div id="panelStock" class="tab-panel active">
       <div class="stock-top-grid">
         <div class="card">
@@ -46,14 +44,14 @@
             </div>
             <div class="btn-group">
               <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:3px;">
-                <input type="checkbox" id="hideZeroSupplierChk" checked onchange="reparseAll()" /> 0박 숨김
+                <input type="checkbox" id="hideZeroSupplierChk" checked onchange="reparseAll()" /> 기타 0박 숨김 (대산·포크 유지)
               </label>
               <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:3px;">
                 <input type="checkbox" id="kakaoAlignChk" checked onchange="reparseAll()" /> 카톡 줄맞춤
               </label>
             </div>
           </div>
-          <p class="sub" style="margin:0 0 6px;">수동 수정 시 우측 요약표에 자동 반영되며, 우측 요약표에서 수입냉장 유통기한을 직접 적으면 이 창에도 반영됩니다.</p>
+          <p class="sub" style="margin:0 0 6px;">대산·포크는 0박이어도 항상 메이커명과 함께 표시됩니다. 수동 수정 시 우측 요약표에 자동 반영됩니다.</p>
           <textarea id="output" oninput="syncFromManualOutput()" placeholder="엑셀 파일을 올리면 냉장 재고현황이 이곳에 자동 완성됩니다."></textarea>
         </div>
 
@@ -72,7 +70,6 @@
             </div>
           </div>
 
-          <!-- 전체 요약표에서 바로 새 수입냉장 품목 추가 -->
           <div id="importAddBox" class="import-add-box no-print">
             <strong style="font-size:12px; color:#1e40af;">➕ 수입냉장 품목 전체표에 추가 (유통기한 포함)</strong>
             <div class="import-add-grid">
@@ -95,7 +92,6 @@
         </div>
       </div>
 
-      <!-- 하단: 영구 고정 JSON 연동 & 냉장 상품코드 매핑 설정 -->
       <div class="card bottom-mapping-card">
         <div class="toolbar">
           <strong>⚙️ 냉장 상품코드 매핑 설정 (JSON 영구 저장 · 냉장/냉동/타창고 통합)</strong>
@@ -128,9 +124,7 @@
       </div>
     </div>
 
-    <!-- =========================================================
-         탭 2: 냉동 재고현황 (엑셀 전체 - 타창고 칠판 자동 차감 분리 출력)
-         ========================================================= -->
+    <!-- 탭 2: 냉동 재고현황 -->
     <div id="panelCold" class="tab-panel">
       <div class="cold-top-grid">
         <div class="card">
@@ -145,8 +139,7 @@
               <button class="btn btn-cyan btn-sm" onclick="renderColdFromWorkbook()">🔄 냉동 다시 계산</button>
             </div>
             <label style="font-size:11.5px; color:#334155; cursor:pointer; display:flex; align-items:center; gap:4px;">
-              <input type="checkbox" id="autoDeductOffsiteChk" checked onchange="renderColdFromWorkbook()" />
-              타창고 수량 자동 차감
+              <input type="checkbox" id="autoDeductOffsiteChk" checked onchange="renderColdFromWorkbook()" /> 타창고 수량 자동 차감
             </label>
           </div>
           <p class="sub" style="margin:0 0 6px;">실물과 미세 차이가 있는 줄(낱개/별표 등)은 아래 창에서 바로 고쳐 복사하시면 됩니다.</p>
@@ -170,7 +163,6 @@
         </div>
       </div>
 
-      <!-- 하단: 타창고(칠판) 수량 관리표 -->
       <div class="card bottom-mapping-card">
         <div class="toolbar">
           <strong>📋 타창고(칠판) 보관 재고 관리 — 여기서 수량을 고치면 본점 냉동재고에서 자동 차감됩니다</strong>
@@ -198,9 +190,7 @@
       </div>
     </div>
 
-    <!-- =========================================================
-         탭 3: 입고 내역 사진 → 목록 자동화
-         ========================================================= -->
+    <!-- 탭 3: 입고 내역 사진 OCR -->
     <div id="panelInbound" class="tab-panel">
       <div class="inbound-grid">
         <div class="card">
@@ -271,9 +261,6 @@
   <div id="toast" class="toast">복사되었습니다!</div>
 
   <script>
-    // =========================================================
-    // 1. 내장 고정 JSON 기본값 (외부 inventory_mapping.json 자동 로드 실패 시 폴백)
-    // =========================================================
     const EMBEDDED_CONFIG = {
       chilledMappings: [
         { col: 1, item: "삼겹", supplier: "(대산)", codes: "1564", erpName: "돈삼겹f(대산)", suffix: "", type: "standard" },
@@ -303,16 +290,19 @@
         { col: 2, item: "미전지", supplier: "(정담)", codes: "7050", erpName: "돈미전지f(정담한돈)", suffix: "", type: "standard" },
         { col: 2, item: "전지", supplier: "(대산)", codes: "1620", erpName: "돈전지f(대산)", suffix: "", type: "standard" },
         { col: 2, item: "전지", supplier: "(포크)", codes: "6927", erpName: "돈전지f(포크빌리지)", suffix: "", type: "standard" },
+        { col: 2, item: "전지", supplier: "(정담)", codes: "7049", erpName: "돈전지f(정담한돈)", suffix: "", type: "standard" },
         { col: 2, item: "지전지", supplier: "(대산)", codes: "1866", erpName: "돈전지f(대산)스키너", suffix: "", type: "standard" },
         { col: 2, item: "갈비", supplier: "(대산)", codes: "1566", erpName: "돈갈비f(대산)", suffix: "", type: "standard" },
         { col: 2, item: "갈비", supplier: "(포크)", codes: "6928", erpName: "돈갈비f(포크빌리지)", suffix: "", type: "standard" },
         { col: 2, item: "갈비", supplier: "(정담)", codes: "7058", erpName: "돈갈비f(정담한돈)", suffix: "", type: "standard" },
+        { col: 2, item: "갈비", supplier: "(황금)", codes: "6174", erpName: "돈갈비f(황금)", suffix: "", type: "standard" },
         { col: 2, item: "등갈비", supplier: "(대산)", codes: "1574", erpName: "돈등갈비f(대산)", suffix: "", type: "standard" },
         { col: 2, item: "등갈비", supplier: "(포크)", codes: "6929", erpName: "돈등갈비f(포크빌리지)", suffix: "", type: "standard" },
         { col: 2, item: "등갈비", supplier: "(정담)", codes: "7061", erpName: "돈등갈비f(정담한돈)", suffix: "", type: "standard" },
         { col: 2, item: "등심", supplier: "(대산)", codes: "1568", erpName: "돈등심f(대산)", suffix: "", type: "standard" },
         { col: 2, item: "등심", supplier: "(포크)", codes: "6931", erpName: "돈등심f(포크빌리지)", suffix: "", type: "standard" },
         { col: 2, item: "등심", supplier: "(정담)", codes: "7062", erpName: "돈등심f(정담한돈)", suffix: "", type: "standard" },
+        { col: 2, item: "안심", supplier: "(대산)", codes: "1567", erpName: "돈안심f(대산)", suffix: "", type: "standard" },
         { col: 2, item: "안심", supplier: "(포크)", codes: "6930", erpName: "돈안심f(포크빌리지)", suffix: "", type: "standard" },
         { col: 2, item: "안심", supplier: "(정담)", codes: "7068", erpName: "돈안심f(정담한돈)", suffix: "", type: "standard" },
         { col: 2, item: "사태", supplier: "(대산)", codes: "1603", erpName: "돈사태f(대산)", suffix: "", type: "standard" },
@@ -339,9 +329,9 @@
         { col: 3, item: "등뼈", supplier: "(포크)", codes: "6937", erpName: "돈등뼈f(포크빌리지)", suffix: "", type: "standard" },
         { col: 3, item: "등뼈", supplier: "(정담)", codes: "7054", erpName: "돈등뼈f(정담한돈)", suffix: "", type: "standard" },
         { col: 3, item: "토레인 삼겹", supplier: "(토레인)", codes: "1003", erpName: "돈삼겹f(토레인)", suffix: "", type: "standard" },
-        { col: 3, item: "알목심f PR", supplier: "IBP", codes: "4775", erpName: "알목심f(IBP)PR", suffix: "", type: "import_block" },
-        { col: 3, item: "살치f PR", supplier: "엑셀", codes: "4243", erpName: "살치f(엑셀)", suffix: "", type: "import_block" },
-        { col: 3, item: "늑간f CH NBP", supplier: "-", codes: "4462", erpName: "늑간(NBP-냉장)", suffix: "", type: "import_inline" },
+        { col: 3, item: "알목심f PR", supplier: "IBP", codes: "4775", erpName: "알목심f(IBP)PR", suffix: "~1/18", type: "import_block" },
+        { col: 3, item: "살치f PR", supplier: "엑셀", codes: "4243", erpName: "살치f(엑셀)", suffix: "~1/26", type: "import_block" },
+        { col: 3, item: "늑간f CH NBP", supplier: "-", codes: "4462", erpName: "늑간(NBP-냉장)", suffix: "~1/17", type: "import_inline" },
         { col: 3, item: "냉장 수입 올리멜 삼겹", supplier: "올리멜", codes: "3086", erpName: "수입삼겹f(올리멜)", suffix: "~12/24", type: "import_inline" },
         { col: 3, item: "냉장 수입 올리멜 목살", supplier: "올리멜", codes: "3124", erpName: "수입목살f(올리멜)", suffix: "~12/26", type: "import_inline" }
       ],
@@ -371,7 +361,7 @@
         { group: "pork", item: "돈후지3mm", supplier: "(정담한돈)", codes: "7075", mode: "box_star", gapAfter: true },
         { group: "pork", item: "돈왕구이8mm(高)", supplier: "", codes: "5108", mode: "box_loose", gapAfter: false },
         { group: "pork", item: "돈왕구이(홍왕생)", supplier: "", codes: "5122", mode: "box_loose", gapAfter: true },
-        { group: "pork", item: "모돈삼겹냉동", supplier: "", codes: "1886", mode: "box_loose", gapAfter: true },
+        { group: "pork", item: "모돈삼겹냉동", supplier: "", "codes": "1886", mode: "box_loose", gapAfter: true },
         { group: "pork", item: "미니족", supplier: "", codes: "1142", mode: "kg_beol", gapAfter: true },
         { group: "pork", item: "A지방", supplier: "(토레인)", codes: "6993", mode: "box_loose", gapAfter: false },
         { group: "pork", item: "A지방", supplier: "(황금)", codes: "1867", mode: "box_loose", gapAfter: true },
@@ -395,14 +385,15 @@
       ]
     };
 
-    const OVERRIDE_KEY = "meatforand_unified_v2";
+    const OVERRIDE_KEY = "meatforand_unified_v3";
+    const ALWAYS_KEEP_SUPPLIERS = new Set(["(대산)", "(포크)"]);
     let baseConfig = JSON.parse(JSON.stringify(EMBEDDED_CONFIG));
     let templateData = JSON.parse(JSON.stringify(baseConfig.chilledMappings));
     let frozenMappings = JSON.parse(JSON.stringify(baseConfig.frozenMappings));
     let offsiteBoard = JSON.parse(JSON.stringify(baseConfig.offsiteBoard));
     let isExternalJsonLoaded = false;
 
-    let lastWorkbookData = null; // { codeMap, allCodes, reportMonth, reportDay, weekdayStr }
+    let lastWorkbookData = null;
     let insertAfterIdx = null;
     let inboundItems = [];
 
@@ -423,12 +414,9 @@
         const saved = localStorage.getItem(OVERRIDE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed.chilledMappings) && parsed.chilledMappings.length) templateData = parsed.chilledMappings;
-          else templateData = JSON.parse(JSON.stringify(baseConfig.chilledMappings));
-          if (Array.isArray(parsed.frozenMappings) && parsed.frozenMappings.length) frozenMappings = parsed.frozenMappings;
-          else frozenMappings = JSON.parse(JSON.stringify(baseConfig.frozenMappings));
-          if (Array.isArray(parsed.offsiteBoard)) offsiteBoard = parsed.offsiteBoard;
-          else offsiteBoard = JSON.parse(JSON.stringify(baseConfig.offsiteBoard));
+          templateData = (Array.isArray(parsed.chilledMappings) && parsed.chilledMappings.length) ? parsed.chilledMappings : JSON.parse(JSON.stringify(baseConfig.chilledMappings));
+          frozenMappings = (Array.isArray(parsed.frozenMappings) && parsed.frozenMappings.length) ? parsed.frozenMappings : JSON.parse(JSON.stringify(baseConfig.frozenMappings));
+          offsiteBoard = Array.isArray(parsed.offsiteBoard) ? parsed.offsiteBoard : JSON.parse(JSON.stringify(baseConfig.offsiteBoard));
         } else {
           templateData = JSON.parse(JSON.stringify(baseConfig.chilledMappings));
           frozenMappings = JSON.parse(JSON.stringify(baseConfig.frozenMappings));
@@ -454,17 +442,11 @@
       badge.className = modified ? "json-status-badge modified" : "json-status-badge";
       badge.textContent = modified
         ? "✏️ 수정 반영됨 (JSON 영구저장 가능)"
-        : (isExternalJsonLoaded ? "🔒 inventory_mapping.json 적용됨" : "🔒 고정 JSON 기준 적용됨");
+        : (isExternalJsonLoaded ? "🔒 inventory_mapping.json 적용됨" : "🔒 고정 JSON v2.1 적용됨");
     }
 
     function exportAllJSON() {
-      const payload = {
-        version: "2.0",
-        updatedAt: new Date().toISOString().slice(0, 10),
-        chilledMappings: templateData,
-        frozenMappings,
-        offsiteBoard
-      };
+      const payload = { version: "2.1", updatedAt: new Date().toISOString().slice(0, 10), chilledMappings: templateData, frozenMappings, offsiteBoard };
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" }));
       a.download = "inventory_mapping.json";
@@ -523,9 +505,6 @@
       document.getElementById("panelInbound").classList.toggle("active", tab === "inbound");
     }
 
-    // =========================================================
-    // 2. 엑셀 1회 업로드 → 냉장 / 냉동 동시 파싱
-    // =========================================================
     function bindExcelDropzone(el) {
       el.addEventListener("click", () => document.getElementById("fileInput").click());
       el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("dragover"); });
@@ -544,7 +523,7 @@
       reader.onload = e => {
         const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
-        const codeMap = {}, allCodes = new Set();
+        const codeMap = {}, allCodes = new Set(), traceMinMfg = {};
         let reportYear = new Date().getFullYear(), reportMonth = new Date().getMonth() + 1, reportDay = new Date().getDate();
 
         for (let i = 0; i < Math.min(10, rows.length); i++) {
@@ -563,16 +542,22 @@
           const code = String(r[1] || "").trim();
           if (!code) continue;
           allCodes.add(code);
+
+          const trace = String(r[14] || "").trim();
+          const mfgDate = String(r[16] || "").trim();
+          if (trace && !trace.startsWith("L1") && /^\d{4}\.\d{2}\.\d{2}$/.test(mfgDate)) {
+            if (!traceMinMfg[trace] || mfgDate < traceMinMfg[trace]) traceMinMfg[trace] = mfgDate;
+          }
+
           (codeMap[code] = codeMap[code] || []).push({
             code, origin: String(r[5] || "").trim(), buyDate: String(r[7] || "").trim(),
             buyBox: Number(r[8]) || 0, buyKg: Number(r[9]) || 0,
             curBox: Number(r[10]) || 0, curKg: Number(r[11]) || 0,
-            trace: String(r[14] || "").trim(), mfgDate: String(r[16] || "").trim(),
-            note: String(r[20] || "").trim()
+            trace, mfgDate, note: String(r[20] || "").trim()
           });
         }
 
-        lastWorkbookData = { codeMap, allCodes, reportMonth, reportDay, weekdayStr };
+        lastWorkbookData = { codeMap, allCodes, traceMinMfg, reportMonth, reportDay, weekdayStr };
         document.getElementById("statusBadge").textContent = `적용 완료: ${file.name} (${reportMonth}/${reportDay})`;
         reparseAll();
         showToast(`${reportMonth}월 ${reportDay}일 냉장·냉동 재고가 모두 반영되었습니다!`);
@@ -585,9 +570,6 @@
       renderColdFromWorkbook();
     }
 
-    // =========================================================
-    // 3. 냉장 재고현황 + 수입냉장 유통기한 수기 입력 & 추가
-    // =========================================================
     function toggleImportAddBox(forceState) {
       const box = document.getElementById("importAddBox");
       const open = typeof forceState === "boolean" ? forceState : !box.classList.contains("open");
@@ -599,8 +581,7 @@
       const item = document.getElementById("imp_new_item").value.trim();
       if (!item) return showToast("수입냉장 품목명을 입력해주세요.");
       templateData.push({
-        col: 3,
-        item,
+        col: 3, item,
         supplier: document.getElementById("imp_new_sup").value.trim() || "-",
         codes: document.getElementById("imp_new_code").value.trim(),
         erpName: item,
@@ -609,42 +590,44 @@
       });
       ["imp_new_item", "imp_new_sup", "imp_new_code", "imp_new_exp"].forEach(id => document.getElementById(id).value = "");
       toggleImportAddBox(false);
-      saveLocalOverride();
-      renderMappingTable();
-      renderChilledFromWorkbook();
+      saveLocalOverride(); renderMappingTable(); renderChilledFromWorkbook();
       showToast(`'${item}' 수입냉장 품목이 전체표에 추가되었습니다!`);
     }
 
     function updateChilledSuffix(tplIndex, newVal) {
       if (!templateData[tplIndex]) return;
       templateData[tplIndex].suffix = newVal.trim();
-      saveLocalOverride();
-      renderMappingTable();
-      renderChilledFromWorkbook();
+      saveLocalOverride(); renderMappingTable(); renderChilledFromWorkbook();
     }
 
-    function extractDay(row) {
-      const mTrace = String(row.trace || "").trim().match(/^L1\d{4}(\d{2})/);
-      if (mTrace) return String(parseInt(mTrace[1], 10));
-      const mMfg = String(row.mfgDate || "").trim().match(/^\d{4}\.\d{2}\.(\d{2})/);
-      if (mMfg) return String(parseInt(mMfg[1], 10));
-      const mBuy = String(row.buyDate || "").trim().match(/^\d{4}\.\d{2}\.(\d{2})/);
-      if (mBuy) return String(parseInt(mBuy[1], 10));
-      return "";
+    function extractDateInfo(row, traceMinMfg) {
+      const trace = String(row.trace || "").trim();
+      const mTrace = trace.match(/^L1(\d{2})(\d{2})(\d{2})/);
+      if (mTrace) return { sortKey: `20${mTrace[1]}.${mTrace[2]}.${mTrace[3]}`, day: String(parseInt(mTrace[3], 10)) };
+
+      const mfg = String(row.mfgDate || "").trim();
+      const buy = String(row.buyDate || "").trim();
+      if (trace && traceMinMfg && traceMinMfg[trace] && (mfg === buy || !/^\d{4}\.\d{2}\.\d{2}$/.test(mfg))) {
+        const eff = traceMinMfg[trace];
+        return { sortKey: eff, day: String(parseInt(eff.slice(-2), 10)) };
+      }
+      if (/^\d{4}\.\d{2}\.\d{2}$/.test(mfg)) return { sortKey: mfg, day: String(parseInt(mfg.slice(-2), 10)) };
+      if (/^\d{4}\.\d{2}\.\d{2}$/.test(buy)) return { sortKey: buy, day: String(parseInt(buy.slice(-2), 10)) };
+      return { sortKey: "9999.99.99", day: "미상" };
     }
 
     function analyzeChilledRow(row) {
       const bBox = Number(row.buyBox) || 0, bKg = Number(row.buyKg) || 0;
       const cBox = Number(row.curBox) || 0, cKg = Number(row.curKg) || 0;
-      if (cBox <= 0 && cKg <= 0) return { fullBoxes: 0, hasLoose: false };
-      if (cBox === 0 && cKg > 0) return { fullBoxes: 0, hasLoose: true };
+      if ((cBox <= 0 && cKg <= 0) || cKg < 1.0) return { fullBoxes: 0, hasLoose: false, skip: true };
+      if (cBox === 0 && cKg > 0) return { fullBoxes: 0, hasLoose: true, skip: false };
       const became2 = (row.origin === "국내산") && bBox > 0 && (Math.round(bKg * 100) % 10 === 0) && (Math.round(cKg * 100) % 10 !== 0);
       let drop = false;
       if (bBox > 0 && bKg > 0) {
         const ub = bKg / bBox, uc = cKg / cBox;
         if ((cBox === 1 && uc < ub * 0.90) || (cBox > 1 && (cBox * ub - cKg > ub * 0.30) && uc < ub * 0.90)) drop = true;
       }
-      return (became2 || drop) ? { fullBoxes: Math.max(0, cBox - 1), hasLoose: true } : { fullBoxes: cBox, hasLoose: false };
+      return (became2 || drop) ? { fullBoxes: Math.max(0, cBox - 1), hasLoose: true, skip: false } : { fullBoxes: cBox, hasLoose: false, skip: false };
     }
 
     function measureUnits(str) {
@@ -659,28 +642,32 @@
       return "\u3000".repeat(full) + " ".repeat(Math.max(0, Math.round((targetUnits - full) / 0.30)));
     }
 
-    function getDaySummaryList(rawRows, suffix) {
+    function getDaySummaryList(rawRows, suffix, traceMinMfg) {
       if (!rawRows || !rawRows.length) return [];
-      const byDay = new Map();
+      const byDate = new Map();
       rawRows.forEach(r => {
-        const day = extractDay(r) || "미상";
-        const { fullBoxes, hasLoose } = analyzeChilledRow(r);
-        if (!byDay.has(day)) byDay.set(day, { day, fullBoxes: 0, hasLoose: false });
-        const acc = byDay.get(day);
+        const { fullBoxes, hasLoose, skip } = analyzeChilledRow(r);
+        if (skip) return;
+        const { sortKey, day } = extractDateInfo(r, traceMinMfg);
+        if (!byDate.has(sortKey)) byDate.set(sortKey, { sortKey, day, fullBoxes: 0, hasLoose: false });
+        const acc = byDate.get(sortKey);
         acc.fullBoxes += fullBoxes;
         if (hasLoose) acc.hasLoose = true;
       });
-      return [...byDay.values()].map(item => ({
-        text: `${item.fullBoxes}박${item.hasLoose ? " 낱" : ""}${item.day !== "미상" ? " " + item.day : ""}${suffix ? " " + suffix : ""}`,
-        hasLoose: item.hasLoose
-      }));
+      return [...byDate.values()]
+        .sort((a, b) => a.sortKey.localeCompare(b.sortKey))
+        .map(item => ({
+          text: `${item.fullBoxes}박${item.hasLoose ? " 낱" : ""}${item.day !== "미상" ? " " + item.day : ""}${suffix ? " " + suffix : ""}`,
+          hasLoose: item.hasLoose
+        }));
     }
 
     function summarizeImportStock(rawRows) {
       if (!rawRows || !rawRows.length) return { text: "0박", hasStock: false, anyLoose: false };
       let totalFull = 0, anyLoose = false, totalKg = 0;
       rawRows.forEach(r => {
-        const { fullBoxes, hasLoose } = analyzeChilledRow(r);
+        const { fullBoxes, hasLoose, skip } = analyzeChilledRow(r);
+        if (skip) return;
         totalFull += fullBoxes; totalKg += r.curKg;
         if (hasLoose) anyLoose = true;
       });
@@ -689,7 +676,7 @@
 
     function renderChilledFromWorkbook() {
       if (!lastWorkbookData) return renderEmptyChilledSummary();
-      const { codeMap, allCodes, reportMonth, reportDay } = lastWorkbookData;
+      const { codeMap, allCodes, traceMinMfg, reportMonth, reportDay } = lastWorkbookData;
       const reportDateTitle = `${reportMonth}월 ${reportDay}일 재고현황`;
       document.getElementById("syncModeHint").textContent = "수입냉장 유통기한 수기 입력 가능";
 
@@ -711,17 +698,21 @@
           const evaluated = group.entries.map(entry => {
             const codes = entry.codes.split(",").map(s => s.trim()).filter(Boolean);
             codes.forEach(c => usedCodes.add(c));
-            const dayItems = getDaySummaryList(codes.flatMap(c => codeMap[c] || []), entry.suffix);
+            const dayItems = getDaySummaryList(codes.flatMap(c => codeMap[c] || []), entry.suffix, traceMinMfg);
             return { entry, dayItems, hasStock: dayItems.length > 0 };
           });
-          const anyStockInGroup = evaluated.some(e => e.hasStock);
-          const visibleEntries = (hideZeroSup && anyStockInGroup) ? evaluated.filter(e => e.hasStock) : (hideZeroSup && !anyStockInGroup ? [evaluated[0]] : evaluated);
+
+          // (대산), (포크)는 0박이어도 절대 숨기지 않고 항상 유지
+          const filtered = hideZeroSup
+            ? evaluated.filter(e => e.hasStock || ALWAYS_KEEP_SUPPLIERS.has(e.entry.supplier))
+            : evaluated;
+          const visibleEntries = filtered.length > 0 ? filtered : [evaluated[0]];
 
           let firstLineOfItem = true;
           visibleEntries.forEach(({ entry, dayItems }) => {
             const prefix = firstLineOfItem ? (group.item + makeMinimalIndent(padUnits, useFullWidth)) : supplierIndent;
             firstLineOfItem = false;
-            const supStr = ((anyStockInGroup || evaluated.length > 1) && entry.supplier) ? `${entry.supplier} ` : "";
+            const supStr = entry.supplier ? `${entry.supplier} ` : "";
             const subDateIndent = makeMinimalIndent(actualSupColUnits + measureUnits(supStr), useFullWidth);
             if (dayItems.length === 0) lines.push(`${prefix}${supStr}0박${entry.suffix ? " " + entry.suffix : ""}`);
             else {
@@ -763,7 +754,6 @@
       document.getElementById("output").value = lines.join("\n").trim();
       renderChilledTable(summaryRows, `${reportDateTitle} 냉장 전체 요약표`);
 
-      // 냉동 코드까지 합쳐서 진짜 미사용 코드만 안내
       frozenMappings.forEach(f => f.codes.split(",").map(s => s.trim()).filter(Boolean).forEach(c => usedCodes.add(c)));
       offsiteBoard.forEach(o => { if (o.deductCode) usedCodes.add(o.deductCode.trim()); });
       const unmapped = [...allCodes].filter(c => !usedCodes.has(c));
@@ -808,11 +798,9 @@
           const chipsHtml = r.dayItems.length > 0
             ? r.dayItems.map(d => `<span class="stock-chip ${d.hasLoose ? "loose" : ""}">${d.text}</span>`).join("")
             : `<span class="stock-zero">0박</span>`;
-          // 수입냉장 품목은 요약표 안에서 바로 유통기한 수기 입력 가능
           const expInputHtml = (r.isImport && typeof r.tplIdx === "number")
-            ? `<input class="exp-inline" value="${escapeHtml(r.suffix || "")}" placeholder="유통기한" title="수입냉장 유통기한 수기 입력 (예: ~12/24)" onchange="updateChilledSuffix(${r.tplIdx}, this.value)" />`
+            ? `<input class="exp-inline" value="${escapeHtml(r.suffix || "")}" placeholder="유통기한" onchange="updateChilledSuffix(${r.tplIdx}, this.value)" />`
             : "";
-
           tr.innerHTML = `${itemTd}<td class="col-sup">${r.supplier || "-"}</td><td class="col-stock">${chipsHtml}${expInputHtml}</td>`;
           tbody.appendChild(tr);
         });
@@ -846,7 +834,7 @@
       };
       const addToken = (obj, str) => {
         const c = str.trim();
-        if (!c || /^0박(?:\s|$)/.test(c)) return;
+        if (!c || /^0박(?:\s*$)/.test(c)) return;
         obj.chips.push({ text: c, hasLoose: /낱/.test(c) });
         const m = c.match(/(\d+)박/);
         if (m) obj.fullBoxSum += parseInt(m[1], 10);
@@ -898,9 +886,6 @@
       renderChilledTable(summaryRows, `${title} 냉장 전체 요약표`);
     }
 
-    // =========================================================
-    // 4. 냉동 재고현황 (엑셀 - 타창고 칠판 자동 차감 & 분리 출력)
-    // =========================================================
     function analyzeFrozenRow(row) {
       const bBox = Number(row.buyBox) || 0, bKg = Number(row.buyKg) || 0;
       const cBox = Number(row.curBox) || 0, cKg = Number(row.curKg) || 0;
@@ -939,9 +924,7 @@
         let fullSum = 0, hasLoose = false, totKg = 0;
         rawRows.forEach(r => {
           const { fullBoxes, hasLoose: hl } = analyzeFrozenRow(r);
-          fullSum += fullBoxes;
-          if (hl) hasLoose = true;
-          totKg += r.curKg;
+          fullSum += fullBoxes; if (hl) hasLoose = true; totKg += r.curKg;
         });
 
         const deduct = codes.reduce((sum, c) => sum + (deductByCode[c] || 0), 0);
@@ -968,19 +951,13 @@
 
         mainRows.push({ item: fm.item, supplier: fm.supplier || "-", displayVal, hasLoose, isZero: displayVal === "없음" });
 
-        // 카톡 출력 줄 생성 (동일 품목 연속 시 앞쪽 들여쓰기)
         const prevSame = idx > 0 && frozenMappings[idx - 1].item === fm.item;
         const supStr = fm.supplier ? `${fm.supplier} ` : "";
-        if (prevSame) {
-          lines.push(`${makeMinimalIndent(7.5, true)}${supStr}${displayVal}`);
-        } else {
-          const itemPad = fm.item + makeMinimalIndent(Math.max(0.4, 7.5 - measureUnits(fm.item)), true);
-          lines.push(`${itemPad}${supStr}${displayVal}`);
-        }
+        if (prevSame) lines.push(`${makeMinimalIndent(7.5, true)}${supStr}${displayVal}`);
+        else lines.push(`${fm.item + makeMinimalIndent(Math.max(0.4, 7.5 - measureUnits(fm.item)), true)}${supStr}${displayVal}`);
         if (fm.gapAfter) lines.push("");
       });
 
-      // 타창고(칠판) 유상 & 프라자 출력
       const yusangList = offsiteBoard.filter(o => !/프라자/.test(o.tag));
       const plazaList = offsiteBoard.filter(o => /프라자/.test(o.tag));
       let offsiteBoxTotal = 0;
@@ -1010,7 +987,6 @@
       document.getElementById("coldStatMainBox").textContent = mainBoxTotal.toLocaleString();
       document.getElementById("coldStatOffsiteBox").textContent = offsiteBoxTotal.toLocaleString();
 
-      // 우측 냉동 요약표 (좌: 본점 냉동 / 우: 타창고 유상·프라자)
       const grid = document.getElementById("coldSummaryGrid");
       grid.innerHTML = "";
 
@@ -1044,7 +1020,6 @@
       grid.appendChild(tblOff);
     }
 
-    // 타창고(칠판) 편집 테이블
     function renderOffsiteTable() {
       const tbody = document.getElementById("offsiteTableBody");
       tbody.innerHTML = "";
@@ -1057,47 +1032,23 @@
           <td><input class="tbl-input" type="number" value="${o.box}" data-oi="${idx}" data-of="box" /></td>
           <td><input class="tbl-input" value="${escapeHtml(o.tag)}" data-oi="${idx}" data-of="tag" /></td>
           <td><input class="tbl-input" value="${escapeHtml(o.deductCode || "")}" data-oi="${idx}" data-of="deductCode" placeholder="ERP코드" /></td>
-          <td style="text-align:center;">
-            <label style="font-size:11px; cursor:pointer;"><input type="checkbox" ${o.priority ? "checked" : ""} data-oi="${idx}" data-of="priority" /> ←먼저</label>
-          </td>
-          <td>
-            <div class="row-actions">
-              <button class="icon-btn" onclick="moveOffsite(${idx}, -1)">▲</button>
-              <button class="icon-btn" onclick="moveOffsite(${idx}, 1)">▼</button>
-              <button class="icon-btn del" onclick="deleteOffsite(${idx})">×</button>
-            </div>
-          </td>
-        `;
+          <td style="text-align:center;"><label style="font-size:11px; cursor:pointer;"><input type="checkbox" ${o.priority ? "checked" : ""} data-oi="${idx}" data-of="priority" /> ←먼저</label></td>
+          <td><div class="row-actions"><button class="icon-btn" onclick="moveOffsite(${idx},-1)">▲</button><button class="icon-btn" onclick="moveOffsite(${idx},1)">▼</button><button class="icon-btn del" onclick="deleteOffsite(${idx})">×</button></div></td>`;
         tbody.appendChild(tr);
       });
-
       tbody.querySelectorAll("input[data-oi]").forEach(el => el.addEventListener("change", e => {
         const i = Number(e.target.dataset.oi), f = e.target.dataset.of;
         if (f === "priority") offsiteBoard[i][f] = e.target.checked;
         else if (f === "box") offsiteBoard[i][f] = Number(e.target.value) || 0;
         else offsiteBoard[i][f] = e.target.value.trim();
-        saveLocalOverride();
-        renderOffsiteTable();
-        renderColdFromWorkbook();
+        saveLocalOverride(); renderOffsiteTable(); renderColdFromWorkbook();
       }));
     }
 
-    function addOffsiteRow() {
-      offsiteBoard.push({ item: "냉동품목", supplier: "", box: 0, tag: "유상()", deductCode: "", priority: false });
-      saveLocalOverride(); renderOffsiteTable(); renderColdFromWorkbook();
-    }
-    function deleteOffsite(idx) {
-      offsiteBoard.splice(idx, 1); saveLocalOverride(); renderOffsiteTable(); renderColdFromWorkbook();
-    }
-    function moveOffsite(idx, dir) {
-      const t = idx + dir; if (t < 0 || t >= offsiteBoard.length) return;
-      [offsiteBoard[idx], offsiteBoard[t]] = [offsiteBoard[t], offsiteBoard[idx]];
-      saveLocalOverride(); renderOffsiteTable(); renderColdFromWorkbook();
-    }
+    function addOffsiteRow() { offsiteBoard.push({ item: "냉동품목", supplier: "", box: 0, tag: "유상()", deductCode: "", priority: false }); saveLocalOverride(); renderOffsiteTable(); renderColdFromWorkbook(); }
+    function deleteOffsite(idx) { offsiteBoard.splice(idx, 1); saveLocalOverride(); renderOffsiteTable(); renderColdFromWorkbook(); }
+    function moveOffsite(idx, dir) { const t = idx + dir; if (t < 0 || t >= offsiteBoard.length) return; [offsiteBoard[idx], offsiteBoard[t]] = [offsiteBoard[t], offsiteBoard[idx]]; saveLocalOverride(); renderOffsiteTable(); renderColdFromWorkbook(); }
 
-    // =========================================================
-    // 5. 냉장 매핑 테이블 CRUD
-    // =========================================================
     function openInsertAt(idx) { insertAfterIdx = idx; renderMappingTable(); setTimeout(() => document.getElementById("new_supplier_input")?.focus(), 20); }
     function closeInsert() { insertAfterIdx = null; renderMappingTable(); }
     function confirmInsert() {
@@ -1105,8 +1056,7 @@
       if (!item) return showToast("품목명을 입력해주세요.");
       templateData.splice(insertAfterIdx + 1, 0, {
         col: Number(document.getElementById("new_col_input").value) || 1,
-        item,
-        supplier: document.getElementById("new_supplier_input").value.trim(),
+        item, supplier: document.getElementById("new_supplier_input").value.trim(),
         codes: document.getElementById("new_codes_input").value.trim(),
         erpName: document.getElementById("new_erp_input").value.trim(),
         suffix: document.getElementById("new_suffix_input").value.trim(),
@@ -1114,21 +1064,12 @@
       });
       insertAfterIdx = null; saveLocalOverride(); renderMappingTable(); renderChilledFromWorkbook();
     }
-    function moveRow(idx, dir) {
-      const t = idx + dir; if (t < 0 || t >= templateData.length) return;
-      [templateData[idx], templateData[t]] = [templateData[t], templateData[idx]];
-      saveLocalOverride(); renderMappingTable(); renderChilledFromWorkbook();
-    }
-    function deleteRow(idx) {
-      if (!confirm(`'${templateData[idx].item} ${templateData[idx].supplier}' 항목을 삭제할까요?`)) return;
-      templateData.splice(idx, 1);
-      if (insertAfterIdx === idx) insertAfterIdx = null;
-      saveLocalOverride(); renderMappingTable(); renderChilledFromWorkbook();
-    }
+    function moveRow(idx, dir) { const t = idx + dir; if (t < 0 || t >= templateData.length) return; [templateData[idx], templateData[t]] = [templateData[t], templateData[idx]]; saveLocalOverride(); renderMappingTable(); renderChilledFromWorkbook(); }
+    function deleteRow(idx) { if (!confirm(`'${templateData[idx].item} ${templateData[idx].supplier}' 항목을 삭제할까요?`)) return; templateData.splice(idx, 1); if (insertAfterIdx === idx) insertAfterIdx = null; saveLocalOverride(); renderMappingTable(); renderChilledFromWorkbook(); }
+
     function createInsertEditorRow(afterIdx) {
       const ref = afterIdx >= 0 && templateData[afterIdx] ? templateData[afterIdx] : (templateData[0] || { item: "", col: 1, type: "standard" });
-      const tr = document.createElement("tr");
-      tr.className = "insert-row";
+      const tr = document.createElement("tr"); tr.className = "insert-row";
       tr.innerHTML = `<td colspan="7"><div class="insert-label">➕ 신규 항목 끼워 넣기</div>
         <div style="display:grid; grid-template-columns:1fr 0.9fr 0.9fr 1.2fr 0.8fr 0.65fr 0.85fr auto; gap:4px; align-items:center;">
           <input id="new_item_input" class="tbl-input bold" value="${escapeHtml(ref.item)}" placeholder="품목" />
@@ -1142,9 +1083,9 @@
         </div></td>`;
       return tr;
     }
+
     function renderMappingTable() {
-      const tbody = document.getElementById("mappingBody");
-      tbody.innerHTML = "";
+      const tbody = document.getElementById("mappingBody"); tbody.innerHTML = "";
       if (insertAfterIdx === -1) tbody.appendChild(createInsertEditorRow(-1));
       templateData.forEach((row, idx) => {
         const tr = document.createElement("tr");
@@ -1166,11 +1107,7 @@
       }));
     }
 
-    // =========================================================
-    // 6. 탭 3: 입고 내역 사진 OCR
-    // =========================================================
-    const imgDropzone = document.getElementById("imgDropzone");
-    const imgFileInput = document.getElementById("imgFileInput");
+    const imgDropzone = document.getElementById("imgDropzone"), imgFileInput = document.getElementById("imgFileInput");
     imgDropzone.addEventListener("click", () => imgFileInput.click());
     imgDropzone.addEventListener("dragover", e => { e.preventDefault(); imgDropzone.classList.add("dragover"); });
     imgDropzone.addEventListener("dragleave", () => imgDropzone.classList.remove("dragover"));
@@ -1236,22 +1173,15 @@
 
     async function handleImageFiles(fileList) {
       const files = Array.from(fileList), prog = document.getElementById("ocrProgress"), strip = document.getElementById("thumbStrip");
-      prog.style.display = "block";
-      let combinedRaw = document.getElementById("rawOcrBox").value;
+      prog.style.display = "block"; let combinedRaw = document.getElementById("rawOcrBox").value;
       for (let i = 0; i < files.length; i++) {
-        const f = files[i];
-        prog.textContent = `⏳ 이미지 판독 중 (${i + 1}/${files.length})...`;
+        const f = files[i]; prog.textContent = `⏳ 이미지 판독 중 (${i + 1}/${files.length})...`;
         const card = document.createElement("div"); card.className = "thumb-card";
         card.innerHTML = `<img src="${URL.createObjectURL(f)}" /><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${f.name || "붙여넣기"}</div>`;
         strip.appendChild(card);
-        try {
-          const res = await Tesseract.recognize(f, "kor+eng");
-          combinedRaw += `\n--- [${f.name || "이미지"}] ---\n` + (res.data.text || "");
-          inboundItems.push(...parseOcrText(res.data.text || ""));
-        } catch (e) {}
+        try { const res = await Tesseract.recognize(f, "kor+eng"); combinedRaw += `\n--- [${f.name || "이미지"}] ---\n` + (res.data.text || ""); inboundItems.push(...parseOcrText(res.data.text || "")); } catch (e) {}
       }
-      document.getElementById("rawOcrBox").value = combinedRaw.trim();
-      prog.style.display = "none"; renderInboundUI();
+      document.getElementById("rawOcrBox").value = combinedRaw.trim(); prog.style.display = "none"; renderInboundUI();
     }
 
     function parseFromRawOcrBox() { inboundItems = parseOcrText(document.getElementById("rawOcrBox").value); renderInboundUI(); }
@@ -1277,8 +1207,7 @@
     function clearInbound() { inboundItems = []; document.getElementById("thumbStrip").innerHTML = ""; document.getElementById("rawOcrBox").value = ""; renderInboundUI(); }
 
     function renderInboundUI() {
-      const tbody = document.getElementById("inboundTableBody");
-      tbody.innerHTML = "";
+      const tbody = document.getElementById("inboundTableBody"); tbody.innerHTML = "";
       document.getElementById("inboundCountBadge").textContent = inboundItems.length;
       const totBox = inboundItems.reduce((a, b) => a + (Number(b.box) || 0), 0);
       const totKg = inboundItems.reduce((a, b) => a + (Number(b.kg) || 0), 0);
@@ -1328,9 +1257,6 @@
       a.download = `입고내역_${inboundItems[0]?.day || "정리"}.csv`; a.click();
     }
 
-    // =========================================================
-    // 7. 공통 유틸리티
-    // =========================================================
     function toggleFullscreen(sectionId, btnId) {
       const sec = document.getElementById(sectionId), btn = document.getElementById(btnId);
       btn.textContent = sec.classList.toggle("fullscreen-mode") ? "✖ 전체화면 닫기 (ESC)" : "🖥️ 전체화면";
