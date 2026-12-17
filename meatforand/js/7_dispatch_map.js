@@ -3,13 +3,7 @@
    ========================================================================= */
 const WAREHOUSE_ORIGIN = { name: "미트포앤 출발거점 (안산 선부·시흥 하상)", lat: 37.3445, lng: 126.8115 };
 const VWORLD_API_KEY = "3351CCD7-07E8-40AB-97D0-243A592B74C3";
-const VEHICLE_COLORS = ["#be123c", "#b45309", "#047857", "#1d4ed8", "#0369a1", "#6d28d9", "#0f766e"];
-// 7대 출발 시각(분): 1차(1~5호차) 오전 09:00~10:30, 2차(6~7호차) 오후 13:30 / 목표 입고: 16:00 (960분)
-const VEHICLE_DEPART_MINS = [9 * 60, 10 * 60, 9 * 60 + 30, 10 * 60, 9 * 60 + 30, 13 * 60 + 30, 13 * 60 + 30];
-const TARGET_RETURN_MIN = 16 * 60;
-const STOP_DWELL_MINS = 10;
-const COLD_DWELL_MINS = 25;
-const AVG_SPEED_KMH = 32;
+const VEHICLE_COLORS = ["#be123c", "#b45309", "#047857", "#1d4ed8", "#0369a1", "#6d28d9"];
 
 let geoCache = {};
 try { geoCache = JSON.parse(localStorage.getItem('mf_geo_cache') || '{}'); } catch (e) {}
@@ -243,12 +237,12 @@ function renderVehicleConfigInputs() {
     const grid = document.getElementById('vehicleConfigGrid');
     if (!grid) return;
     grid.innerHTML = '';
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 6; i++) {
         const div = document.createElement('div');
         div.className = 'vehicle-config-item';
         div.innerHTML = `
             <span>🚚 ${i + 1}호차 기사/권역</span>
-            <input type="text" value="${escapeHtml(vehicleNames[i] || (i + 1) + '호차')}" onchange="updateVehicleName(${i}, this.value)">
+            <input type="text" value="${escapeHtml(vehicleNames[i])}" onchange="updateVehicleName(${i}, this.value)">
         `;
         grid.appendChild(div);
     }
@@ -261,7 +255,7 @@ function updateVehicleName(idx, newVal) {
     renderDispatchPage();
 }
 
-/* 냉장창고 6곳 설정 렌더링 및 제어 */
+/* 냉장창고 4곳 설정 렌더링 및 제어 */
 function renderColdStorageInputs() {
     const grid = document.getElementById('coldStorageGrid');
     if (!grid) return;
@@ -269,7 +263,7 @@ function renderColdStorageInputs() {
 
     coldStorages.forEach((cs, idx) => {
         let opts = `<option value="NONE" ${cs.assigned === 'NONE' ? 'selected' : ''}>경유안함</option>`;
-        for (let v = 0; v < 7; v++) {
+        for (let v = 0; v < 6; v++) {
             const code = `V${v}`;
             opts += `<option value="${code}" ${cs.assigned === code ? 'selected' : ''}>${v + 1}호차</option>`;
         }
@@ -293,15 +287,7 @@ function updateColdStorage(idx, field, val) {
     coldStorages[idx][field] = val.trim();
     localStorage.setItem('mf_cold_storages', JSON.stringify(coldStorages));
     recordLastUpdatedTime('냉장창고 경유 설정 변경');
-    const autoRebalance = document.getElementById('chkAutoRebalanceOnCold')?.checked !== false;
-    if (field === 'assigned' && autoRebalance) {
-        autoDispatchByZoneAndRoute(false);
-        if (typeof showPdsToast === 'function') {
-            showPdsToast('❄️ 냉장창고 경유를 반영해 7대 자동배차를 재계산했습니다.');
-        }
-    } else {
-        renderDispatchPage();
-    }
+    renderDispatchPage();
 }
 
 function getAggregatedDeliveryDestinations() {
@@ -357,152 +343,16 @@ function getAggregatedDeliveryDestinations() {
     return destList;
 }
 
-function formatMinsToHHMM(mins) {
-    const m = Math.max(0, Math.round(mins));
-    const hh = Math.floor(m / 60);
-    const mm = m % 60;
-    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-}
-
-function isLongDistanceDest(d) {
-    if (!d) return false;
-    if ((d.distKm || 0) >= 30) return true;
-    const s = `${d.clientName || ''} ${d.addr || ''}`;
-    return /음성|충주|진천|청주|평택|동탄|오산|파주|일산|고양|의정부|구리|남양주|안성/.test(s);
-}
-
-function getVehicleTargetReturnMin(vIdx, stops) {
-    const hasLongDist = (stops || []).some(isLongDistanceDest);
-    // 음성·동탄·파주·일산 등 장거리 노선 차량은 현실적으로 17:30까지 허용, 일반 근·중거리는 16:00 목표
-    return hasLongDist ? (17 * 60 + 30) : TARGET_RETURN_MIN;
-}
-
-function estimateVehicleRouteStats(vIdx, stops, vColdStorages) {
-    const departMin = VEHICLE_DEPART_MINS[vIdx] || 570;
-    let curLat = WAREHOUSE_ORIGIN.lat;
-    let curLng = WAREHOUSE_ORIGIN.lng;
-    let totalMins = 0;
-
-    // 1) 냉장창고 먼저 경유 시간 합산 (상하차 25분 + 이동시간)
-    (vColdStorages || []).forEach(cs => {
-        const cPos = getCoordsForClient(cs.name, cs.addr);
-        const km = haversineKm(curLat, curLng, cPos.lat, cPos.lng);
-        totalMins += (km / AVG_SPEED_KMH) * 60 + COLD_DWELL_MINS;
-        curLat = cPos.lat;
-        curLng = cPos.lng;
-    });
-
-    // 2) 납품처 순회 (이동시간 + 납품처당 10분 체류)
-    (stops || []).forEach(d => {
-        const km = haversineKm(curLat, curLng, d.lat, d.lng);
-        totalMins += (km / AVG_SPEED_KMH) * 60 + STOP_DWELL_MINS;
-        curLat = d.lat;
-        curLng = d.lng;
-    });
-
-    // 3) 거점 복귀 이동시간
-    if ((vColdStorages && vColdStorages.length > 0) || (stops && stops.length > 0)) {
-        const backKm = haversineKm(curLat, curLng, WAREHOUSE_ORIGIN.lat, WAREHOUSE_ORIGIN.lng);
-        totalMins += (backKm / AVG_SPEED_KMH) * 60;
-    }
-
-    const returnMin = departMin + Math.round(totalMins);
-    const targetReturn = getVehicleTargetReturnMin(vIdx, stops);
-    return {
-        departMin,
-        departStr: formatMinsToHHMM(departMin),
-        totalMins: Math.round(totalMins),
-        returnMin,
-        returnStr: formatMinsToHHMM(returnMin),
-        targetReturnMin: targetReturn,
-        isLongDistRoute: targetReturn > TARGET_RETURN_MIN,
-        overBudget: returnMin > targetReturn
-    };
-}
-
 function autoDispatchByZoneAndRoute(showAlert) {
     const destinations = getAggregatedDeliveryDestinations();
-    if (!destinations.length) {
-        renderDispatchPage();
-        return;
-    }
-
-    // 7대 차량별 초기화: 냉장창고 경유를 먼저 반영해 가용시간·초기부하 설정
-    const buckets = Array.from({ length: 7 }, (_, i) => {
-        const vCode = `V${i}`;
-        const vCS = coldStorages.filter(cs => cs.assigned === vCode && cs.name.trim());
-        const baseStats = estimateVehicleRouteStats(i, [], vCS);
-        return {
-            idx: i,
-            code: vCode,
-            coldStorages: vCS,
-            stops: [],
-            boxes: 0,
-            hasLongDist: false,
-            departMin: baseStats.departMin,
-            usedMins: baseStats.totalMins,
-            isWave2: i >= 5 // V5(6호차), V6(7호차): 오후 13:30 출발조
-        };
+    destinations.forEach(d => {
+        dispatchMap[d.clientName] = d.zoneCode;
     });
-
-    const totalBoxesAll = destinations.reduce((a, d) => a + (d.totalBoxes || 1), 0);
-    const maxBoxesWave1 = Math.max(12, Math.ceil((totalBoxesAll * 0.8) / 5 * 1.35));
-    const maxStopsWave2 = 7;
-
-    // 1) 먼 곳 우선(원거리 -> 근거리) 정렬
-    const sortedDests = destinations.slice().sort((a, b) => (b.distKm || 0) - (a.distKm || 0));
-
-    sortedDests.forEach(d => {
-        const preferredIdx = /^V[0-6]$/.test(d.zoneCode) ? parseInt(d.zoneCode.slice(1), 10) : 3;
-        const isLongD = isLongDistanceDest(d);
-        const isNearDest = (d.distKm || 0) <= 14;
-
-        const candidates = buckets.slice().sort((a, b) => {
-            const stopsA = a.stops.concat([d]);
-            const stopsB = b.stops.concat([d]);
-            const stA = estimateVehicleRouteStats(a.idx, stopsA, a.coldStorages);
-            const stB = estimateVehicleRouteStats(b.idx, stopsB, b.coldStorages);
-            const overA = stA.overBudget ? 1 : 0;
-            const overB = stB.overBudget ? 1 : 0;
-            if (overA !== overB) return overA - overB;
-
-            // 장거리(음성·동탄·파주·일산)는 1차 오전조(V0~V4)에만 배정
-            if (isLongD && a.isWave2 !== b.isWave2) return a.isWave2 ? 1 : -1;
-
-            // 근·중거리 거래처는 이미 장거리를 싣고 있는 차량을 피해서(장거리 차량 부담 경감!) 다른 차량에 분산
-            if (!isLongD && a.hasLongDist !== b.hasLongDist) return a.hasLongDist ? 1 : -1;
-
-            // 근거리(14km 이내)는 2차 오후조(V5/V6)가 여유 있으면 우선 배정
-            if (isNearDest && a.isWave2 !== b.isWave2 && a.stops.length < maxStopsWave2 && b.stops.length < maxStopsWave2) {
-                return a.isWave2 ? -1 : 1;
-            }
-
-            const scoreA = stA.totalMins + (a.boxes * 4) + (a.idx === preferredIdx ? -35 : 0) + (a.boxes > maxBoxesWave1 ? 180 : 0);
-            const scoreB = stB.totalMins + (b.boxes * 4) + (b.idx === preferredIdx ? -35 : 0) + (b.boxes > maxBoxesWave1 ? 180 : 0);
-            return scoreA - scoreB;
-        });
-
-        const chosen = candidates[0];
-        chosen.stops.push(d);
-        chosen.boxes += (d.totalBoxes || 1);
-        if (isLongD) chosen.hasLongDist = true;
-        const updatedStats = estimateVehicleRouteStats(chosen.idx, chosen.stops, chosen.coldStorages);
-        chosen.usedMins = updatedStats.totalMins;
-        dispatchMap[d.clientName] = chosen.code;
-    });
-
     localStorage.setItem('mf_dispatch', JSON.stringify(dispatchMap));
-    recordLastUpdatedTime('7대 시간균형 자동배차(장거리 17:30/일반 16:00)');
+    recordLastUpdatedTime('권역·동선별 스마트 자동배차');
     renderDispatchPage();
     if (showAlert) {
-        const overCount = buckets.filter(b => {
-            const st = estimateVehicleRouteStats(b.idx, b.stops, b.coldStorages);
-            return st.overBudget;
-        }).length;
-        const msg = overCount === 0
-            ? `✅ ${destinations.length}곳을 7대로 균형 배차했습니다! (근·중거리 16:00, 음성·동탄·파주·일산 장거리 17:30 이내 입고 예상)`
-            : `✅ ${destinations.length}곳을 7대로 균형 배차했습니다. (시간 초과 예상 ${overCount}대 — 붉은 표시 확인)`;
-        alert(msg);
+        alert(`✅ 총 ${destinations.length}개 납품처가 6대 권역 및 최적 이동 동선 순서로 자동 배차되었습니다!`);
     }
 }
 
@@ -550,9 +400,9 @@ function renderDispatchPage() {
         pickupBadge.innerText = `📦 직접방문/택배: ${pickupList.length}곳 | ⚠️ 미배차: ${unassignedList.length}곳`;
     }
 
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 6; i++) {
         const vCode = `V${i}`;
-        const vColor = VEHICLE_COLORS[i] || '#1d4ed8';
+        const vColor = VEHICLE_COLORS[i];
 
         // 해당 호차에 배정된 일반 거래처 (동선 순서 정렬)
         const vStops = destinations
@@ -617,15 +467,10 @@ function renderDispatchPage() {
 
         const colCard = document.createElement('div');
         colCard.className = 'driver-col-card';
-        const routeStats = estimateVehicleRouteStats(i, vStops, vColdStorages);
-        const waveTag = i >= 5 ? '2차13:30' : `1차${routeStats.departStr}`;
-        const returnBadge = (vStops.length > 0 || vColdStorages.length > 0)
-            ? `<span style="display:inline-block; margin-left:4px; padding:1px 5px; border-radius:999px; font-size:9.5px; background:${routeStats.overBudget ? '#dc2626' : 'rgba(255,255,255,0.22)'}; color:#fff;">${routeStats.overBudget ? '⚠️' : '🏁'}${routeStats.returnStr}</span>`
-            : '';
         colCard.innerHTML = `
             <div class="driver-col-head" style="background:${vColor};">
-                <div class="driver-col-title" title="${escapeHtml(vehicleNames[i] || (i+1)+'호차')}">${escapeHtml(vehicleNames[i] || (i+1)+'호차')}</div>
-                <div class="driver-col-stat">${waveTag} · ${vStops.length}곳${vColdStorages.length > 0 ? `+냉${vColdStorages.length}` : ''} · 📦${totBox}박${returnBadge}</div>
+                <div class="driver-col-title" title="${escapeHtml(vehicleNames[i])}">${escapeHtml(vehicleNames[i])}</div>
+                <div class="driver-col-stat">${vStops.length}곳${vColdStorages.length > 0 ? `+냉창${vColdStorages.length}` : ''} · 📦${totBox}박/낱${totLoose}</div>
             </div>
             <div class="driver-col-body">${rowsHtml}</div>
         `;
@@ -654,7 +499,7 @@ function renderDispatchPage() {
     }
 
     if (allCountInfo) {
-        allCountInfo.innerText = `(총 ${sortedAll.length}곳 · 1~7호차 버튼 클릭 즉시 배정)`;
+        allCountInfo.innerText = `(총 ${sortedAll.length}곳 · 1~6호차 버튼 클릭 즉시 배정)`;
     }
 
     if (sortedAll.length === 0) {
@@ -672,10 +517,10 @@ function renderDispatchPage() {
             }
 
             let quickBtnsHtml = '';
-            for (let v = 0; v < 7; v++) {
+            for (let v = 0; v < 6; v++) {
                 const code = `V${v}`;
                 const isAct = curVal === code ? 'active' : '';
-                quickBtnsHtml += `<button type="button" class="qv-btn ${isAct}" onclick="assignVehicle('${escapeHtml(d.clientName)}', '${code}')" title="${escapeHtml(vehicleNames[v] || (v+1)+'호차')}">${v + 1}</button>`;
+                quickBtnsHtml += `<button type="button" class="qv-btn ${isAct}" onclick="assignVehicle('${escapeHtml(d.clientName)}', '${code}')" title="${escapeHtml(vehicleNames[v])}">${v + 1}</button>`;
             }
             quickBtnsHtml += `<button type="button" class="qv-btn pickup ${curVal === 'PICKUP' ? 'active' : ''}" onclick="assignVehicle('${escapeHtml(d.clientName)}', 'PICKUP')" title="직접방문/택배">방문</button>`;
 
@@ -715,9 +560,9 @@ function assignVehicle(clientName, vCode) {
 function downloadDispatchCsv() {
     const destinations = getAggregatedDeliveryDestinations();
     let csv = "\uFEFF차량동선순번,배차차량,구분,납품거래처명,정식상호,거리(km),주소,연락처,출입비번/비고,박스수,낱개수\n";
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 6; i++) {
         const vCode = `V${i}`;
-        const vLabel = vehicleNames[i] || `${i + 1}호차`;
+        const vLabel = vehicleNames[i];
         let seq = 0;
         coldStorages.filter(cs => cs.assigned === vCode && cs.name.trim()).forEach(cs => {
             seq++;

@@ -171,7 +171,7 @@ function matchClientFromText(text) {
    3. 계근 판별기 + 다중 거래처 합본 분할 + 카카오톡 파싱 + 스마트 납품일 판별
    ========================================================================= */
 const MEAT_START_REGEX = /^(?:국내산|수입|냉장|냉동|한돈|한우|암퇘지|스페인|독일|미국산|호주산|칠레산|브라질|캐나다|테니쉬|데니쉬|두메코|올리멜|토레인|셀렉타|바텔|고원돈|티스|프레칸|프례칸|씨와이푸드|삼겹|목살|목심|미전지|전지|미삼|암삼|특삼|빵삼|등갈비|등뼈|목뼈|갈비|등심|안심|사태|앞사태|앞미사태|뒷사태|항정|가브리|갈매기|미후지|후지|오겹|우삼겹|차돌|스지|살치|부채|장족|앞장족|미니족|돈피|껍데기|잡육|등잡|왕구이|사골|오돌뼈|홍두깨|볼라|설도|늑간|알목|알목심|미추리|잡뼈|우족|덧살|덜미|민찌|수삼|모돈|엘에이|LA|백립|빽립|프렌치렉|숄더렉|삼각살|척갈비|아롱사태|스켄전지|스키너전지|지방전지|목전지|A지방|B지방|돼지)/i;
-const MEAT_ANY_REGEX = /삼겹|목살|목심|미전지|전지|미삼|암삼|특삼|빵삼|특목|냉삼|대패|등갈비|등뼈|목뼈|갈비|등심|안심|사태|앞사태|앞미사태|뒷사태|항정|가브리|갈매기|미후지|후지|오겹|우삼겹|차돌|스지|LA|엘에이|살치|부채|토시|안창|장족|미니족|껍데기|돈피|잡육|등잡|왕구이|사골|오돌뼈|홍두깨|볼라|설도|늑간|알목|두메코|테니쉬|셀렉타|올리멜|토레인|바텔|고원돈|티스|프레칸|목전지|덧살|덜미|민찌|수삼|모돈|백립|빽립|프렌치렉|숄더렉|삼각살|척갈비|아롱사태|양지|채끝|업진|치마|설깃|제비추리|보섭|우전각|도가니|우족|꼬리|곱창|막창|대창|양념|불고기|제육|돈까스|닭|오리|계란|특란/i;
+const MEAT_ANY_REGEX = /삼겹|목살|목심|미전지|전지|미삼|암삼|특삼|빵삼|특목|냉삼|대패|등갈비|등뼈|목뼈|갈비|등심|안심|사태|앞사태|앞미사태|뒷사태|항정|가브리|갈매기|미후지|후지|오겹|우삼겹|차돌|스지|LA|엘에이|살치|부채|토시|안창|장족|미니족|껍데기|돈피|잡육|등잡|왕구이|사골|오돌뼈|홍두깨|볼라|설도|늑간|알목|두메코|테니쉬|셀렉타|올리멜|토레인|바텔|고원돈|티스|프레칸|목전지|덧살|덜미|민찌|수삼|모돈|백립|빽립|프렌치렉|숄더렉|삼각살|척갈비|아롱사태/i;
 
 function isWeighinMessage(txt) {
     if (/발주할게요|주문합니다|반품잡아서/.test(txt)) return false;
@@ -181,7 +181,7 @@ function isWeighinMessage(txt) {
         .replace(/\d{1,3},\d{3}\s*원?/g, '')
         .replace(/\d+\.\d{3}\s*원?/g, '')
         .replace(/\d+(?:\.\d+)?\s*~\s*\d+(?:\.\d+)?/g, '')
-        .replace(/\d+\.\d+\s*(?:센치|cm|mm|미리|톤|키로|kg|k|박스|빡스|박|팩|펙|판|봉지|봉|개|통|작업|일자|일)/gi, '')
+        .replace(/\d+\.\d+\s*(?:센치|cm|mm|미리|톤|키로|kg|k|작업|일자|일)/gi, '')
         .replace(/작업\s*\d+\.\d+/g, '')
         .replace(/\d{1,2}\.\d{1,2}일(?:자|자로|재고)?/g, '')
         .replace(/[a-zA-Z]+\d+|\d+[a-zA-Z]+/g, '')
@@ -286,8 +286,7 @@ function splitMultiOrderMessage(content) {
             .map(l => l.trim())
             .filter(l => l && !/^[-─=]{3,}$/.test(l));
         let chunkText = chunkLines.join('\n').trim();
-        const hasOrderQty = /\d+\s*(?:박스|빡스|박|팩|펙|판|봉지|봉|kg|키로|개|통|망|포|근|마리)/i.test(chunkText);
-        if (!isWeighinBlock && i > 0 && !((MEAT_ANY_REGEX.test(chunkText) || hasOrderQty) && /\d/.test(chunkText))) {
+        if (!isWeighinBlock && i > 0 && !(MEAT_ANY_REGEX.test(chunkText) && /\d/.test(chunkText))) {
             chunks[chunks.length - 1] += '\n' + chunkText;
             continue;
         }
@@ -440,11 +439,7 @@ function convertAmPmTime(ampm, hmStr) {
 
 function classifyChatItem(item) {
     const txt = item.content.trim();
-    let clientMatch = matchClientFromText(txt);
-    if (!clientMatch.matched && item.sender) {
-        const senderMatch = matchClientFromText(item.sender);
-        if (senderMatch.matched) clientMatch = senderMatch;
-    }
+    const clientMatch = matchClientFromText(txt);
     item.clientName = clientMatch.clientName;
     item.officialName = clientMatch.officialName || clientMatch.clientName;
     item.isKnownClient = clientMatch.matched;
@@ -453,73 +448,52 @@ function classifyChatItem(item) {
     item.displayContent = txt;
     item.mergedAddCount = 0;
 
-    const hardIgnoreKw = [
-        '삭제되었습니다', '재고현황', '발주체크', '분류전', '반품장',
+    const ignoreKw = [
+        '사진', '삭제되었습니다', '재고현황', '발주체크', '분류전', '입금', '반품장',
         '여기까지', '팩스 보냈습니다', '코드 잡았습니다', '원가내역',
         '자동차검사', '타이어', '어떤거 주문하신걸까요', '어떤걸로 할까요', '기존 재고 늑간',
-        '정정 해두었습니다', '정정취소됨', '복사해서 했었는데', '그냥 박스로주시죠',
-        '상호 바뀐거 수정', '상호변경'
+        '정정 해두었습니다', '정정취소됨', '복사해서 했었는데', '그냥 박스로주시죠', '인사요',
+        '참고바랍니다', '출고하면 없으니', '상호 바뀐거 수정', '상호변경'
     ];
-    const softIgnoreKw = ['사진', '입금', '인사요', '참고바랍니다', '출고하면 없으니'];
-
-    const hitHard = hardIgnoreKw.find(k => txt.includes(k));
-    if (hitHard) {
+    if (ignoreKw.some(k => txt.includes(k))) {
         item.type = '기타';
         item.baseType = '기타';
-        item.excludeReason = `제외(${hitHard})`;
         return;
     }
-
-    const hasMeatAndQty = MEAT_ANY_REGEX.test(txt) && (/\d/.test(txt) || /(?:한|두|세|네|반)\s*(?:박스|박|팩|판|키로|봉|개|통)/.test(txt));
-    const hitSoft = softIgnoreKw.find(k => txt.includes(k));
-    if (hitSoft && !hasMeatAndQty) {
-        item.type = '기타';
-        item.baseType = '기타';
-        item.excludeReason = `제외(${hitSoft})`;
-        return;
-    }
-
     if (/\(대산\)\s*\d+박|\(포크\)\s*\d+박|나눌꺼요/.test(txt)) {
         item.type = '기타';
         item.baseType = '기타';
-        item.excludeReason = '창고배분메모';
         return;
     }
     if (isWeighinMessage(txt)) {
         item.type = '계근';
         item.baseType = '계근';
-        item.excludeReason = '계근분리';
         return;
     }
 
     const validLines = txt.split('\n').filter(l => !/전체단가표요|단가표요/.test(l));
     const txtClean = validLines.join('\n').replace(/팩스/g, '').trim();
 
-    if (MEAT_ANY_REGEX.test(txtClean) || /박스|박|팩|펙|판|키로|kg|덩이|봉|개|통|망|포|근|마리/i.test(txtClean)) {
-        if (/반품$|교환인가요|패스래요|패스요|바꿔달래요|보내야죠|갖고감요|뿐이 안됨|두메코입니다|인가요\?$/.test(txtClean)) {
-            if (!(/(?:삭제|취소|빼달)/.test(txtClean) && MEAT_ANY_REGEX.test(txtClean)) && !/\d+\s*(?:박스|박|팩|kg|키로|봉|판)/i.test(txtClean)) {
+    if (MEAT_ANY_REGEX.test(txtClean) || /박스|팩|판|키로|kg|덩이|봉/i.test(txtClean)) {
+        if (/납품$|반품$|교환인가요|패스래요|패스요|바꿔달래요|보내야죠|갖고감요|뿐이 안됨|두메코입니다|인가요\?$/.test(txtClean)) {
+            if (!(/(?:삭제|취소|빼달)/.test(txtClean) && MEAT_ANY_REGEX.test(txtClean))) {
                 item.type = '기타';
                 item.baseType = '기타';
-                item.excludeReason = '문의/반품/패스';
                 return;
             }
         }
-        const hasKoreanNum = /(?:한|두|세|네|다섯|반)\s*(?:박스|박|팩|펙|판|키로|덩이|봉|개|통|망|포|근|마리|하나|둘)/.test(txtClean);
-        if (txtClean.length <= 15 && !/\d/.test(txtClean) && !hasKoreanNum) {
+        if (txtClean.length <= 15 && !/\d/.test(txtClean)) {
             item.type = '기타';
             item.baseType = '기타';
-            item.excludeReason = '수량없음(단문)';
             return;
         }
         item.type = '발주';
         item.baseType = '발주';
-        item.excludeReason = '';
         return;
     }
 
     item.type = '기타';
     item.baseType = '기타';
-    item.excludeReason = '품목/단위 미감지';
 }
 
 function addDaysToDateStr(dateFullStr, days) {
@@ -627,7 +601,7 @@ function inferDeliveryDatesForAllItems() {
             continue;
         }
 
-        const mWd = txt.match(/(?:^|[^내금당명월화수목토일난])(월|화|수|목|금|토|일)(?:요일|욜|주문=|발주분)|^\s*(월|화|수|목|금|토|일)\s*$/m);
+        const mWd = txt.match(/(?:^|[^내금당명월화수목토일])(월|화|수|목|금|토|일)(?:요일|욜|주문=|발주분)|^\s*(월|화|수|목|금|토|일)\s*$/m);
         if (mWd) {
             const wdChar = mWd[1] || mWd[2];
             const targetWd = JS_WEEKDAY_MAP[wdChar];
@@ -738,12 +712,12 @@ function inferDeliveryDatesForAllItems() {
     // 1단계 후처리: '●이거로 정정요'가 있으면 같은 거래처·같은 납품일의 직전 주문을 대체(기타) 처리
     for (let i = 0; i < allChatItems.length; i++) {
         const cur = allChatItems[i];
-        if (cur.type === '발주' && /이거로\s*정정|수정\s*(?:합니다|해요|요|부탁)|변경\s*(?:합니다|해요|요|부탁)|다시\s*(?:올립|보냅|주문)/.test(cur.content)) {
+        if (cur.type === '발주' && /이거로\s*정정/.test(cur.content)) {
             for (let p = 0; p < i; p++) {
                 const prev = allChatItems[p];
                 if (prev.type === '발주' && prev.officialName === cur.officialName && prev.targetDeliveryDate === cur.targetDeliveryDate) {
                     prev.type = '기타';
-                    prev.delivReason = '수정/정정대체됨';
+                    prev.delivReason = '정정대체됨';
                 }
             }
         }
@@ -767,13 +741,14 @@ function inferDeliveryDatesForAllItems() {
         }
     }
 
-    // 3단계 후처리: 같은 거래처·같은 납품일의 모든 추가/수정 발주를 첫 번째 발주 카드 1개로 자동 통합
+    // 3단계 후처리: '●추가' 발주는 같은 거래처·같은 납품일의 기존 발주 카드에 품목만 병합
     for (let i = 0; i < allChatItems.length; i++) {
         const cur = allChatItems[i];
         if (cur.type !== '발주') continue;
-        if (!cur.officialName || cur.officialName === '(미지정)') continue;
+        const isAddMsg = /(?:●\s*(?:더|또)?\s*추가|추가발주|추가주문|추가요|추가할께요)/.test(cur.content);
+        if (!isAddMsg) continue;
 
-        // 같은 거래처 + 같은 납품일의 기존 첫 번째 발주 찾기
+        // 같은 거래처 + 같은 납품일의 기존 발주 찾기
         let baseOrder = null;
         for (let p = 0; p < i; p++) {
             const prev = allChatItems[p];
@@ -784,46 +759,13 @@ function inferDeliveryDatesForAllItems() {
         }
 
         if (baseOrder) {
-            const baseLines = String(baseOrder.displayContent || baseOrder.content || '')
-                .split(/\r?\n/)
-                .map(l => l.replace(/\s+/g, '').trim())
-                .filter(l => l.length >= 2);
-            const curNormAll = String(cur.content || '').replace(/\s+/g, '');
-            const overlapCount = baseLines.filter(bl => curNormAll.includes(bl)).length;
-            const isRevisedFullOrder = baseLines.length >= 2 && (overlapCount / baseLines.length) >= 0.5 && curNormAll.length >= baseLines.join('').length * 0.7;
-
-            if (isRevisedFullOrder) {
-                baseOrder.displayContent = `${cur.content}\n[${cur.timeStr} 수정반영]`;
+            const addedBody = extractAdditionBody(cur.content, cur.clientName);
+            if (addedBody) {
+                baseOrder.displayContent = `${baseOrder.displayContent}\n[+${cur.timeStr} 추가] ${addedBody}`;
                 baseOrder.mergedAddCount = (baseOrder.mergedAddCount || 0) + 1;
-            } else {
-                const addedBody = extractAdditionBody(cur.content, cur.clientName) || String(cur.content || '').trim();
-                if (addedBody) {
-                    baseOrder.displayContent = `${baseOrder.displayContent}\n[+${cur.timeStr} 추가] ${addedBody}`;
-                    baseOrder.mergedAddCount = (baseOrder.mergedAddCount || 0) + 1;
-                }
             }
             cur.type = '기타';
-            cur.delivReason = '같은업체 병합됨';
-        }
-    }
-
-    // 4단계 후처리: 사용자가 [발주로 넣기]로 수동 복구한 항목은 항상 발주로 유지
-    let forceOrderMap = {};
-    try {
-        forceOrderMap = JSON.parse(localStorage.getItem('mf_manual_force_orders_v1') || '{}') || {};
-    } catch (e) {}
-    for (let i = 0; i < allChatItems.length; i++) {
-        const it = allChatItems[i];
-        const k = it.itemKey || `${it.dateFull || ''}_${it.timeStr || ''}_${it.clientName || ''}_${it.idx ?? i}`;
-        if (forceOrderMap[k]) {
-            it.type = '발주';
-            it.baseType = '발주';
-            it._isDeletedFromOrder = false;
-            if (!it.targetDeliveryDate) {
-                it.targetDeliveryDate = manualDelivMap[k] || it.dateFull;
-                it.delivShort = toShortDate(it.targetDeliveryDate);
-            }
-            it.delivReason = '수동발주복구';
+            cur.delivReason = '기존발주에 병합됨';
         }
     }
 }

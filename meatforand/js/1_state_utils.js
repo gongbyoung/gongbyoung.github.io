@@ -2,7 +2,7 @@
    1. 내장 거래처 명칭·별명 매핑 (개인정보·주소·출입비번 비포함 - GitHub 공개 안전 버전)
       ※ 상세 주소·연락처·출입비번은 로컬/비공개 clients.csv 로드 시 자동 병합됩니다.
    ========================================================================= */
-const DEFAULT_CLIENTS = [{"name": "(주)태광푸드", "ceo": "", "phone": "", "addr": "", "alias": ["태광"], "note": ""}, {"name": "(주)한마음마트(일동)=>정육으로", "ceo": "", "phone": "", "addr": "", "alias": ["한마음마트", "한마음"], "note": ""}, {"name": "주식회사 농민(본오)", "ceo": "", "phone": "", "addr": "", "alias": ["본오농민마트", "본오농민"], "note": ""}, {"name": "전라도연탄구이", "ceo": "", "phone": "", "addr": "", "alias": ["전라도연탄구이", "전라도"], "note": ""}, {"name": "농민마트와동(주)중지", "ceo": "", "phone": "", "addr": "", "alias": ["농민마트와동", "와동"], "note": ""}, {"name": "성대지마트(주)", "ceo": "", "phone": "", "addr": "", "alias": ["성대g마트", "성대G마트", "성대g", "성대"], "note": ""}, {"name": "출고안됨(주)스타마트", "ceo": "", "phone": "", "addr": "", "alias": ["스타마트", "스타"], "note": ""}, {"name": "서창별빛정육점", "ceo": "", "phone": "", "addr": "", "alias": ["별빛정육점", "별빛"], "note": ""}, {"name": "횡성생고기(본점)", "ceo": "", "phone": "", "addr": "", "alias": ["횡성본점", "횡성생고기", "횡성본정ㅅ"], "note": ""}, {"name": "횡성생고기(인천점)", "ceo": "", "phone": "", "addr": "", "alias": ["횡성생고기 인천점", "횡성인천점", "횡성 인천"], "note": ""}, {"name": "청정맛집(하중동)", "ceo": "", "phone": "", "addr": "", "alias": ["청정맛집", "청정"], "note": ""}, {"name": "덕이네쌈밥", "ceo": "", "phone": "", "addr": "", "alias": ["덕이네쌈밥", "덕이네"], "note": ""}, {"name": "농민마트 고잔점", "ceo": "", "phone": "", "addr": "", "alias": ["농민마트고잔", "농민 고잔", "고잔"], "note": ""}, {"name": "(주)원신산업-보미마트", "ceo": "", "phone": "", "addr": "", "alias": ["원신산업", "원신"], "note": ""}, {"name": "꿀돼지꿀한우(가리봉)", "ceo": "", "phone": "", "addr": "", "alias": ["가리봉꿀돼지꿀한우", "가리봉꿀"], "note": ""}, {"name": "(주)다온마트(10/1부터)", "ceo": "", "phone": "", "addr": "", "alias": ["다온마트", "다온"], "note": ""}, {"name": "쌈&쌈(신길점)", "ceo": "", "phone": "", "addr": "", "alias": ["사동쌈엔쌈", "쌈엔쌈", "쌈쌈", "쌈&쌈"], "note": ""}, {"name": "풍년돼지양념구이(상미네곱창집)", "ceo": "", "phone": "", "addr": "", "alias": ["풍년돼지양념구이", "풍년"], "note": ""}, {"name": "에스에이치미트(음성)", "ceo": "", "phone": "", "addr": "", "alias": ["에스에이치마트 음성", "음성엘마트", "음성"], "note": ""}, {"name": "원대성정육점", "ceo": "", "phone": "", "addr": "", "alias": ["원대성정육점", "원대성"], "note": ""}, {"name": "고기바보푸주간(부곡)", "ceo": "", "phone": "", "addr": "", "alias": ["고기바보부곡", "부곡 고기바보", "부곡점 고기바보"], "note": ""}, {"name": "고기바보푸줏간(장안점)", "ceo": "", "phone": "", "addr": "", "alias": ["고기바보장안", "장안점"], "note": ""}, {"name": "고기바보(송정점)", "ceo": "", "phone": "", "addr": "", "alias": ["고기바보송정", "송정점"], "note": ""}, {"name": "꿀돼지꿀한우(금천)", "ceo": "", "phone": "", "addr": "", "alias": ["금천꿀돼지꿀한우", "금천꿀", "꿀돼지시흥점"], "note": ""}, {"name": "꿀돼지꿀한우정육점(광명)", "ceo": "", "phone": "", "addr": "", "alias": ["광명꿀", "광꿀"], "note": ""}, {"name": "동탄식자재마트", "ceo": "", "phone": "", "addr": "", "alias": ["동탄식자재마트", "동탄식자재"], "note": ""}, {"name": "정성마트정육코너(아차산)", "ceo": "", "phone": "", "addr": "", "alias": ["정성마트", "아차산점발주입니다"], "note": ""}, {"name": "한결축산", "ceo": "", "phone": "", "addr": "", "alias": ["한결축산"], "note": ""}, {"name": "한돈미트(N마트)기흥", "ceo": "", "phone": "", "addr": "", "alias": ["한돈미트", "주식회사 엔마트용인점", "엔마트"], "note": ""}, {"name": "삼사오", "ceo": "", "phone": "", "addr": "", "alias": ["삼사오"], "note": ""}, {"name": "에스농축수산마트(율전)", "ceo": "", "phone": "", "addr": "", "alias": ["에스농축산마트 율전", "율전동에스할인마트입니다", "s율전", "율전"], "note": ""}, {"name": "주식회사에스할인마트(지점)평택", "ceo": "", "phone": "", "addr": "", "alias": ["에스할인마트 평택", "에스할인마트 (평택)", "s평택", "에스평택"], "note": ""}, {"name": "신박축산", "ceo": "", "phone": "", "addr": "", "alias": ["신박축산"], "note": ""}, {"name": "천하제일정육점(배곧동)", "ceo": "", "phone": "", "addr": "", "alias": ["천하제일정육점", "천하제일"], "note": ""}, {"name": "오늘은고기다(일동)", "ceo": "", "phone": "", "addr": "", "alias": ["오늘은고기다"], "note": ""}, {"name": "참새방앗간", "ceo": "", "phone": "", "addr": "", "alias": ["참새방앗간"], "note": ""}, {"name": "막뚱이정육점", "ceo": "", "phone": "", "addr": "", "alias": ["막뚱이정육점"], "note": ""}, {"name": "삼겹연구소", "ceo": "", "phone": "", "addr": "", "alias": ["삼겹연구소"], "note": ""}, {"name": "하늘소(광명점)", "ceo": "", "phone": "", "addr": "", "alias": ["하늘소광명", "하늘소 광명"], "note": ""}, {"name": "하늘소(화곡)", "ceo": "", "phone": "", "addr": "", "alias": ["하늘소화곡", "하늘소 화곡"], "note": ""}, {"name": "하늘소(역곡점)", "ceo": "", "phone": "", "addr": "", "alias": ["하늘소역곡", "역곡하늘소"], "note": ""}, {"name": "상미왕할인마트(식자재)산본", "ceo": "", "phone": "", "addr": "", "alias": ["상미마트", "상미마트 산본", "상미마트(군포)"], "note": ""}, {"name": "상미왕할인마트(반월점)", "ceo": "", "phone": "", "addr": "", "alias": ["상미마트(반월점)"], "note": ""}, {"name": "참예소(포동)", "ceo": "", "phone": "", "addr": "", "alias": ["참예소"], "note": ""}, {"name": "일신할인마트(정육점)", "ceo": "", "phone": "", "addr": "", "alias": ["일신할인마트"], "note": ""}, {"name": "한우세상(폐업)", "ceo": "", "phone": "", "addr": "", "alias": ["한우세상"], "note": ""}, {"name": "양평해장국(폐업)", "ceo": "", "phone": "", "addr": "", "alias": ["신길양평해장국"], "note": ""}, {"name": "한양축산도매센타(봉천동)", "ceo": "", "phone": "", "addr": "", "alias": ["한양봉천", "한양 봉천"], "note": ""}, {"name": "대부지마트(주)", "ceo": "", "phone": "", "addr": "", "alias": ["대부g마트", "대부지마트"], "note": ""}, {"name": "충북G마트", "ceo": "", "phone": "", "addr": "", "alias": ["충북g마트", "충북지마트", "충북지", "충북g", "충북G"], "note": ""}, {"name": "유포리바베큐장", "ceo": "", "phone": "", "addr": "", "alias": ["유포리바베큐장", "유포리"], "note": ""}, {"name": "SK축산물도소매", "ceo": "", "phone": "", "addr": "", "alias": ["sk축산", "SK축산"], "note": ""}, {"name": "오소돈", "ceo": "", "phone": "", "addr": "", "alias": ["오소돈"], "note": ""}, {"name": "소문난정육점", "ceo": "", "phone": "", "addr": "", "alias": ["소문난정육점"], "note": ""}, {"name": "진안축산", "ceo": "", "phone": "", "addr": "", "alias": ["진안축산"], "note": ""}, {"name": "삼대축산정육점양평점", "ceo": "", "phone": "", "addr": "", "alias": ["삼대축산"], "note": ""}, {"name": "(주)큐엔씨육가공", "ceo": "", "phone": "", "addr": "", "alias": ["큐엔씨육가공"], "note": ""}, {"name": "에이스미트", "ceo": "", "phone": "", "addr": "", "alias": ["에이스미트주안", "에이스미트 주안"], "note": ""}, {"name": "형제정육점1호점", "ceo": "", "phone": "", "addr": "", "alias": ["형제정육점1호점"], "note": ""}, {"name": "더갈비(폐업)", "ceo": "", "phone": "", "addr": "", "alias": ["더갈비"], "note": ""}, {"name": "삼부자돌판골", "ceo": "", "phone": "", "addr": "", "alias": ["삼부자돈판골"], "note": ""}, {"name": "원산면옥", "ceo": "", "phone": "", "addr": "", "alias": ["원산면옥"], "note": ""}, {"name": "푸른목장(삼평동)", "ceo": "", "phone": "", "addr": "", "alias": ["푸른목장 삼평점", "푸른목장삼평"], "note": ""}, {"name": "푸른목장(판교)", "ceo": "", "phone": "", "addr": "", "alias": ["푸른목장 판교점", "푸른목장판교", "푸른목장 판교"], "note": ""}, {"name": "(주)판교1등축산(구-푸른 대장동", "ceo": "", "phone": "", "addr": "", "alias": ["판교1등축산", "1등판교"], "note": ""}, {"name": "(주)좋은축산유통", "ceo": "", "phone": "", "addr": "", "alias": ["좋은축산유통"], "note": ""}, {"name": "다연홈마트", "ceo": "", "phone": "", "addr": "", "alias": ["다연"], "note": ""}, {"name": "소하축산(광명)", "ceo": "", "phone": "", "addr": "", "alias": ["소하축산광명", "소하축산 광명"], "note": ""}, {"name": "토종축산(광명철산동)", "ceo": "", "phone": "", "addr": "", "alias": ["토종축산"], "note": ""}, {"name": "린이네축산동탄점(구미래)", "ceo": "", "phone": "", "addr": "", "alias": ["린이네축산 동탄", "린이네축산(동탄)"], "note": ""}, {"name": "린이네축산(본점-영통)", "ceo": "", "phone": "", "addr": "", "alias": ["린이네축산 본점", "린이네본점", "린이네축산 (본점)"], "note": ""}, {"name": "골목대장삼겹살", "ceo": "", "phone": "", "addr": "", "alias": ["골목대장"], "note": ""}, {"name": "김치왕뚜껑삼겹살", "ceo": "", "phone": "", "addr": "", "alias": ["김치왕뚜껑삼겹살1호점", "김치왕뚜껑삼겹살 2호점", "김치왕뚜껑삼겹살3호점"], "note": ""}, {"name": "신풍푸줏간(신길점)", "ceo": "", "phone": "", "addr": "", "alias": ["신풍푸줏간", "신풍푸줏간 신길"], "note": ""}, {"name": "거시기 함흥냉면", "ceo": "", "phone": "", "addr": "", "alias": ["거시기함흥냉면", "거시기"], "note": ""}, {"name": "전설갈비은행점", "ceo": "", "phone": "", "addr": "", "alias": ["전설은행"], "note": ""}, {"name": "옥이네주물럭", "ceo": "", "phone": "", "addr": "", "alias": ["옥이네주물럭"], "note": ""}, {"name": "예서감자탕", "ceo": "", "phone": "", "addr": "", "alias": ["예서감자탕"], "note": ""}, {"name": "찌그러진주전자", "ceo": "", "phone": "", "addr": "", "alias": ["찌그러진"], "note": ""}, {"name": "이모네(거래종료)", "ceo": "", "phone": "", "addr": "", "alias": ["이모네민물메운탕", "이모네민물매운탕"], "note": ""}, {"name": "오늘은냉삼(구-이구집)", "ceo": "", "phone": "", "addr": "", "alias": ["오늘은냉삼"], "note": ""}, {"name": "국민생고기(장곡동)", "ceo": "", "phone": "", "addr": "", "alias": ["국민생고기 장곡"], "note": ""}, {"name": "갈비면옥(갈비나라2호점)", "ceo": "", "phone": "", "addr": "", "alias": ["대패나라", "갈비면옥"], "note": ""}, {"name": "푸줏단(동춘)", "ceo": "", "phone": "", "addr": "", "alias": ["동춘동푸줏단"], "note": ""}, {"name": "오빠막창", "ceo": "", "phone": "", "addr": "", "alias": ["오빠막창"], "note": ""}, {"name": "착한정육점(신정동)", "ceo": "", "phone": "", "addr": "", "alias": ["착한정육점 산현", "착한정육점 (산현)", "착한정육점"], "note": ""}, {"name": "대박축산(금천)하늘소", "ceo": "", "phone": "", "addr": "", "alias": ["대박축산금천", "대박축산 금천", "시흥대박축산"], "note": ""}, {"name": "차이나감자탕", "ceo": "", "phone": "", "addr": "", "alias": ["차이나감자탕"], "note": ""}, {"name": "여기식당", "ceo": "", "phone": "", "addr": "", "alias": ["여기식당"], "note": ""}, {"name": "곱창연가", "ceo": "", "phone": "", "addr": "", "alias": ["곱창연가"], "note": ""}, {"name": "주식회사 정육점", "ceo": "", "phone": "", "addr": "", "alias": ["주식회사정육점"], "note": ""}, {"name": "맛있는한우(부천상동)", "ceo": "", "phone": "", "addr": "", "alias": ["맛있는한우", "맛있는한우 상동"], "note": ""}, {"name": "효자축산(일산)", "ceo": "", "phone": "", "addr": "", "alias": ["효자축산"], "note": ""}, {"name": "도담(은행)", "ceo": "", "phone": "", "addr": "", "alias": ["도담(은행동) 식당", "도담"], "note": ""}, {"name": "바른정육점(사동)", "ceo": "", "phone": "", "addr": "", "alias": ["바른정육점"], "note": ""}, {"name": "한상궁한식주점", "ceo": "", "phone": "", "addr": "", "alias": ["한상궁"], "note": ""}, {"name": "구들장2호점", "ceo": "", "phone": "", "addr": "", "alias": ["구들장"], "note": ""}, {"name": "셀프정육점(포동)", "ceo": "", "phone": "", "addr": "", "alias": ["셀프정육점", "포동셀프정육점", "포동셀프정육"], "note": ""}, {"name": "샛터돌왕구이", "ceo": "", "phone": "", "addr": "", "alias": ["샛터"], "note": ""}, {"name": "백봉(선부동)", "ceo": "", "phone": "", "addr": "", "alias": ["백봉"], "note": ""}, {"name": "정성가득집밥", "ceo": "", "phone": "", "addr": "", "alias": ["정성가득집밥"], "note": ""}, {"name": "오늘도고기&장어((구)으뜸장어)", "ceo": "", "phone": "", "addr": "", "alias": ["으뜸장어", "오늘도고기앤장어", "오늘도고기&장어", "고기앤장어"], "note": ""}, {"name": "맛닭꼬치", "ceo": "", "phone": "", "addr": "", "alias": ["신천동 맛닭꼬치입니다", "맛닭꼬치"], "note": ""}, {"name": "슈퍼킹(사동)", "ceo": "", "phone": "", "addr": "", "alias": ["슈퍼킹"], "note": ""}, {"name": "구워랑", "ceo": "", "phone": "", "addr": "", "alias": ["구워랑"], "note": ""}, {"name": "행복한 숯불돌쇠구이", "ceo": "", "phone": "", "addr": "", "alias": ["돌쇠구이"], "note": ""}, {"name": "장터국밥", "ceo": "", "phone": "", "addr": "", "alias": ["장터국밥"], "note": ""}, {"name": "우리축산정육점(수암동)", "ceo": "", "phone": "", "addr": "", "alias": ["우리축산정육점"], "note": ""}, {"name": "아이비유통(성남)", "ceo": "", "phone": "", "addr": "", "alias": ["아이비유통"], "note": ""}, {"name": "프리미엄정육점(구리)", "ceo": "", "phone": "", "addr": "", "alias": ["프리미엄정육점"], "note": ""}, {"name": "인화숯불갈비", "ceo": "", "phone": "", "addr": "", "alias": ["인화숯불갈비"], "note": ""}, {"name": "대박마포숯불갈비", "ceo": "", "phone": "", "addr": "", "alias": ["대박마포"], "note": ""}, {"name": "찐하오마라탕 그랑시티시그니처", "ceo": "", "phone": "", "addr": "", "alias": ["찐하오마라탕"], "note": ""}, {"name": "안심한우(광명)", "ceo": "", "phone": "", "addr": "", "alias": ["안심한우"], "note": ""}, {"name": "매일정육점(신규)", "ceo": "", "phone": "", "addr": "", "alias": ["매일정육점"], "note": ""}, {"name": "두근반세근반", "ceo": "", "phone": "", "addr": "", "alias": ["두근반세근반"], "note": ""}, {"name": "장군축산도매센터(광명)", "ceo": "", "phone": "", "addr": "", "alias": ["장군축산(광명)", "장군축산"], "note": ""}, {"name": "현대축산(금천)", "ceo": "", "phone": "", "addr": "", "alias": ["현대축산 금천"], "note": ""}, {"name": "농우축산", "ceo": "", "phone": "", "addr": "", "alias": ["농우축산"], "note": ""}, {"name": "오복정육(옥련점)베스트식자재정", "ceo": "", "phone": "", "addr": "", "alias": ["오복정육"], "note": ""}, {"name": "까만돼지", "ceo": "", "phone": "", "addr": "", "alias": ["까만돼지"], "note": ""}, {"name": "대반전", "ceo": "", "phone": "", "addr": "", "alias": ["대반전"], "note": ""}, {"name": "주식회사 두둑", "ceo": "", "phone": "", "addr": "", "alias": ["두둑 양념육 업체신규", "두둑에"], "note": ""}];
+const DEFAULT_CLIENTS = [{"name": "(주)태광푸드", "ceo": "", "phone": "", "addr": "", "alias": ["태광"], "note": ""}, {"name": "(주)한마음마트(일동)=>정육으로", "ceo": "", "phone": "", "addr": "", "alias": ["한마음마트", "한마음"], "note": ""}, {"name": "주식회사 농민(본오)", "ceo": "", "phone": "", "addr": "", "alias": ["본오농민마트", "본오농민"], "note": ""}, {"name": "전라도연탄구이", "ceo": "", "phone": "", "addr": "", "alias": ["전라도연탄구이", "전라도"], "note": ""}, {"name": "농민마트와동(주)중지", "ceo": "", "phone": "", "addr": "", "alias": ["농민마트와동", "와동"], "note": ""}, {"name": "성대지마트(주)", "ceo": "", "phone": "", "addr": "", "alias": ["성대g마트", "성대G마트", "성대g", "성대"], "note": ""}, {"name": "출고안됨(주)스타마트", "ceo": "", "phone": "", "addr": "", "alias": ["스타마트", "스타"], "note": ""}, {"name": "서창별빛정육점", "ceo": "", "phone": "", "addr": "", "alias": ["별빛정육점", "별빛"], "note": ""}, {"name": "횡성생고기(본점)", "ceo": "", "phone": "", "addr": "", "alias": ["횡성본점", "횡성생고기", "횡성본정ㅅ"], "note": ""}, {"name": "횡성생고기(인천점)", "ceo": "", "phone": "", "addr": "", "alias": ["횡성생고기 인천점", "횡성인천점", "횡성 인천"], "note": ""}, {"name": "청정맛집(하중동)", "ceo": "", "phone": "", "addr": "", "alias": ["청정맛집", "청정"], "note": ""}, {"name": "덕이네쌈밥", "ceo": "", "phone": "", "addr": "", "alias": ["덕이네쌈밥", "덕이네"], "note": ""}, {"name": "농민마트 고잔점", "ceo": "", "phone": "", "addr": "", "alias": ["농민마트고잔", "농민 고잔", "고잔"], "note": ""}, {"name": "(주)원신산업-보미마트", "ceo": "", "phone": "", "addr": "", "alias": ["원신산업", "원신"], "note": ""}, {"name": "꿀돼지꿀한우(가리봉)", "ceo": "", "phone": "", "addr": "", "alias": ["가리봉꿀돼지꿀한우", "가리봉꿀"], "note": ""}, {"name": "(주)다온마트(10/1부터)", "ceo": "", "phone": "", "addr": "", "alias": ["다온마트", "다온"], "note": ""}, {"name": "쌈&쌈(신길점)", "ceo": "", "phone": "", "addr": "", "alias": ["사동쌈엔쌈", "쌈엔쌈", "쌈쌈", "쌈&쌈"], "note": ""}, {"name": "풍년돼지양념구이(상미네곱창집)", "ceo": "", "phone": "", "addr": "", "alias": ["풍년돼지양념구이", "풍년"], "note": ""}, {"name": "에스에이치미트(음성)", "ceo": "", "phone": "", "addr": "", "alias": ["에스에이치마트 음성", "음성엘마트", "음성"], "note": ""}, {"name": "원대성정육점", "ceo": "", "phone": "", "addr": "", "alias": ["원대성정육점", "원대성"], "note": ""}, {"name": "고기바보푸주간(부곡)", "ceo": "", "phone": "", "addr": "", "alias": ["고기바보부곡", "부곡 고기바보", "부곡점 고기바보"], "note": ""}, {"name": "고기바보푸줏간(장안점)", "ceo": "", "phone": "", "addr": "", "alias": ["고기바보장안", "장안점"], "note": ""}, {"name": "고기바보(송정점)", "ceo": "", "phone": "", "addr": "", "alias": ["고기바보송정", "송정점"], "note": ""}, {"name": "꿀돼지꿀한우(금천)", "ceo": "", "phone": "", "addr": "", "alias": ["금천꿀돼지꿀한우", "금천꿀", "꿀돼지시흥점"], "note": ""}, {"name": "꿀돼지꿀한우정육점(광명)", "ceo": "", "phone": "", "addr": "", "alias": ["광명꿀", "광꿀"], "note": ""}, {"name": "동탄식자재마트", "ceo": "", "phone": "", "addr": "", "alias": ["동탄식자재마트", "동탄식자재"], "note": ""}, {"name": "정성마트정육코너(아차산)", "ceo": "", "phone": "", "addr": "", "alias": ["정성마트", "아차산점발주입니다"], "note": ""}, {"name": "한결축산", "ceo": "", "phone": "", "addr": "", "alias": ["한결축산"], "note": ""}, {"name": "한돈미트(N마트)기흥", "ceo": "", "phone": "", "addr": "", "alias": ["한돈미트", "주식회사 엔마트용인점", "엔마트"], "note": ""}, {"name": "삼사오", "ceo": "", "phone": "", "addr": "", "alias": ["삼사오"], "note": ""}, {"name": "에스농축수산마트(율전)", "ceo": "", "phone": "", "addr": "", "alias": ["에스농축산마트 율전", "율전동에스할인마트입니다", "s율전", "율전"], "note": ""}, {"name": "주식회사에스할인마트(지점)평택", "ceo": "", "phone": "", "addr": "", "alias": ["에스할인마트 평택", "에스할인마트 (평택)", "s평택", "에스평택"], "note": ""}, {"name": "신박축산", "ceo": "", "phone": "", "addr": "", "alias": ["신박축산"], "note": ""}, {"name": "천하제일정육점(배곧동)", "ceo": "", "phone": "", "addr": "", "alias": ["천하제일정육점", "천하제일"], "note": ""}, {"name": "오늘은고기다(일동)", "ceo": "", "phone": "", "addr": "", "alias": ["오늘은고기다"], "note": ""}, {"name": "참새방앗간", "ceo": "", "phone": "", "addr": "", "alias": ["참새방앗간"], "note": ""}, {"name": "막뚱이정육점", "ceo": "", "phone": "", "addr": "", "alias": ["막뚱이정육점"], "note": ""}, {"name": "삼겹연구소", "ceo": "", "phone": "", "addr": "", "alias": ["삼겹연구소"], "note": ""}, {"name": "하늘소(광명점)", "ceo": "", "phone": "", "addr": "", "alias": ["하늘소광명", "하늘소 광명"], "note": ""}, {"name": "하늘소(화곡)", "ceo": "", "phone": "", "addr": "", "alias": ["하늘소화곡", "하늘소 화곡"], "note": ""}, {"name": "하늘소(역곡점)", "ceo": "", "phone": "", "addr": "", "alias": ["하늘소역곡", "역곡하늘소"], "note": ""}, {"name": "상미왕할인마트(식자재)산본", "ceo": "", "phone": "", "addr": "", "alias": ["상미마트", "상미마트 산본", "상미마트(군포)"], "note": ""}, {"name": "상미왕할인마트(반월점)", "ceo": "", "phone": "", "addr": "", "alias": ["상미마트(반월점)"], "note": ""}, {"name": "참예소(포동)", "ceo": "", "phone": "", "addr": "", "alias": ["참예소"], "note": ""}, {"name": "일신할인마트(정육점)", "ceo": "", "phone": "", "addr": "", "alias": ["일신할인마트"], "note": ""}, {"name": "한우세상(폐업)", "ceo": "", "phone": "", "addr": "", "alias": ["한우세상"], "note": ""}, {"name": "양평해장국(폐업)", "ceo": "", "phone": "", "addr": "", "alias": ["신길양평해장국"], "note": ""}, {"name": "한양축산도매센타(봉천동)", "ceo": "", "phone": "", "addr": "", "alias": ["한양봉천", "한양 봉천"], "note": ""}, {"name": "대부지마트(주)", "ceo": "", "phone": "", "addr": "", "alias": ["대부g마트", "대부지마트"], "note": ""}, {"name": "충북G마트", "ceo": "", "phone": "", "addr": "", "alias": ["충북g마트", "충북지"], "note": ""}, {"name": "유포리바베큐장", "ceo": "", "phone": "", "addr": "", "alias": ["유포리바베큐장", "유포리"], "note": ""}, {"name": "SK축산물도소매", "ceo": "", "phone": "", "addr": "", "alias": ["sk축산", "SK축산"], "note": ""}, {"name": "오소돈", "ceo": "", "phone": "", "addr": "", "alias": ["오소돈"], "note": ""}, {"name": "소문난정육점", "ceo": "", "phone": "", "addr": "", "alias": ["소문난정육점"], "note": ""}, {"name": "진안축산", "ceo": "", "phone": "", "addr": "", "alias": ["진안축산"], "note": ""}, {"name": "삼대축산정육점양평점", "ceo": "", "phone": "", "addr": "", "alias": ["삼대축산"], "note": ""}, {"name": "(주)큐엔씨육가공", "ceo": "", "phone": "", "addr": "", "alias": ["큐엔씨육가공"], "note": ""}, {"name": "에이스미트", "ceo": "", "phone": "", "addr": "", "alias": ["에이스미트주안", "에이스미트 주안"], "note": ""}, {"name": "형제정육점1호점", "ceo": "", "phone": "", "addr": "", "alias": ["형제정육점1호점"], "note": ""}, {"name": "더갈비(폐업)", "ceo": "", "phone": "", "addr": "", "alias": ["더갈비"], "note": ""}, {"name": "삼부자돌판골", "ceo": "", "phone": "", "addr": "", "alias": ["삼부자돈판골"], "note": ""}, {"name": "원산면옥", "ceo": "", "phone": "", "addr": "", "alias": ["원산면옥"], "note": ""}, {"name": "푸른목장(삼평동)", "ceo": "", "phone": "", "addr": "", "alias": ["푸른목장 삼평점", "푸른목장삼평"], "note": ""}, {"name": "푸른목장(판교)", "ceo": "", "phone": "", "addr": "", "alias": ["푸른목장 판교점", "푸른목장판교", "푸른목장 판교"], "note": ""}, {"name": "(주)판교1등축산(구-푸른 대장동", "ceo": "", "phone": "", "addr": "", "alias": ["판교1등축산", "1등판교"], "note": ""}, {"name": "(주)좋은축산유통", "ceo": "", "phone": "", "addr": "", "alias": ["좋은축산유통"], "note": ""}, {"name": "다연홈마트", "ceo": "", "phone": "", "addr": "", "alias": ["다연"], "note": ""}, {"name": "소하축산(광명)", "ceo": "", "phone": "", "addr": "", "alias": ["소하축산광명", "소하축산 광명"], "note": ""}, {"name": "토종축산(광명철산동)", "ceo": "", "phone": "", "addr": "", "alias": ["토종축산"], "note": ""}, {"name": "린이네축산동탄점(구미래)", "ceo": "", "phone": "", "addr": "", "alias": ["린이네축산 동탄", "린이네축산(동탄)"], "note": ""}, {"name": "린이네축산(본점-영통)", "ceo": "", "phone": "", "addr": "", "alias": ["린이네축산 본점", "린이네본점", "린이네축산 (본점)"], "note": ""}, {"name": "골목대장삼겹살", "ceo": "", "phone": "", "addr": "", "alias": ["골목대장"], "note": ""}, {"name": "김치왕뚜껑삼겹살", "ceo": "", "phone": "", "addr": "", "alias": ["김치왕뚜껑삼겹살1호점", "김치왕뚜껑삼겹살 2호점", "김치왕뚜껑삼겹살3호점"], "note": ""}, {"name": "신풍푸줏간(신길점)", "ceo": "", "phone": "", "addr": "", "alias": ["신풍푸줏간", "신풍푸줏간 신길"], "note": ""}, {"name": "거시기 함흥냉면", "ceo": "", "phone": "", "addr": "", "alias": ["거시기함흥냉면", "거시기"], "note": ""}, {"name": "전설갈비은행점", "ceo": "", "phone": "", "addr": "", "alias": ["전설은행"], "note": ""}, {"name": "옥이네주물럭", "ceo": "", "phone": "", "addr": "", "alias": ["옥이네주물럭"], "note": ""}, {"name": "예서감자탕", "ceo": "", "phone": "", "addr": "", "alias": ["예서감자탕"], "note": ""}, {"name": "찌그러진주전자", "ceo": "", "phone": "", "addr": "", "alias": ["찌그러진"], "note": ""}, {"name": "이모네(거래종료)", "ceo": "", "phone": "", "addr": "", "alias": ["이모네민물메운탕", "이모네민물매운탕"], "note": ""}, {"name": "오늘은냉삼(구-이구집)", "ceo": "", "phone": "", "addr": "", "alias": ["오늘은냉삼"], "note": ""}, {"name": "국민생고기(장곡동)", "ceo": "", "phone": "", "addr": "", "alias": ["국민생고기 장곡"], "note": ""}, {"name": "갈비면옥(갈비나라2호점)", "ceo": "", "phone": "", "addr": "", "alias": ["대패나라", "갈비면옥"], "note": ""}, {"name": "푸줏단(동춘)", "ceo": "", "phone": "", "addr": "", "alias": ["동춘동푸줏단"], "note": ""}, {"name": "오빠막창", "ceo": "", "phone": "", "addr": "", "alias": ["오빠막창"], "note": ""}, {"name": "착한정육점(신정동)", "ceo": "", "phone": "", "addr": "", "alias": ["착한정육점 산현", "착한정육점 (산현)", "착한정육점"], "note": ""}, {"name": "대박축산(금천)하늘소", "ceo": "", "phone": "", "addr": "", "alias": ["대박축산금천", "대박축산 금천", "시흥대박축산"], "note": ""}, {"name": "차이나감자탕", "ceo": "", "phone": "", "addr": "", "alias": ["차이나감자탕"], "note": ""}, {"name": "여기식당", "ceo": "", "phone": "", "addr": "", "alias": ["여기식당"], "note": ""}, {"name": "곱창연가", "ceo": "", "phone": "", "addr": "", "alias": ["곱창연가"], "note": ""}, {"name": "주식회사 정육점", "ceo": "", "phone": "", "addr": "", "alias": ["주식회사정육점"], "note": ""}, {"name": "맛있는한우(부천상동)", "ceo": "", "phone": "", "addr": "", "alias": ["맛있는한우", "맛있는한우 상동"], "note": ""}, {"name": "효자축산(일산)", "ceo": "", "phone": "", "addr": "", "alias": ["효자축산"], "note": ""}, {"name": "도담(은행)", "ceo": "", "phone": "", "addr": "", "alias": ["도담(은행동) 식당", "도담"], "note": ""}, {"name": "바른정육점(사동)", "ceo": "", "phone": "", "addr": "", "alias": ["바른정육점"], "note": ""}, {"name": "한상궁한식주점", "ceo": "", "phone": "", "addr": "", "alias": ["한상궁"], "note": ""}, {"name": "구들장2호점", "ceo": "", "phone": "", "addr": "", "alias": ["구들장"], "note": ""}, {"name": "셀프정육점(포동)", "ceo": "", "phone": "", "addr": "", "alias": ["셀프정육점", "포동셀프정육점", "포동셀프정육"], "note": ""}, {"name": "샛터돌왕구이", "ceo": "", "phone": "", "addr": "", "alias": ["샛터"], "note": ""}, {"name": "백봉(선부동)", "ceo": "", "phone": "", "addr": "", "alias": ["백봉"], "note": ""}, {"name": "정성가득집밥", "ceo": "", "phone": "", "addr": "", "alias": ["정성가득집밥"], "note": ""}, {"name": "오늘도고기&장어((구)으뜸장어)", "ceo": "", "phone": "", "addr": "", "alias": ["으뜸장어", "오늘도고기앤장어", "오늘도고기&장어", "고기앤장어"], "note": ""}, {"name": "맛닭꼬치", "ceo": "", "phone": "", "addr": "", "alias": ["신천동 맛닭꼬치입니다", "맛닭꼬치"], "note": ""}, {"name": "슈퍼킹(사동)", "ceo": "", "phone": "", "addr": "", "alias": ["슈퍼킹"], "note": ""}, {"name": "구워랑", "ceo": "", "phone": "", "addr": "", "alias": ["구워랑"], "note": ""}, {"name": "행복한 숯불돌쇠구이", "ceo": "", "phone": "", "addr": "", "alias": ["돌쇠구이"], "note": ""}, {"name": "장터국밥", "ceo": "", "phone": "", "addr": "", "alias": ["장터국밥"], "note": ""}, {"name": "우리축산정육점(수암동)", "ceo": "", "phone": "", "addr": "", "alias": ["우리축산정육점"], "note": ""}, {"name": "아이비유통(성남)", "ceo": "", "phone": "", "addr": "", "alias": ["아이비유통"], "note": ""}, {"name": "프리미엄정육점(구리)", "ceo": "", "phone": "", "addr": "", "alias": ["프리미엄정육점"], "note": ""}, {"name": "인화숯불갈비", "ceo": "", "phone": "", "addr": "", "alias": ["인화숯불갈비"], "note": ""}, {"name": "대박마포숯불갈비", "ceo": "", "phone": "", "addr": "", "alias": ["대박마포"], "note": ""}, {"name": "찐하오마라탕 그랑시티시그니처", "ceo": "", "phone": "", "addr": "", "alias": ["찐하오마라탕"], "note": ""}, {"name": "안심한우(광명)", "ceo": "", "phone": "", "addr": "", "alias": ["안심한우"], "note": ""}, {"name": "매일정육점(신규)", "ceo": "", "phone": "", "addr": "", "alias": ["매일정육점"], "note": ""}, {"name": "두근반세근반", "ceo": "", "phone": "", "addr": "", "alias": ["두근반세근반"], "note": ""}, {"name": "장군축산도매센터(광명)", "ceo": "", "phone": "", "addr": "", "alias": ["장군축산(광명)", "장군축산"], "note": ""}, {"name": "현대축산(금천)", "ceo": "", "phone": "", "addr": "", "alias": ["현대축산 금천"], "note": ""}, {"name": "농우축산", "ceo": "", "phone": "", "addr": "", "alias": ["농우축산"], "note": ""}, {"name": "오복정육(옥련점)베스트식자재정", "ceo": "", "phone": "", "addr": "", "alias": ["오복정육"], "note": ""}, {"name": "까만돼지", "ceo": "", "phone": "", "addr": "", "alias": ["까만돼지"], "note": ""}, {"name": "대반전", "ceo": "", "phone": "", "addr": "", "alias": ["대반전"], "note": ""}, {"name": "주식회사 두둑", "ceo": "", "phone": "", "addr": "", "alias": ["두둑 양념육 업체신규", "두둑에"], "note": ""}];
 
 let clientDB = DEFAULT_CLIENTS.map(c => ({ ...c, alias: [...c.alias] }));
 let cleanedCsvRowsForExport = [];
@@ -11,42 +11,36 @@ let stockItems = [];
 let showOnlyOrder = true;
 let showOnlyKnownClient = false;
 
-// 7대 차량 기본 설정, 배차 저장소, 수동 납품일 지정 저장소
+// 6대 차량 기본 설정, 배차 저장소, 수동 납품일 지정 저장소
 const DEFAULT_VEHICLES = [
-    "1호차 (1차 09:00 · 화성·평택·음성)",
-    "2호차 (1차 10:00 · 시흥·대부권)",
-    "3호차 (1차 09:30 · 군포·수원·판교)",
-    "4호차 (1차 10:00 · 안산 단원·상록)",
-    "5호차 (1차 09:30 · 인천·부천권)",
-    "6호차 (2차 13:30 · 광명·서울근교)",
-    "7호차 (2차 13:30 · 안산·시흥지원)"
+    "1호차 (장거리: 화성·평택·음성)",
+    "2호차 (김석민: 시흥·대부권)",
+    "3호차 (한승희: 군포·수원·판교·동부)",
+    "4호차 (최규진: 안산 단원·상록권)",
+    "5호차 (엄태원: 인천·부천권)",
+    "6호차 (최청호: 광명·서울·고양권)"
 ];
 let _rawSavedVehicles = null;
 try { _rawSavedVehicles = JSON.parse(localStorage.getItem('mf_vehicles') || 'null'); } catch (e) {}
 let vehicleNames = (Array.isArray(_rawSavedVehicles) && _rawSavedVehicles.length > 0)
-    ? _rawSavedVehicles.slice(0, 7)
+    ? _rawSavedVehicles.slice(0, 6)
     : [...DEFAULT_VEHICLES];
-while (vehicleNames.length < 7) {
+while (vehicleNames.length < 6) {
     vehicleNames.push(DEFAULT_VEHICLES[vehicleNames.length]);
 }
 
-// 냉장창고 6곳 기본 설정 (4~6곳 선택 및 호차 지정 가능)
+// 냉장창고 4곳 기본 설정 (사용자 편집 및 호차 선택 가능)
 const DEFAULT_COLD_STORAGES = [
     { id: "CS0", name: "유상냉장", addr: "경기도 안산시 단원구 신길동", assigned: "NONE" },
     { id: "CS1", name: "포크빌리지(냉창)", addr: "경기도 용인시 처인구 백암면", assigned: "NONE" },
     { id: "CS2", name: "대산냉장", addr: "경기도 안산시 단원구 원시동", assigned: "NONE" },
-    { id: "CS3", name: "황금비앤피(냉창)", addr: "경기도 안산시 상록구 청곡길 36", assigned: "NONE" },
-    { id: "CS4", name: "냉장창고 5", addr: "", assigned: "NONE" },
-    { id: "CS5", name: "냉장창고 6", addr: "", assigned: "NONE" }
+    { id: "CS3", name: "황금비앤피(냉창)", addr: "경기도 안산시 상록구 청곡길 36", assigned: "NONE" }
 ];
 let _rawSavedCS = null;
 try { _rawSavedCS = JSON.parse(localStorage.getItem('mf_cold_storages') || 'null'); } catch (e) {}
-let coldStorages = (Array.isArray(_rawSavedCS) && _rawSavedCS.length > 0)
-    ? _rawSavedCS.slice(0, 6)
+let coldStorages = (Array.isArray(_rawSavedCS) && _rawSavedCS.length === 4)
+    ? _rawSavedCS
     : DEFAULT_COLD_STORAGES.map(x => ({ ...x }));
-while (coldStorages.length < 6) {
-    coldStorages.push({ ...DEFAULT_COLD_STORAGES[coldStorages.length] });
-}
 
 let dispatchMap = JSON.parse(localStorage.getItem('mf_dispatch') || '{}');
 let manualDelivMap = JSON.parse(localStorage.getItem('mf_manual_deliv_dates') || '{}');
@@ -259,97 +253,14 @@ function getNowTimeFormatted() {
     return `${m}/${d} ${hh}:${mm}:${ss}`;
 }
 
-function getSmartCurrentOrderDate() {
-    const kst = new Date(Date.now() + 9 * 3600000);
-    const wd = kst.getUTCDay(); // 0:일, 1:월..5:금, 6:토
-    const h = kst.getUTCHours();
-    let addDays = 0;
-    if (wd === 6) addDays = 2; // 토 -> 월
-    else if (wd === 0) addDays = 1; // 일 -> 월
-    else if (wd === 5) addDays = (h >= 12) ? 3 : 0; // 금 오후 -> 월, 오전 -> 금
-    else addDays = (h >= 12) ? 1 : 0; // 월~목 오후 -> 익일(화~금), 오전 -> 당일
-    const target = new Date(kst.getTime() + addDays * 86400000);
-    return `${target.getUTCFullYear()}-${String(target.getUTCMonth() + 1).padStart(2, '0')}-${String(target.getUTCDate()).padStart(2, '0')}`;
-}
-
-function snapToWeekdayDate(dateStr, dir = 1) {
-    if (!dateStr) return getSmartCurrentOrderDate();
-    const dt = new Date(dateStr + 'T00:00:00');
-    if (isNaN(dt.getTime())) return getSmartCurrentOrderDate();
-    const wd = dt.getDay();
-    if (wd === 6) dt.setDate(dt.getDate() + (dir < 0 ? -1 : 2)); // 토 -> 금(뒤) 또는 월(앞)
-    else if (wd === 0) dt.setDate(dt.getDate() + (dir < 0 ? -2 : 1)); // 일 -> 금(뒤) 또는 월(앞)
-    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-}
-
-function stepHeaderOrderDate(delta) {
-    const inp = document.getElementById('orderTargetDate');
-    if (!inp) return;
-    const base = inp.value || getSmartCurrentOrderDate();
-    const dt = new Date(base + 'T00:00:00');
-    if (isNaN(dt.getTime())) return;
-    dt.setDate(dt.getDate() + (delta < 0 ? -1 : 1));
-    const rawNext = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-    const weekdayNext = snapToWeekdayDate(rawNext, delta < 0 ? -1 : 1);
-    inp.value = weekdayNext;
-    inp.dataset.userPicked = '1';
-    if (typeof onFilterCriteriaChange === 'function') onFilterCriteriaChange();
-}
-
-function resetOrderDateToCurrentTime() {
-    const inp = document.getElementById('orderTargetDate');
-    if (!inp) return;
-    delete inp.dataset.userPicked;
-    inp.value = getSmartCurrentOrderDate();
-    if (typeof onFilterCriteriaChange === 'function') onFilterCriteriaChange();
-}
-
-function onOrderTargetDateManualChange(inp) {
-    if (!inp) return;
-    const val = inp.value;
-    if (val) {
-        const dt = new Date(val + 'T00:00:00');
-        if (!isNaN(dt.getTime()) && (dt.getDay() === 0 || dt.getDay() === 6)) {
-            const snapped = snapToWeekdayDate(val, 1);
-            inp.value = snapped;
-            if (typeof showPdsToast === 'function') {
-                showPdsToast('주말(토·일)은 휴무이므로 다음 평일(월요일)로 전환됩니다.');
-            }
-        }
-    }
-    inp.dataset.userPicked = '1';
-    if (typeof onFilterCriteriaChange === 'function') onFilterCriteriaChange();
-}
-
-function updateLastOrderInputTimePill() {
-    const pill = document.getElementById('pillUpdated');
-    if (!pill) return;
-    const orders = (typeof allChatItems !== 'undefined' && Array.isArray(allChatItems))
-        ? allChatItems.filter(x => x && x.type === '발주')
-        : [];
-    const pool = orders.length > 0 ? orders : (Array.isArray(allChatItems) ? allChatItems : []);
-    if (pool.length === 0) {
-        pill.innerText = '🕒 마지막발주 대기중';
-        return;
-    }
-    let latest = pool[0];
-    for (let i = 1; i < pool.length; i++) {
-        const cur = pool[i];
-        if (!cur) continue;
-        if (String(cur.dateFull || '') > String(latest.dateFull || '') ||
-            (cur.dateFull === latest.dateFull && (cur.timeMins || 0) > (latest.timeMins || 0))) {
-            latest = cur;
-        }
-    }
-    const label = `${latest.dateShort || ''} ${latest.timeStr || ''}`.trim();
-    pill.innerText = label ? `🕒 마지막발주 ${label}` : '🕒 마지막발주 대기중';
-    pill.title = latest.clientName ? `마지막 발주: ${latest.clientName} (${label})` : `마지막 발주 입력시간: ${label}`;
-}
-
 function recordLastUpdatedTime(customAction) {
     const stamp = getNowTimeFormatted();
     localStorage.setItem('mf_last_updated', stamp);
-    updateLastOrderInputTimePill();
+    const pill = document.getElementById('pillUpdated');
+    if (pill) {
+        pill.innerText = `🕒 ${stamp}`;
+        pill.title = customAction ? `마지막 작업: ${customAction} (${stamp})` : `마지막 업데이트: ${stamp}`;
+    }
 }
 
 function saveStateToBrowser(actionLabel) {
@@ -390,6 +301,9 @@ function restoreStateFromBrowser() {
     try {
         const savedSettings = JSON.parse(localStorage.getItem('mf_saved_settings') || 'null');
         if (savedSettings) {
+            if (savedSettings.targetDate) {
+                document.getElementById('orderTargetDate').value = savedSettings.targetDate;
+            }
             if (savedSettings.timeMode) {
                 document.getElementById('orderTimeMode').value = savedSettings.timeMode;
             }
@@ -401,12 +315,6 @@ function restoreStateFromBrowser() {
             }
         }
     } catch (e) {}
-
-    // 항시 현재 시간 기준(월~금 평일만)으로 발주일 자동 선택
-    const dateEl = document.getElementById('orderTargetDate');
-    if (dateEl) {
-        dateEl.value = getSmartCurrentOrderDate();
-    }
 
     updateHeaderToggleButtonsUI();
 
@@ -441,7 +349,13 @@ function restoreStateFromBrowser() {
         }
     } catch (e) {}
 
-    updateLastOrderInputTimePill();
+    const lastUpd = localStorage.getItem('mf_last_updated');
+    if (lastUpd) {
+        document.getElementById('pillUpdated').innerText = `🕒 ${lastUpd}`;
+    } else {
+        recordLastUpdatedTime('초기 로드');
+    }
+
     onFilterCriteriaChange(true);
 }
 

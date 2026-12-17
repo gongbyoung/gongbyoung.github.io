@@ -1525,10 +1525,6 @@ function getIncomingKakaoLogList() {
     } catch (e) {}
 
     normalizeIncomingArray(window.mfManualRoomLogs).forEach(pushUnique);
-    try {
-        const savedManual = normalizeIncomingArray(JSON.parse(localStorage.getItem('mf_manual_room_logs_v1') || '[]'));
-        savedManual.forEach(pushUnique);
-    } catch (e) {}
 
     return combined;
 }
@@ -1538,34 +1534,18 @@ function loadRawChatFileForRoom(roomKind, event) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (e) => {
-        const buf = e.target.result;
-        let text = '';
-        try {
-            text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
-        } catch (_) {
-            try { text = new TextDecoder('euc-kr').decode(buf); }
-            catch (__) { text = new TextDecoder('utf-8').decode(buf); }
-        }
+        const text = String(e.target.result || '');
         const roomLabel = roomKind === '매입' ? '매입방' : '직원방';
         const parsed = parseKakaoExportTextToEntries(text, roomLabel);
-        const existing = (() => {
-            try { return JSON.parse(localStorage.getItem('mf_manual_room_logs_v1') || '[]'); } catch (_) { return []; }
-        })();
-        const baseArr = Array.isArray(window.mfManualRoomLogs) && window.mfManualRoomLogs.length > 0
-            ? window.mfManualRoomLogs
-            : (Array.isArray(existing) ? existing : []);
-        window.mfManualRoomLogs = baseArr.filter(x => x && x.room !== roomLabel).concat(parsed);
-        try {
-            localStorage.setItem('mf_manual_room_logs_v1', JSON.stringify(window.mfManualRoomLogs.slice(-600)));
-        } catch (_) {}
+        window.mfManualRoomLogs = (window.mfManualRoomLogs || []).filter(x => x.room !== roomLabel).concat(parsed);
         if (typeof recordLastUpdatedTime === 'function') {
             recordLastUpdatedTime(`${roomLabel} 대화파일(${file.name}) ${parsed.length}건 불러옴`);
         }
         if (roomKind === '매입') renderInboundPurchaseProposals();
         else renderStaffNoticesList();
-        alert(`✅ '${file.name}'에서 ${roomLabel} 카톡 ${parsed.length}건을 불러왔습니다. (기존 데이터에 영구 저장됨)`);
+        alert(`✅ '${file.name}'에서 ${roomLabel} 카톡 ${parsed.length}건을 불러왔습니다.`);
     };
-    reader.readAsArrayBuffer(file);
+    reader.readAsText(file, 'utf-8');
     event.target.value = '';
 }
 
@@ -1745,66 +1725,13 @@ function isPurchaseRoomEntry(entry) {
     return false;
 }
 
-function moveOrderItemToRoom(item, roomLabel) {
-    if (!item || !roomLabel) return;
-    const kstIso = (item.dateFull && item.timeStr)
-        ? new Date(Date.parse(`${item.dateFull}T${item.timeStr}:00+09:00`) || Date.now()).toISOString()
-        : new Date().toISOString();
-    const newEntry = {
-        id: `moved_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        room: roomLabel,
-        sender: item.clientName || item.sender || '발주이동',
-        receivedAt: kstIso,
-        message: `[${item.clientName || '미지정'}] ${item.displayContent || item.content || ''}`
-    };
-    const existing = (() => {
-        try { return JSON.parse(localStorage.getItem('mf_manual_room_logs_v1') || '[]'); } catch (_) { return []; }
-    })();
-    const baseArr = Array.isArray(window.mfManualRoomLogs) && window.mfManualRoomLogs.length > 0
-        ? window.mfManualRoomLogs
-        : (Array.isArray(existing) ? existing : []);
-    window.mfManualRoomLogs = baseArr.concat([newEntry]);
-    try {
-        localStorage.setItem('mf_manual_room_logs_v1', JSON.stringify(window.mfManualRoomLogs.slice(-600)));
-    } catch (_) {}
-    if (roomLabel === '매입방') renderInboundPurchaseProposals();
-    else renderStaffNoticesList();
-}
-window.moveOrderItemToRoom = moveOrderItemToRoom;
-
-let purchaseDateFilterMode = 'selected'; // 'selected' (상단 날짜 기준) | 'all' (전체)
-
-function togglePurchaseDateFilterMode() {
-    purchaseDateFilterMode = purchaseDateFilterMode === 'selected' ? 'all' : 'selected';
-    const btn = document.getElementById('btnPurDateFilter');
-    if (btn) {
-        btn.innerText = purchaseDateFilterMode === 'selected' ? '📅 선택일만: ON' : '📅 선택일만: OFF (전체)';
-        btn.className = purchaseDateFilterMode === 'selected' ? 'sort-btn active' : 'sort-btn';
-    }
-    renderInboundPurchaseProposals();
-}
-window.togglePurchaseDateFilterMode = togglePurchaseDateFilterMode;
-
-function getKstDateStrFromIso(isoStr) {
-    if (!isoStr) return '';
-    const t = Date.parse(isoStr);
-    if (isNaN(t)) return '';
-    const kst = new Date(t + 9 * 3600000);
-    return `${kst.getUTCFullYear()}-${String(kst.getUTCMonth() + 1).padStart(2, '0')}-${String(kst.getUTCDate()).padStart(2, '0')}`;
-}
-
 function extractInboundProposalsFromRoom() {
     const list = getIncomingKakaoLogList();
     const proposals = [];
-    const targetDateStr = document.getElementById('orderTargetDate')?.value || '';
 
     list.forEach((entry, idx) => {
         if (!entry || !entry.message) return;
         if (!isPurchaseRoomEntry(entry)) return;
-        if (purchaseDateFilterMode === 'selected' && targetDateStr) {
-            const entryDate = getKstDateStrFromIso(entry.receivedAt);
-            if (entryDate && entryDate !== targetDateStr) return;
-        }
 
         const msgText = String(entry.message || '').trim();
         if (isPureNoiseMessage(msgText) || isDailyStockDumpText(msgText)) return;
@@ -1825,13 +1752,11 @@ function extractInboundProposalsFromRoom() {
             isEssential: parsed.isEssential,
             sender: formatSenderShortName(entry.sender || '매입방'),
             timeLabel: formatKstDateTimeDot(entry.receivedAt),
-            _ts: Date.parse(entry.receivedAt) || 0,
             decision,
             tagLabel
         });
     });
 
-    proposals.sort((a, b) => (b._ts || 0) - (a._ts || 0));
     return proposals;
 }
 
@@ -2111,14 +2036,12 @@ function collectStaffNoticesList() {
         notices.push({
             noticeId,
             dateTimeStr: formatKstDateTimeDot(entry.receivedAt),
-            _ts: Date.parse(entry.receivedAt) || 0,
             sender: formatSenderShortName(entry.sender || '직원방'),
             category,
             content
         });
     });
 
-    notices.sort((a, b) => (b._ts || 0) - (a._ts || 0));
     return notices;
 }
 
@@ -2236,15 +2159,9 @@ function renderStaffNoticesList() {
     const counts = { '매입발주': 0, '공지·차량': 0, '반품': 0, '기록': 0, '기타': 0 };
     allNotices.forEach(n => { counts[n.category] = (counts[n.category] || 0) + 1; });
 
-    const q = String(document.getElementById('staffNoticeSearchInput')?.value || '').trim().toLowerCase();
-    const notices = allNotices.filter(n => {
-        if (currentStaffCategoryFilter !== 'ALL' && n.category !== currentStaffCategoryFilter) return false;
-        if (q) {
-            const hay = `${n.sender || ''} ${n.category || ''} ${n.content || ''}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-        }
-        return true;
-    });
+    const notices = currentStaffCategoryFilter === 'ALL'
+        ? allNotices
+        : allNotices.filter(n => n.category === currentStaffCategoryFilter);
 
     if (badgeEl) badgeEl.innerText = `${notices.length}건`;
     if (breakdownEl) {

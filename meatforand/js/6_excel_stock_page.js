@@ -1017,3 +1017,337 @@ window.pdsCopyOutput = pdsCopyOutput;
 window.pdsApplyToErpStock = pdsApplyToErpStock;
 window.renderTodayOrderVolumeTable = renderTodayOrderVolumeTable;
 window.downloadTodayOrderVolumeCsv = downloadTodayOrderVolumeCsv;
+
+/* =========================================================================
+   16. 월~금 요일별 발주 통계 (발주건수 · 발주거래처 수 · 나간박스/낱개)
+       & 주소 미등록 거래처 추가 및 수정 CSV 다운로드
+   ========================================================================= */
+function computeWeekdayOrderStats() {
+    const dayOrder = [
+        { wd: 1, key: "MON", label: "월요일", short: "월" },
+        { wd: 2, key: "TUE", label: "화요일", short: "화" },
+        { wd: 3, key: "WED", label: "수요일", short: "수" },
+        { wd: 4, key: "THU", label: "목요일", short: "목" },
+        { wd: 5, key: "FRI", label: "금요일", short: "금" }
+    ];
+
+    const statsMap = {};
+    dayOrder.forEach(d => {
+        statsMap[d.wd] = {
+            ...d,
+            orderCount: 0,
+            clients: new Set(),
+            boxes: 0,
+            packs: 0
+        };
+    });
+
+    const sourceList = (typeof allChatItems !== "undefined" && Array.isArray(allChatItems))
+        ? allChatItems.filter(it => {
+            if (!it || it.type !== "발주") return false;
+            if (it._isDeletedFromOrder) return false;
+            if (typeof deletedOrderKeySet !== "undefined" && typeof getOrderStableKey === "function") {
+                if (deletedOrderKeySet.has(getOrderStableKey(it))) return false;
+            }
+            return true;
+        })
+        : [];
+
+    const seenOrderKeys = new Set();
+
+    sourceList.forEach(ord => {
+        const uniqKey = ord.itemKey || `${ord.targetDeliveryDate || ord.dateFull}|${ord.officialName || ord.clientName}|${ord.idx ?? ""}`;
+        if (seenOrderKeys.has(uniqKey)) return;
+        seenOrderKeys.add(uniqKey);
+
+        const dateStr = ord.targetDeliveryDate || ord.dateFull || "";
+        const dt = new Date(dateStr + "T00:00:00");
+        if (isNaN(dt.getTime())) return;
+        const wd = dt.getDay();
+        if (!statsMap[wd]) return; // 월~금(1~5)만 집계
+
+        const st = statsMap[wd];
+        st.orderCount += 1;
+        const cLabel = (ord.officialName || ord.clientName || "").trim();
+        if (cLabel && cLabel !== "미확인") {
+            st.clients.add(cLabel);
+        }
+
+        const txt = String(ord.displayContent || ord.content || "");
+        if (/취소|삭제|빼달|패스/.test(txt) && !/반품/.test(txt)) return;
+
+        const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        let parsedAny = false;
+        lines.forEach(line => {
+            if (typeof parseOrderLineQuantities === "function") {
+                const res = parseOrderLineQuantities(line);
+                if (res && res.length > 0) {
+                    parsedAny = true;
+                    res.forEach(r => {
+                        st.boxes += Number(r.boxes) || 0;
+                        st.packs += Number(r.packs) || 0;
+                    });
+                }
+            }
+        });
+
+        if (!parsedAny && typeof countOrderBoxesLooseAndItems === "function") {
+            const fallback = countOrderBoxesLooseAndItems(txt);
+            st.boxes += Number(fallback.boxes) || 0;
+            st.packs += Number(fallback.loose) || 0;
+        }
+    });
+
+    return dayOrder.map(d => {
+        const s = statsMap[d.wd];
+        return {
+            wd: s.wd,
+            label: s.label,
+            short: s.short,
+            orderCount: s.orderCount,
+            clientCount: s.clients.size,
+            clientNames: [...s.clients],
+            boxes: Number(s.boxes.toFixed(1)),
+            packs: Number(s.packs.toFixed(1))
+        };
+    });
+}
+
+function renderWeekdayOrderStatsTable() {
+    const tbody = document.getElementById("weekdayOrderStatsBody");
+    const badge = document.getElementById("weekdayStatsSummaryBadge");
+    if (!tbody) return;
+
+    const rows = computeWeekdayOrderStats();
+    const totOrders = rows.reduce((a, r) => a + r.orderCount, 0);
+    const totBoxes = rows.reduce((a, r) => a + r.boxes, 0);
+    const totPacks = rows.reduce((a, r) => a + r.packs, 0);
+    const uniqueAllClients = new Set();
+    rows.forEach(r => r.clientNames.forEach(n => uniqueAllClients.add(n)));
+
+    if (badge) {
+        badge.innerText = `월~금 발주 ${totOrders}건 · 거래처 ${uniqueAllClients.size}곳 · 총 ${totBoxes}박스` + (totPacks > 0 ? ` · 낱개 ${totPacks}` : "");
+    }
+
+    tbody.innerHTML = "";
+    rows.forEach(r => {
+        const tr = document.createElement("tr");
+        const looseTxt = r.packs > 0 ? ` + 낱개 ${r.packs}` : "";
+        tr.innerHTML = `
+            <td><b>${escapeHtml(r.label)}</b></td>
+            <td style="text-align:right;"><b>${r.orderCount}건</b></td>
+            <td style="text-align:right;"><b style="color:var(--primary);">${r.clientCount}곳</b></td>
+            <td style="text-align:right;"><b style="color:var(--accent);">${r.boxes}박</b>${escapeHtml(looseTxt)}</td>
+            <td style="font-size:11px; color:#4b5563;">${escapeHtml(r.clientNames.join(", ") || "-")}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function downloadWeekdayOrderStatsCsv() {
+    const rows = computeWeekdayOrderStats();
+    let csv = "\uFEFF요일,발주건수,발주거래처수,나간수량(박스),낱개/소분,발주거래처목록\n";
+    rows.forEach(r => {
+        csv += `"${r.label}",${r.orderCount},${r.clientCount},${r.boxes},${r.packs},"${r.clientNames.join(", ").replace(/"/g, '""')}"\n`;
+    });
+    downloadBlob(csv, "미트포앤_월화수목금_발주통계.csv");
+}
+
+function getMissingAddressClients() {
+    const list = [];
+    const seen = new Set();
+
+    if (typeof clientDB !== "undefined" && Array.isArray(clientDB)) {
+        clientDB.forEach(c => {
+            if (!c || !c.name) return;
+            const addr = String(c.addr || "").trim();
+            if (!addr || addr === "-") {
+                const key = c.name.trim();
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    list.push({
+                        name: key,
+                        ceo: c.ceo || "",
+                        phone: c.phone || "",
+                        addr: "",
+                        alias: Array.isArray(c.alias) && c.alias.length > 0 ? c.alias : [key],
+                        note: c.note || "",
+                        source: "거래처DB"
+                    });
+                }
+            }
+        });
+    }
+
+    if (typeof allChatItems !== "undefined" && Array.isArray(allChatItems)) {
+        allChatItems.forEach(it => {
+            if (!it || it.type !== "발주") return;
+            const nm = String(it.officialName || it.clientName || "").trim();
+            if (!nm || nm === "미확인" || seen.has(nm)) return;
+            const hasAddr = it.clientObj && String(it.clientObj.addr || "").trim();
+            if (!hasAddr) {
+                seen.add(nm);
+                list.push({
+                    name: nm,
+                    ceo: it.clientObj?.ceo || "",
+                    phone: it.clientObj?.phone || "",
+                    addr: "",
+                    alias: [nm],
+                    note: it.clientObj?.note || "",
+                    source: "발주목록"
+                });
+            }
+        });
+    }
+
+    return list;
+}
+
+function renderMissingAddressClientsTable() {
+    const tbody = document.getElementById("missingAddrClientsBody");
+    const badge = document.getElementById("missingAddrCountBadge");
+    if (!tbody) return;
+
+    const missingList = getMissingAddressClients();
+    if (badge) badge.innerText = `${missingList.length}곳`;
+
+    tbody.innerHTML = "";
+    if (missingList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:12px; color:#047857; font-weight:bold;">✅ 주소가 없는 거래처가 없습니다.</td></tr>`;
+        return;
+    }
+
+    missingList.forEach((c, idx) => {
+        const inputId = `missing_addr_inp_${idx}`;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td><b>${escapeHtml(c.name)}</b></td>
+            <td><span class="badge b-other">${escapeHtml(c.source)}</span></td>
+            <td><input type="text" id="${inputId}" placeholder="도로명/지번 주소 입력" style="width:100%; min-width:170px;" onkeydown="if(event.key==='Enter') saveMissingClientAddress(${idx}, '${escapeHtml(c.name)}')"></td>
+            <td style="text-align:center; white-space:nowrap;"><button type="button" class="btn green sm" onclick="saveMissingClientAddress(${idx}, '${escapeHtml(c.name)}')">저장</button></td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function saveMissingClientAddress(rowIdx, clientName) {
+    const inp = document.getElementById(`missing_addr_inp_${rowIdx}`);
+    const addrVal = String(inp?.value || "").trim();
+    if (!addrVal) {
+        alert("주소를 입력해주세요.");
+        return;
+    }
+    if (typeof upsertClientRecord === "function") {
+        upsertClientRecord({
+            name: clientName,
+            ceo: "",
+            phone: "",
+            addr: addrVal,
+            alias: [clientName],
+            note: ""
+        });
+    }
+    if (typeof cleanedCsvRowsForExport !== "undefined" && Array.isArray(cleanedCsvRowsForExport)) {
+        const existingIdx = cleanedCsvRowsForExport.findIndex(r => r && r[0] === clientName);
+        if (existingIdx >= 0) {
+            cleanedCsvRowsForExport[existingIdx][3] = addrVal;
+        } else {
+            cleanedCsvRowsForExport.push([clientName, "", "", addrVal, clientName, ""]);
+        }
+    }
+    if (typeof saveStateToBrowser === "function") {
+        saveStateToBrowser(`거래처 주소 추가(${clientName})`);
+    }
+    renderMissingAddressClientsTable();
+    if (typeof renderDispatchPage === "function") {
+        renderDispatchPage();
+    }
+    alert(`✅ '${clientName}' 주소가 저장되었습니다. 상단 [📥 6열 CSV 저장]으로 CSV 파일도 내려받을 수 있습니다.`);
+}
+
+function addNewClientWithAddress() {
+    const name = String(document.getElementById("newClientNameInput")?.value || "").trim();
+    const addr = String(document.getElementById("newClientAddrInput")?.value || "").trim();
+    const phone = String(document.getElementById("newClientPhoneInput")?.value || "").trim();
+    const aliasRaw = String(document.getElementById("newClientAliasInput")?.value || "").trim();
+
+    if (!name) {
+        alert("거래처명을 입력해주세요.");
+        return;
+    }
+    const aliases = [name].concat(aliasRaw ? aliasRaw.split(/[|,]/).map(s => s.trim()).filter(Boolean) : []);
+    const uniqueAliases = [...new Set(aliases)];
+
+    if (typeof upsertClientRecord === "function") {
+        upsertClientRecord({
+            name,
+            ceo: "",
+            phone,
+            addr,
+            alias: uniqueAliases,
+            note: ""
+        });
+    }
+    if (typeof cleanedCsvRowsForExport !== "undefined" && Array.isArray(cleanedCsvRowsForExport)) {
+        const idx = cleanedCsvRowsForExport.findIndex(r => r && r[0] === name);
+        const row = [name, "", phone, addr, uniqueAliases.join("|"), ""];
+        if (idx >= 0) cleanedCsvRowsForExport[idx] = row;
+        else cleanedCsvRowsForExport.push(row);
+    }
+    if (typeof saveStateToBrowser === "function") {
+        saveStateToBrowser(`신규 거래처 추가(${name})`);
+    }
+    document.getElementById("newClientNameInput").value = "";
+    document.getElementById("newClientAddrInput").value = "";
+    document.getElementById("newClientPhoneInput").value = "";
+    document.getElementById("newClientAliasInput").value = "";
+
+    renderMissingAddressClientsTable();
+    if (typeof renderDispatchPage === "function") {
+        renderDispatchPage();
+    }
+    alert(`✅ '${name}' 거래처가 추가되었습니다.`);
+}
+
+function downloadUpdatedClientsCsvNow() {
+    let rows = (typeof cleanedCsvRowsForExport !== "undefined" && Array.isArray(cleanedCsvRowsForExport) && cleanedCsvRowsForExport.length > 0)
+        ? cleanedCsvRowsForExport
+        : [];
+    if (rows.length === 0 && typeof clientDB !== "undefined" && Array.isArray(clientDB)) {
+        rows = clientDB.map(c => [
+            c.name || "",
+            c.ceo || "",
+            c.phone || "",
+            c.addr || "",
+            Array.isArray(c.alias) ? c.alias.join("|") : (c.name || ""),
+            c.note || ""
+        ]);
+    }
+    let csv = "\uFEFF거래처,대표자,전화번호,주소,별명,비고\n";
+    rows.forEach(r => {
+        csv += r.map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(",") + "\n";
+    });
+    downloadBlob(csv, "clients.csv");
+}
+
+const _origInitPdsExcelPage = initPdsExcelPage;
+initPdsExcelPage = async function() {
+    await _origInitPdsExcelPage();
+    renderWeekdayOrderStatsTable();
+    renderMissingAddressClientsTable();
+};
+
+const _origRenderTodayOrderVolumeTable = renderTodayOrderVolumeTable;
+renderTodayOrderVolumeTable = function() {
+    _origRenderTodayOrderVolumeTable();
+    renderWeekdayOrderStatsTable();
+    renderMissingAddressClientsTable();
+};
+
+window.computeWeekdayOrderStats = computeWeekdayOrderStats;
+window.renderWeekdayOrderStatsTable = renderWeekdayOrderStatsTable;
+window.downloadWeekdayOrderStatsCsv = downloadWeekdayOrderStatsCsv;
+window.renderMissingAddressClientsTable = renderMissingAddressClientsTable;
+window.saveMissingClientAddress = saveMissingClientAddress;
+window.addNewClientWithAddress = addNewClientWithAddress;
+window.downloadUpdatedClientsCsvNow = downloadUpdatedClientsCsvNow;

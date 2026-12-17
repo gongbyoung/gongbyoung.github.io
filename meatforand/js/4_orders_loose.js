@@ -67,54 +67,6 @@ function getOrderStableKey(item) {
     return item.itemKey || `${item.dateFull || ''}_${item.timeStr || ''}_${item.clientName || ''}_${(item.idx ?? 0)}`;
 }
 
-function handleOrderActionSelect(itemIdx, action) {
-    const item = allChatItems[itemIdx];
-    if (!item) return;
-    const key = getOrderStableKey(item);
-
-    if (action === 'today') {
-        manualDelivMap[key] = item.dateFull;
-        try { localStorage.setItem('mf_manual_deliv_dates', JSON.stringify(manualDelivMap)); } catch (e) {}
-        if (typeof inferDeliveryDatesForAllItems === 'function') inferDeliveryDatesForAllItems();
-        if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} 당일 지정`);
-        onFilterCriteriaChange(true);
-        return;
-    }
-
-    if (action === 'next') {
-        const msgDt = new Date(item.dateFull + 'T00:00:00');
-        const wd = msgDt.getDay();
-        const add = (wd === 5) ? 3 : ((wd === 6) ? 2 : 1);
-        manualDelivMap[key] = addDaysToDateStr(item.dateFull, add);
-        try { localStorage.setItem('mf_manual_deliv_dates', JSON.stringify(manualDelivMap)); } catch (e) {}
-        if (typeof inferDeliveryDatesForAllItems === 'function') inferDeliveryDatesForAllItems();
-        if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} 익일 지정`);
-        onFilterCriteriaChange(true);
-        return;
-    }
-
-    if (action === 'prev') {
-        setOrderPrevDay(itemIdx);
-        return;
-    }
-
-    if (action === 'delete') {
-        deleteOrderItem(itemIdx);
-        return;
-    }
-
-    if (action === 'purchase' || action === 'notice') {
-        const roomLabel = action === 'purchase' ? '매입방' : '직원방';
-        if (typeof moveOrderItemToRoom === 'function') {
-            moveOrderItemToRoom(item, roomLabel);
-        }
-        deleteOrderItem(itemIdx);
-        if (typeof showPdsToast === 'function') {
-            showPdsToast(`✅ [${item.clientName}] → ${action === 'purchase' ? '매입' : '공지(직원방)'} 목록으로 이동됨`);
-        }
-    }
-}
-
 function setOrderPrevDay(itemIdx) {
     const item = allChatItems[itemIdx];
     if (!item) return;
@@ -176,10 +128,6 @@ function deleteOrderItem(itemIdx) {
     deletedOrderKeySet.add(key);
     item._isDeletedFromOrder = true;
     try { localStorage.setItem('mf_deleted_order_keys_v1', JSON.stringify([...deletedOrderKeySet])); } catch (e) {}
-    try {
-        const fMap = JSON.parse(localStorage.getItem('mf_manual_force_orders_v1') || '{}') || {};
-        if (fMap[key]) { delete fMap[key]; localStorage.setItem('mf_manual_force_orders_v1', JSON.stringify(fMap)); }
-    } catch (e) {}
 
     // 동일 납품일(targetDeliveryDate) + 동일 거래처 + 동일 본문 패턴을 알고리즘 제외 규칙에 학습 저장
     const pat = buildSameDayExcludePattern(item);
@@ -281,27 +229,6 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', renderLearnedOrderExcludesAdmin);
 } else {
     setTimeout(renderLearnedOrderExcludesAdmin, 0);
-}
-
-function jumpToOrderDeliveryDate(dateStr) {
-    const dateEl = document.getElementById('orderTargetDate');
-    const modeEl = document.getElementById('orderTimeMode');
-    if (dateStr === 'ALL') {
-        if (modeEl) modeEl.value = 'all';
-    } else {
-        if (dateEl) {
-            dateEl.value = dateStr;
-            dateEl.dataset.userPicked = '1';
-        }
-        if (modeEl && modeEl.value === 'all') {
-            modeEl.value = 'smart';
-        }
-    }
-    if (typeof onFilterCriteriaChange === 'function') {
-        onFilterCriteriaChange(false);
-    } else {
-        renderOrdersTable();
-    }
 }
 
 function getFilteredOrderList(forceOnlyOrder = false) {
@@ -419,34 +346,10 @@ function renderOrdersTable() {
     const modeLabel = mode === 'smart' ? `스마트 납품일(${toShortDate(targetDateStr)}) 기준` : '선택 시간범위 기준';
     const sortLabelMap = { name: '가나다순', time: '시간순', distance: '거리순', boxes: '박스순' };
     const searchSuffix = orderSearchQuery.trim() ? ` · 검색 "${orderSearchQuery.trim()}"` : '';
-    const totalAllOrders = allChatItems.filter(it => it && it.type === '발주' && !it._isDeletedFromOrder && !deletedOrderKeySet.has(getOrderStableKey(it))).length;
-    document.getElementById('orderStats').innerText = `📋 조회된 내역: 총 ${list.length}건 / 전체 발주 ${totalAllOrders}건 (${modeLabel} · ${sortLabelMap[orderSortMode] || '시간순'}${searchSuffix})`;
-
-    const barEl = document.getElementById('orderDateBreakdownBar');
-    if (barEl) {
-        const delivCounts = {};
-        allChatItems.forEach(it => {
-            if (!it || it.type !== '발주') return;
-            if (it._isDeletedFromOrder || deletedOrderKeySet.has(getOrderStableKey(it))) return;
-            const dKey = it.targetDeliveryDate || it.dateFull || '';
-            if (dKey) delivCounts[dKey] = (delivCounts[dKey] || 0) + 1;
-        });
-        const dKeys = Object.keys(delivCounts).sort();
-        if (dKeys.length > 0) {
-            const chipsHtml = dKeys.map(dk => {
-                const active = (mode !== 'all' && dk === targetDateStr);
-                return `<button type="button" class="sort-btn ${active ? 'active' : ''}" onclick="jumpToOrderDeliveryDate('${dk}')">📅 ${toShortDate(dk)} (${delivCounts[dk]}건)</button>`;
-            }).join('');
-            const allActive = (mode === 'all');
-            barEl.innerHTML = `<span style="font-size:11.5px; font-weight:800; color:#1f4e79;">납품일별 발주:</span>${chipsHtml}<button type="button" class="sort-btn ${allActive ? 'active' : ''}" onclick="jumpToOrderDeliveryDate('ALL')">전체보기 (${totalAllOrders}건)</button>`;
-        } else {
-            barEl.innerHTML = '';
-        }
-    }
+    document.getElementById('orderStats').innerText = `📋 조회된 내역: 총 ${list.length}건 (${modeLabel} · ${sortLabelMap[orderSortMode] || '시간순'}${searchSuffix})`;
 
     if (list.length === 0) {
         grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:24px; color:#dc2626; background:#fff; border-radius:8px; border:1px solid var(--border);">조건에 해당하는 발주 내역이 없습니다.</div>`;
-        if (typeof renderExcludedOrdersSection === 'function') renderExcludedOrdersSection();
         return;
     }
 
@@ -472,183 +375,29 @@ function renderOrdersTable() {
 
         let delivIconHtml = '';
         const isNextDay = item.targetDeliveryDate !== item.dateFull;
-        const isPrevDay = item.targetDeliveryDate < item.dateFull;
-        const curModeVal = isPrevDay ? 'prev' : (isNextDay ? 'next' : 'today');
         const extraCls = item.isManualDeliv ? 'manual' : (isNextDay ? 'next-day' : '');
-        const tipText = `납품일: ${item.delivShort} (${item.delivReason})`;
+        const iconText = isNextDay ? '⏭익' : '🚚당';
+        const tipText = `납품일: ${item.delivShort} (${item.delivReason}) — 클릭하면 당일(${item.dateShort}) ↔ 익일 전환`;
+        const prevDayStr = addDaysToDateStr(item.dateFull, -1);
         delivIconHtml = `
-            <select class="deliv-icon-btn ${extraCls}" style="padding:2px 6px; font-size:11px; font-weight:800; cursor:pointer;" onchange="handleOrderActionSelect(${item.idx}, this.value, this)" title="${escapeHtml(tipText)}">
-                <option value="today" ${curModeVal === 'today' ? 'selected' : ''}>🚚 당일</option>
-                <option value="next" ${curModeVal === 'next' ? 'selected' : ''}>⏭ 익일</option>
-                <option value="prev" ${curModeVal === 'prev' ? 'selected' : ''}>⏮ 전일</option>
-                <option value="purchase">🏭 매입</option>
-                <option value="notice">📢 공지</option>
-                <option value="delete">✕ 제거</option>
-            </select>`;
+            <span style="display:inline-flex; align-items:center; gap:2px; flex-shrink:0;">
+                <button type="button" class="deliv-icon-btn ${extraCls}" onclick="toggleItemDeliveryDate(${item.idx})" title="${escapeHtml(tipText)}">${iconText}</button>
+                <button type="button" class="deliv-icon-btn" style="background:#f1f5f9; color:#334155; border-color:#cbd5e1;" onclick="setOrderPrevDay(${item.idx})" title="전일(${toShortDate(prevDayStr)}) 납품으로 지정">⏮전일</button>
+                <button type="button" class="deliv-icon-btn" style="background:#fef2f2; color:#dc2626; border-color:#fca5a5;" onclick="deleteOrderItem(${item.idx})" title="이 항목을 발주목록에서 삭제">✕</button>
+            </span>`;
 
         const bodyText = item.displayContent || item.content;
-
-        const reasonBadge = (item.targetDeliveryDate !== item.dateFull && item.delivReason && item.delivReason !== '-')
-            ? `<span class="badge" style="background:#e0f2fe; color:#0369a1; font-size:9px; margin-left:2px;">${escapeHtml(item.delivReason)}</span>`
-            : '';
 
         const card = document.createElement('div');
         card.className = `order-tile-card ${cardTypeClass}`;
         card.innerHTML = `
             <div class="order-tile-head">
                 <span class="order-tile-dt">${escapeHtml(item.dateShort)} ${escapeHtml(item.timeStr)}</span>
-                <span class="order-tile-client" title="${escapeHtml(item.clientName)}">${escapeHtml(item.clientName)}${splitTag}${mergedTag}${reasonBadge}${nonOrderTag}</span>
+                <span class="order-tile-client" title="${escapeHtml(item.clientName)}">${escapeHtml(item.clientName)}${splitTag}${mergedTag}${nonOrderTag}</span>
                 ${delivIconHtml}
                 <span class="order-tile-sender">${escapeHtml(shortSender)}</span>
             </div>
             <div class="order-tile-body">${escapeHtml(bodyText)}</div>
-        `;
-        grid.appendChild(card);
-    });
-
-    if (typeof renderExcludedOrdersSection === 'function') renderExcludedOrdersSection();
-}
-
-let hideWeighinInExcluded = true;
-let isExcludedSectionFolded = false;
-
-function toggleExcludedWeighin() {
-    hideWeighinInExcluded = !hideWeighinInExcluded;
-    const btn = document.getElementById('btnToggleExcludedWeighin');
-    if (btn) {
-        btn.innerText = hideWeighinInExcluded ? '⚖️ 계근제외: ON' : '⚖️ 계근제외: OFF';
-        btn.className = hideWeighinInExcluded ? 'btn gray sm' : 'btn blue sm';
-    }
-    renderExcludedOrdersSection();
-}
-
-function toggleExcludedSectionFold() {
-    isExcludedSectionFolded = !isExcludedSectionFolded;
-    const grid = document.getElementById('excludedOrderGrid');
-    const btn = document.getElementById('btnToggleExcludedFold');
-    if (grid) grid.style.display = isExcludedSectionFolded ? 'none' : '';
-    if (btn) btn.innerText = isExcludedSectionFolded ? '펼치기' : '접기';
-}
-
-function restoreExcludedToOrder(itemIdx) {
-    const item = allChatItems[itemIdx];
-    if (!item) return;
-    const key = getOrderStableKey(item);
-
-    // 1) 삭제 목록에서 제거
-    deletedOrderKeySet.delete(key);
-    item._isDeletedFromOrder = false;
-    try { localStorage.setItem('mf_deleted_order_keys_v1', JSON.stringify([...deletedOrderKeySet])); } catch (e) {}
-
-    // 2) 수동 발주 복구 맵에 영구 저장 (60초 자동 동기화 후에도 유지)
-    let forceMap = {};
-    try { forceMap = JSON.parse(localStorage.getItem('mf_manual_force_orders_v1') || '{}') || {}; } catch (e) {}
-    forceMap[key] = true;
-    try { localStorage.setItem('mf_manual_force_orders_v1', JSON.stringify(forceMap)); } catch (e) {}
-
-    // 3) 현재 상단 선택 납품일이 있으면 해당 납품일로 지정
-    const targetDateStr = document.getElementById('orderTargetDate')?.value || '';
-    if (targetDateStr) {
-        manualDelivMap[key] = targetDateStr;
-        try { localStorage.setItem('mf_manual_deliv_dates', JSON.stringify(manualDelivMap)); } catch (e) {}
-    }
-
-    if (typeof inferDeliveryDatesForAllItems === 'function') {
-        inferDeliveryDatesForAllItems();
-    }
-    if (typeof recordLastUpdatedTime === 'function') {
-        recordLastUpdatedTime(`${item.clientName} 발주로 복구`);
-    }
-    if (typeof onFilterCriteriaChange === 'function') {
-        onFilterCriteriaChange(true);
-    } else {
-        renderOrdersTable();
-    }
-    if (typeof showPdsToast === 'function') {
-        showPdsToast(`✅ [${item.clientName}] 발주 목록으로 복구되었습니다.`);
-    }
-}
-
-function getExcludedOrderList() {
-    const targetDateStr = document.getElementById('orderTargetDate')?.value || '';
-    const mode = document.getElementById('orderTimeMode')?.value || 'smart';
-    const qNorm = String(orderSearchQuery || '').trim().toLowerCase();
-    const prevDateStr = targetDateStr ? addDaysToDateStr(targetDateStr, -1) : '';
-
-    return allChatItems.filter(item => {
-        const key = getOrderStableKey(item);
-        const isDeleted = Boolean(item._isDeletedFromOrder || deletedOrderKeySet.has(key));
-        const isExcludedType = item.type !== '발주';
-        if (!isDeleted && !isExcludedType) return false;
-        if (hideWeighinInExcluded && item.type === '계근' && !isDeleted) return false;
-
-        if (qNorm) {
-            const hay = [
-                item.clientName,
-                item.officialName,
-                item.sender,
-                item.content,
-                item.excludeReason,
-                item.delivReason
-            ].join(' ').toLowerCase();
-            if (!hay.includes(qNorm)) return false;
-        }
-
-        if (mode === 'all' || !targetDateStr) return true;
-        if (mode === 'smart') {
-            // 스마트 모드에서는 당일 또는 전날(마감 이후) 작성된 배제 메시지까지 함께 확인 가능하도록 포함
-            return item.dateFull === targetDateStr || item.dateFull === prevDateStr || item.targetDeliveryDate === targetDateStr;
-        }
-        if (mode === 'fullday') {
-            return item.dateFull === targetDateStr;
-        }
-        if (mode === 'prev10_to_16') {
-            return (item.dateFull === prevDateStr && item.timeMins >= 10 * 60) || (item.dateFull === targetDateStr && item.timeMins <= 16 * 60);
-        }
-        if (mode === 'prev22_to_16') {
-            return (item.dateFull === prevDateStr && item.timeMins >= 22 * 60) || (item.dateFull === targetDateStr && item.timeMins <= 16 * 60);
-        }
-        return true;
-    }).sort((a, b) => {
-        if (a.dateFull !== b.dateFull) return String(b.dateFull).localeCompare(String(a.dateFull));
-        return (b.timeMins - a.timeMins);
-    });
-}
-
-function renderExcludedOrdersSection() {
-    const grid = document.getElementById('excludedOrderGrid');
-    const badge = document.getElementById('excludedOrderCountBadge');
-    if (!grid) return;
-
-    const list = getExcludedOrderList();
-    if (badge) badge.innerText = `${list.length}건`;
-    grid.innerHTML = '';
-
-    if (list.length === 0) {
-        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:16px; color:#64748b; background:#f8fafc; border-radius:8px; border:1px dashed #cbd5e1; font-size:12px;">발주에서 배제된 항목이 없습니다.</div>`;
-        return;
-    }
-
-    const maxShow = 120;
-    list.slice(0, maxShow).forEach(item => {
-        const key = getOrderStableKey(item);
-        const isDeleted = Boolean(item._isDeletedFromOrder || deletedOrderKeySet.has(key));
-        const reasonLabel = isDeleted
-            ? '수동삭제'
-            : (item.delivReason && item.delivReason !== '-' ? item.delivReason : (item.excludeReason || '기타제외'));
-        const shortSender = formatSenderShortName(item.sender);
-
-        const card = document.createElement('div');
-        card.className = 'order-tile-card is-other';
-        card.style.opacity = '0.92';
-        card.innerHTML = `
-            <div class="order-tile-head">
-                <span class="order-tile-dt">${escapeHtml(item.dateShort)} ${escapeHtml(item.timeStr)}</span>
-                <span class="order-tile-client" title="${escapeHtml(item.clientName)}">${escapeHtml(item.clientName)} <span class="badge b-other" style="font-size:9px; background:#fee2e2; color:#991b1b;">${escapeHtml(reasonLabel)}</span></span>
-                <button type="button" class="deliv-icon-btn" style="background:#047857; color:#fff; border-color:#047857; padding:2px 6px; font-weight:800;" onclick="restoreExcludedToOrder(${item.idx})" title="이 항목을 발주 목록으로 복구">↩️ 발주로 넣기</button>
-                <span class="order-tile-sender">${escapeHtml(shortSender)}</span>
-            </div>
-            <div class="order-tile-body">${escapeHtml(item.content)}</div>
         `;
         grid.appendChild(card);
     });
@@ -1514,23 +1263,7 @@ function collectTodayOrderedItemShipments() {
 
         lines.forEach(line => {
             if (/반품|취소|삭제|빼달|패스/.test(line)) return;
-            let parsedList = typeof parseOrderLineQuantities === 'function' ? parseOrderLineQuantities(line) : [];
-            if (!parsedList || parsedList.length === 0) {
-                // 품목 사전에 없더라도 '품목명 + 수량단위' 형태가 있으면 누락 없이 취합
-                const fb = line.match(/^([가-힣A-Za-z0-9()\/\-\s]{1,22}?)\s+(\d+(?:\.\d+)?)\s*(박스|빡스|박|box|팩|펙|판|봉지|봉|덩어리|덩이|kg|키로|킬로|개|통|망|포|근|마리분|마리)(?![a-zA-Z가-힣])/i);
-                if (fb) {
-                    const itemNameRaw = fb[1].replace(/^[■●\*\-\d\.\s]+/, '').trim() || '기타품목';
-                    const qVal = parseFloat(fb[2]) || 0;
-                    const unit = fb[3];
-                    const isBox = /^(박스|빡스|박|box)$/i.test(unit);
-                    parsedList = [{
-                        key: itemNameRaw,
-                        boxes: isBox ? qVal : 0,
-                        packs: isBox ? 0 : qVal,
-                        label: `${qVal}${unit}`
-                    }];
-                }
-            }
+            const parsedList = typeof parseOrderLineQuantities === 'function' ? parseOrderLineQuantities(line) : [];
             if (!parsedList || parsedList.length === 0) return;
 
             const lineMaker = detectExplicitMakerOnly(line);
@@ -1582,28 +1315,22 @@ function renderLooseItemShipmentView() {
         return;
     }
 
-    if (!selectedLooseShipmentItem || (selectedLooseShipmentItem !== '__ALL__' && !byItem[selectedLooseShipmentItem])) {
-        selectedLooseShipmentItem = '__ALL__';
+    if (!selectedLooseShipmentItem || !byItem[selectedLooseShipmentItem]) {
+        selectedLooseShipmentItem = orderedItemNames[0];
     }
 
-    const totalAllRows = orderedItemNames.reduce((acc, nm) => acc + byItem[nm].length, 0);
-    selEl.innerHTML = `<option value="__ALL__" ${selectedLooseShipmentItem === '__ALL__' ? 'selected' : ''}>전체 품목 취합 (${orderedItemNames.length}종 · ${totalAllRows}건)</option>` +
-        orderedItemNames
-            .map(nm => `<option value="${escapeHtml(nm)}" ${nm === selectedLooseShipmentItem ? 'selected' : ''}>${escapeHtml(nm)} (${byItem[nm].length}건)</option>`)
-            .join('');
+    selEl.innerHTML = orderedItemNames
+        .map(nm => `<option value="${escapeHtml(nm)}" ${nm === selectedLooseShipmentItem ? 'selected' : ''}>${escapeHtml(nm)} (${byItem[nm].length}건)</option>`)
+        .join('');
 
-    btnWrap.innerHTML = `<button type="button" class="sort-btn ${selectedLooseShipmentItem === '__ALL__' ? 'active' : ''}" onclick="selectLooseShipmentItem('__ALL__')">전체 (${orderedItemNames.length}종)</button>` +
-        orderedItemNames
-            .map(nm => {
-                const activeCls = nm === selectedLooseShipmentItem ? 'active' : '';
-                return `<button type="button" class="sort-btn ${activeCls}" onclick="selectLooseShipmentItem('${escapeHtml(nm)}')">${escapeHtml(nm)} (${byItem[nm].length})</button>`;
-            })
-            .join('');
+    btnWrap.innerHTML = orderedItemNames
+        .map(nm => {
+            const activeCls = nm === selectedLooseShipmentItem ? 'active' : '';
+            return `<button type="button" class="sort-btn ${activeCls}" onclick="selectLooseShipmentItem('${escapeHtml(nm)}')">${escapeHtml(nm)} (${byItem[nm].length})</button>`;
+        })
+        .join('');
 
-    const rows = selectedLooseShipmentItem === '__ALL__'
-        ? orderedItemNames.flatMap(nm => byItem[nm].map(r => ({ ...r, _itemName: nm })))
-        : (byItem[selectedLooseShipmentItem] || []).map(r => ({ ...r, _itemName: selectedLooseShipmentItem }));
-
+    const rows = byItem[selectedLooseShipmentItem] || [];
     const totalBoxes = rows.reduce((acc, r) => acc + (r.boxes || 0), 0);
     const totalLoose = rows.reduce((acc, r) => acc + (r.packs || 0), 0);
     const makerCounts = {};
@@ -1611,9 +1338,8 @@ function renderLooseItemShipmentView() {
     const makerSummary = Object.keys(makerCounts).map(k => `${k} ${makerCounts[k]}건`).join(' · ');
 
     if (summaryBadge) {
-        const looseTxt = totalLoose > 0 ? ` · 낱개/소분 ${totalLoose}` : '';
-        const titlePrefix = selectedLooseShipmentItem === '__ALL__' ? '전체 품목' : selectedLooseShipmentItem;
-        summaryBadge.innerText = `[${titlePrefix}] 총 ${rows.length}건 · ${totalBoxes}박스${looseTxt} (${makerSummary})`;
+        const looseTxt = totalLoose > 0 ? ` · 낱개/소분 ${totalLoose}건` : '';
+        summaryBadge.innerText = `[${selectedLooseShipmentItem}] 총 ${rows.length}건 · ${totalBoxes}박스${looseTxt} (${makerSummary})`;
     }
 
     tbody.innerHTML = '';
@@ -1622,12 +1348,9 @@ function renderLooseItemShipmentView() {
         const makerBadge = isStockFirst
             ? `<span class="badge b-other">재고우선</span>`
             : `<span class="badge b-order">${escapeHtml(r.maker)}</span>`;
-        const itemTag = selectedLooseShipmentItem === '__ALL__'
-            ? `<div style="font-size:10.5px; color:#0066cc; font-weight:700;">[${escapeHtml(r._itemName)}]</div>`
-            : '';
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td>${itemTag}<b>${escapeHtml(r.clientName)}</b></td>
+            <td><b>${escapeHtml(r.clientName)}</b></td>
             <td><b>${escapeHtml(r.qtyLabel)}</b></td>
             <td>${makerBadge}</td>
             <td style="font-size:11.5px; color:#111827;">${escapeHtml(r.conditionText)} <small style="color:#64748b;">(${escapeHtml(r.rawLine)})</small></td>
@@ -1638,40 +1361,32 @@ function renderLooseItemShipmentView() {
 
 function copySelectedLooseItemShipmentText() {
     const byItem = collectTodayOrderedItemShipments();
-    const isAll = !selectedLooseShipmentItem || selectedLooseShipmentItem === '__ALL__';
-    const rows = isAll
-        ? Object.keys(byItem).flatMap(nm => byItem[nm].map(r => ({ ...r, _itemName: nm })))
-        : (byItem[selectedLooseShipmentItem] || []).map(r => ({ ...r, _itemName: selectedLooseShipmentItem }));
-    if (rows.length === 0) {
+    const rows = byItem[selectedLooseShipmentItem] || [];
+    if (!selectedLooseShipmentItem || rows.length === 0) {
         alert('복사할 품목 출고 내역이 없습니다.');
         return;
     }
-    const headerTitle = isAll ? `전체 발주 품목 취합 (${rows.length}건)` : `${selectedLooseShipmentItem} 출고 내역 (${rows.length}건)`;
-    const lines = [`[${headerTitle}]`];
+    const lines = [`[${selectedLooseShipmentItem} 출고 내역 (${rows.length}건)]`];
     rows.forEach(r => {
-        lines.push(`• ${isAll ? `[${r._itemName}] ` : ''}${r.clientName} | ${r.qtyLabel} | 메이커: ${r.maker} | 조건: ${r.conditionText}`);
+        lines.push(`• ${r.clientName} | ${r.qtyLabel} | 메이커: ${r.maker} | 조건: ${r.conditionText}`);
     });
     navigator.clipboard.writeText(lines.join('\n')).then(() => {
-        alert(`[${headerTitle}]이(가) 복사되었습니다!`);
+        alert(`[${selectedLooseShipmentItem}] 출고 내역이 복사되었습니다!`);
     });
 }
 
 function downloadSelectedLooseItemShipmentCsv() {
     const byItem = collectTodayOrderedItemShipments();
-    const isAll = !selectedLooseShipmentItem || selectedLooseShipmentItem === '__ALL__';
-    const rows = isAll
-        ? Object.keys(byItem).flatMap(nm => byItem[nm].map(r => ({ ...r, _itemName: nm })))
-        : (byItem[selectedLooseShipmentItem] || []).map(r => ({ ...r, _itemName: selectedLooseShipmentItem }));
-    if (rows.length === 0) {
+    const rows = byItem[selectedLooseShipmentItem] || [];
+    if (!selectedLooseShipmentItem || rows.length === 0) {
         alert('다운로드할 품목 출고 내역이 없습니다.');
         return;
     }
     let csv = "\uFEFF품목,거래처,수량,메이커,출고조건,원문\n";
     rows.forEach(r => {
-        csv += `"${r._itemName}","${r.clientName}","${r.qtyLabel}","${r.maker}","${r.conditionText.replace(/"/g, '""')}","${r.rawLine.replace(/"/g, '""')}"\n`;
+        csv += `"${selectedLooseShipmentItem}","${r.clientName}","${r.qtyLabel}","${r.maker}","${r.conditionText.replace(/"/g, '""')}","${r.rawLine.replace(/"/g, '""')}"\n`;
     });
-    const fname = isAll ? '미트포앤_전체품목출고취합.csv' : `미트포앤_${selectedLooseShipmentItem}_출고내역.csv`;
-    downloadBlob(csv, fname);
+    downloadBlob(csv, `미트포앤_${selectedLooseShipmentItem}_출고내역.csv`);
 }
 
 const _origRenderLooseItemsPage = renderLooseItemsPage;
