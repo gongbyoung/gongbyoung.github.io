@@ -1518,6 +1518,10 @@
                 </select>
                 <span id="ghSyncStatus" style="font-size:14.5px; font-weight:700; color:#047857;">⏳ 자동 연동 대기 중...</span>
             </div>
+            <div class="btn-row" style="margin-top:8px;">
+                <button type="button" class="btn orange sm" onclick="document.getElementById('kakaoFileInput').click()">📂 카톡 대화 .txt 불러오기 (백업/교차검증)</button>
+                <input type="file" id="kakaoFileInput" accept=".txt" multiple style="display:none;" onchange="mergeKakaoFiles(event)">
+            </div>
             <div id="kakaoLoadMsg" style="margin-top:10px; color:#047857; font-weight:800; font-size:15.5px;"></div>
         </div>
         <div class="section-card">
@@ -2375,15 +2379,15 @@
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
-<script src="js/1_state_utils.js?v=20261201q"></script>
-<script src="js/2_auth_admin.js?v=20261201q"></script>
-<script src="js/3_kakao_parser.js?v=20261201q"></script>
-<script src="js/4_orders_loose.js?v=20261201q"></script>
-<script src="js/5_stock_barcode.js?v=20261201q"></script>
-<script src="js/6_excel_stock_page.js?v=20261201q"></script>
-<script src="js/7_dispatch_map.js?v=20261201q"></script>
-<script src="js/8_bgm_nav_init.js?v=20261201q"></script>
-<script src="js/9_kakao_github_sync.js?v=20261201q"></script>
+<script src="js/1_state_utils.js?v=20261201r"></script>
+<script src="js/2_auth_admin.js?v=20261201r"></script>
+<script src="js/3_kakao_parser.js?v=20261201r"></script>
+<script src="js/4_orders_loose.js?v=20261201r"></script>
+<script src="js/5_stock_barcode.js?v=20261201r"></script>
+<script src="js/6_excel_stock_page.js?v=20261201r"></script>
+<script src="js/7_dispatch_map.js?v=20261201r"></script>
+<script src="js/8_bgm_nav_init.js?v=20261201r"></script>
+<script src="js/9_kakao_github_sync.js?v=20261201r"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');
