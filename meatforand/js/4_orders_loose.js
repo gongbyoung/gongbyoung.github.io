@@ -1405,3 +1405,141 @@ window.selectLooseShipmentItem = selectLooseShipmentItem;
 window.renderLooseItemShipmentView = renderLooseItemShipmentView;
 window.copySelectedLooseItemShipmentText = copySelectedLooseItemShipmentText;
 window.downloadSelectedLooseItemShipmentCsv = downloadSelectedLooseItemShipmentCsv;
+
+
+/* =========================================================================
+   16. 발주 누락/병합/중복제외/타일납품 진단 요약 바
+       - 아침에 38건 중 27건만 보이는 것처럼 빠진 건의 원인을 즉시 확인
+       - 버튼 클릭 시 제외·병합·정정·타일납품 건을 필터 해제 없이 바로 점검 가능
+   ========================================================================= */
+function computeOrderVisibilityDiagnostics() {
+    const targetDateStr = document.getElementById('orderTargetDate')?.value || '';
+    const stats = {
+        totalRaw: allChatItems.length,
+        shownNow: 0,
+        mergedAdd: 0,
+        dupExcluded: 0,
+        corrReplaced: 0,
+        learnedExcluded: 0,
+        deletedManual: 0,
+        otherDateOrders: 0,
+        weighinCount: 0,
+        otherMisc: 0
+    };
+
+    const currentShown = getFilteredOrderList(false);
+    stats.shownNow = currentShown.length;
+
+    allChatItems.forEach(it => {
+        if (!it) return;
+        if (it._isDeletedFromOrder || deletedOrderKeySet.has(getOrderStableKey(it))) {
+            stats.deletedManual++;
+            return;
+        }
+        const reason = String(it.delivReason || '');
+        if (reason === '기존발주에 병합됨') { stats.mergedAdd++; return; }
+        if (reason === '중복발주제외') { stats.dupExcluded++; return; }
+        if (reason === '정정대체됨') { stats.corrReplaced++; return; }
+        if (reason === '제외규칙일치') { stats.learnedExcluded++; return; }
+
+        if (it.type === '발주') {
+            const matchesDate = !targetDateStr ||
+                it.targetDeliveryDate === targetDateStr ||
+                (!it.isManualDeliv && it.isDualDayWindow && it.dualDayNext === targetDateStr);
+            if (!matchesDate) stats.otherDateOrders++;
+        } else if (it.type === '계근') {
+            stats.weighinCount++;
+        } else {
+            stats.otherMisc++;
+        }
+    });
+
+    return stats;
+}
+
+function renderOrderVisibilityDiagnostics() {
+    let box = document.getElementById('orderDiagSummaryBar');
+    if (!box) return;
+    const s = computeOrderVisibilityDiagnostics();
+    box.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:11.5px;">
+            <b style="color:#0f172a;">🔎 누락 점검:</b>
+            <span class="badge b-order">표시 ${s.shownNow}건</span>
+            <span class="badge" style="background:#0284c7; cursor:pointer;" onclick="showOrderDiagnosticMode('otherDate')" title="클릭해 다른 납품일로 넘어간 발주 보기">타일납품 ${s.otherDateOrders}건</span>
+            <span class="badge" style="background:#059669; cursor:pointer;" onclick="showOrderDiagnosticMode('merged')" title="클릭해 기존발주에 병합된 추가 건 보기">병합 ${s.mergedAdd}건</span>
+            <span class="badge" style="background:#d97706; cursor:pointer;" onclick="showOrderDiagnosticMode('dup')" title="클릭해 중복제외 건 보기">중복제외 ${s.dupExcluded}건</span>
+            <span class="badge" style="background:#7c3aed; cursor:pointer;" onclick="showOrderDiagnosticMode('corr')" title="클릭해 정정대체 건 보기">정정대체 ${s.corrReplaced}건</span>
+            <span class="badge" style="background:#dc2626; cursor:pointer;" onclick="showOrderDiagnosticMode('excluded')" title="클릭해 [✕] 제외규칙 일치 건 보기">제외규칙 ${s.learnedExcluded}건</span>
+            <span class="badge b-other">계근 ${s.weighinCount} · 기타 ${s.otherMisc}</span>
+            <button type="button" class="btn gray sm" style="margin-left:auto; padding:2px 8px; min-height:24px;" onclick="showAllOrdersQuickView()">전체 날짜·발주만 OFF로 보기</button>
+        </div>
+    `;
+}
+
+function showAllOrdersQuickView() {
+    showOnlyOrder = false;
+    showOnlyKnownClient = false;
+    const modeEl = document.getElementById('orderTimeMode');
+    if (modeEl) modeEl.value = 'all';
+    if (typeof updateHeaderToggleButtonsUI === 'function') updateHeaderToggleButtonsUI();
+    onFilterCriteriaChange(false);
+}
+
+function showOrderDiagnosticMode(kind) {
+    const grid = document.getElementById('orderTileGrid');
+    if (!grid) return;
+    const targetDateStr = document.getElementById('orderTargetDate')?.value || '';
+
+    let items = [];
+    let label = '';
+    if (kind === 'otherDate') {
+        label = '다른 납품일로 넘어간 발주';
+        items = allChatItems.filter(it => it && it.type === '발주' && !it._isDeletedFromOrder && targetDateStr && it.targetDeliveryDate !== targetDateStr && !(!it.isManualDeliv && it.isDualDayWindow && it.dualDayNext === targetDateStr));
+    } else if (kind === 'merged') {
+        label = '기존 발주에 병합된 추가 건';
+        items = allChatItems.filter(it => it && it.delivReason === '기존발주에 병합됨');
+    } else if (kind === 'dup') {
+        label = '중복발주제외 건';
+        items = allChatItems.filter(it => it && it.delivReason === '중복발주제외');
+    } else if (kind === 'corr') {
+        label = '정정대체됨 건';
+        items = allChatItems.filter(it => it && it.delivReason === '정정대체됨');
+    } else if (kind === 'excluded') {
+        label = '[✕] 제외규칙일치 건';
+        items = allChatItems.filter(it => it && it.delivReason === '제외규칙일치');
+    }
+
+    const statsEl = document.getElementById('orderStats');
+    if (statsEl) statsEl.innerText = `🔎 ${label}: 총 ${items.length}건 (원래대로 보려면 상단 날짜/정렬 클릭)`;
+
+    grid.innerHTML = '';
+    if (items.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:20px; color:#64748b; background:#fff; border-radius:8px; border:1px solid var(--border);">${label}이 없습니다.</div>`;
+        return;
+    }
+
+    items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'order-tile-card is-other';
+        card.innerHTML = `
+            <div class="order-tile-head">
+                <span class="order-tile-dt">${escapeHtml(item.dateShort || '')} ${escapeHtml(item.timeStr || '')}</span>
+                <span class="order-tile-client">${escapeHtml(item.clientName || '미확인')} <span class="badge b-weight" style="font-size:9px;">${escapeHtml(item.delivReason || item.type)}</span></span>
+                <span class="order-tile-sender">${escapeHtml(item.delivShort || '')}</span>
+            </div>
+            <div class="order-tile-body">${escapeHtml(item.content || '')}</div>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+const _origRenderOrdersTableForDiag = renderOrdersTable;
+renderOrdersTable = function() {
+    _origRenderOrdersTableForDiag();
+    renderOrderVisibilityDiagnostics();
+};
+
+window.computeOrderVisibilityDiagnostics = computeOrderVisibilityDiagnostics;
+window.renderOrderVisibilityDiagnostics = renderOrderVisibilityDiagnostics;
+window.showAllOrdersQuickView = showAllOrdersQuickView;
+window.showOrderDiagnosticMode = showOrderDiagnosticMode;
