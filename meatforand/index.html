@@ -1587,9 +1587,9 @@
                 <button class="btn" onclick="loadCsvFromGithub()">🌐 외부 CSV URL 불러오기</button>
             </div>
             <div class="btn-row">
-                <button class="btn orange" onclick="document.getElementById('clientCsvInput').click()">📂 로컬 거래처 CSV 파일 선택 (clients.csv)</button>
+                <button class="btn orange" onclick="document.getElementById('clientCsvInput').click()">📂 거래처 엑셀/CSV 선택 (.xlsx/.csv)</button>
                 <button class="btn green" id="btnExportCleanCsv" style="display:none;" onclick="exportCleanedClientsCsv()">📥 정리된 6열 거래처 CSV 다운로드</button>
-                <input type="file" id="clientCsvInput" accept=".csv" style="display:none;" onchange="loadClientCsvFile(event)">
+                <input type="file" id="clientCsvInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="loadClientCsvFile(event)">
             </div>
             <div id="clientLoadMsg" style="margin-top:8px; font-size:12px; color:#047857; font-weight:bold;"></div>
         </div>
@@ -2374,15 +2374,15 @@
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
-<script src="js/1_state_utils.js?v=20261201m"></script>
-<script src="js/2_auth_admin.js?v=20261201m"></script>
-<script src="js/3_kakao_parser.js?v=20261201m"></script>
-<script src="js/4_orders_loose.js?v=20261201m"></script>
-<script src="js/5_stock_barcode.js?v=20261201m"></script>
-<script src="js/6_excel_stock_page.js?v=20261201m"></script>
-<script src="js/7_dispatch_map.js?v=20261201m"></script>
-<script src="js/8_bgm_nav_init.js?v=20261201m"></script>
-<script src="js/9_kakao_github_sync.js?v=20261201m"></script>
+<script src="js/1_state_utils.js?v=20261201o"></script>
+<script src="js/2_auth_admin.js?v=20261201o"></script>
+<script src="js/3_kakao_parser.js?v=20261201o"></script>
+<script src="js/4_orders_loose.js?v=20261201o"></script>
+<script src="js/5_stock_barcode.js?v=20261201o"></script>
+<script src="js/6_excel_stock_page.js?v=20261201o"></script>
+<script src="js/7_dispatch_map.js?v=20261201o"></script>
+<script src="js/8_bgm_nav_init.js?v=20261201o"></script>
+<script src="js/9_kakao_github_sync.js?v=20261201o"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');
