@@ -380,17 +380,16 @@ function renderOrdersTable() {
 
         let delivIconHtml = '';
         const isNextDay = item.targetDeliveryDate !== item.dateFull;
-        const extraCls = item.isManualDeliv ? 'manual' : (isNextDay ? 'next-day' : '');
-        const iconText = isNextDay ? '⏭익' : '🚚당';
-        const tipText = `납품일: ${item.delivShort} (${item.delivReason}) — 클릭하면 당일(${item.dateShort}) ↔ 익일 전환`;
-        const prevDayStr = typeof getPrevBusinessDay === 'function' ? getPrevBusinessDay(item.targetDeliveryDate || item.dateFull) : addDaysToDateStr(item.dateFull, -1);
         const dualTag = (!item.isManualDeliv && item.isDualDayWindow) ? `<span class="badge" style="background:#0284c7; font-size:9px; margin-left:2px;">10~12시</span>` : '';
+        const curActionVal = item.type === '계근' ? 'weigh' : (item.type === '매입' ? 'purchase' : (isNextDay ? 'next' : 'today'));
         delivIconHtml = `
-            <span style="display:inline-flex; align-items:center; gap:2px; flex-shrink:0;">
-                <button type="button" class="deliv-icon-btn ${extraCls}" onclick="toggleItemDeliveryDate(${item.idx})" title="${escapeHtml(tipText)}">${iconText}</button>
-                <button type="button" class="deliv-icon-btn" style="background:#f1f5f9; color:#334155; border-color:#cbd5e1;" onclick="setOrderPrevDay(${item.idx})" title="전일(${toShortDate(prevDayStr)}) 납품으로 지정">⏮전일</button>
-                <button type="button" class="deliv-icon-btn" style="background:#fef2f2; color:#dc2626; border-color:#fca5a5;" onclick="deleteOrderItem(${item.idx})" title="이 항목을 발주목록에서 삭제">✕</button>
-            </span>`;
+            <select class="deliv-icon-btn" style="padding:1px 3px; font-size:10px; font-weight:bold; height:22px; min-height:22px; background:${isNextDay ? '#fef3c7' : '#eff6ff'}; color:${isNextDay ? '#92400e' : '#1e40af'}; border-color:${isNextDay ? '#f59e0b' : '#93c5fd'};" onchange="handleOrderCardAction(${item.idx}, this.value); this.value='';" title="발주 처리 선택">
+                <option value="today" ${curActionVal === 'today' ? 'selected' : ''}>당일</option>
+                <option value="next" ${curActionVal === 'next' ? 'selected' : ''}>익일</option>
+                <option value="delete">삭제</option>
+                <option value="purchase" ${curActionVal === 'purchase' ? 'selected' : ''}>매입</option>
+                <option value="weigh" ${curActionVal === 'weigh' ? 'selected' : ''}>계근</option>
+            </select>`;
 
         const bodyText = item.displayContent || item.content;
 
@@ -1543,3 +1542,48 @@ window.computeOrderVisibilityDiagnostics = computeOrderVisibilityDiagnostics;
 window.renderOrderVisibilityDiagnostics = renderOrderVisibilityDiagnostics;
 window.showAllOrdersQuickView = showAllOrdersQuickView;
 window.showOrderDiagnosticMode = showOrderDiagnosticMode;
+
+
+/* 발주 카드별 콤보박스 처리: 당일 / 익일 / 삭제 / 매입 / 계근 */
+function handleOrderCardAction(itemIdx, action) {
+    const item = allChatItems[itemIdx];
+    if (!item || !action) return;
+
+    if (action === 'today') {
+        const key = getOrderStableKey(item);
+        manualDelivMap[key] = item.dateFull;
+        try { localStorage.setItem('mf_manual_deliv_dates', JSON.stringify(manualDelivMap)); } catch (e) {}
+        item.type = '발주';
+        item.baseType = '발주';
+        if (typeof inferDeliveryDatesForAllItems === 'function') inferDeliveryDatesForAllItems();
+        if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} 납품일 당일 지정`);
+        onFilterCriteriaChange(true);
+    } else if (action === 'next') {
+        const key = getOrderStableKey(item);
+        const nextDay = typeof getNextBusinessDay === 'function' ? getNextBusinessDay(item.dateFull) : addDaysToDateStr(item.dateFull, 1);
+        manualDelivMap[key] = nextDay;
+        try { localStorage.setItem('mf_manual_deliv_dates', JSON.stringify(manualDelivMap)); } catch (e) {}
+        item.type = '발주';
+        item.baseType = '발주';
+        if (typeof inferDeliveryDatesForAllItems === 'function') inferDeliveryDatesForAllItems();
+        if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} 납품일 익일(${toShortDate(nextDay)}) 지정`);
+        onFilterCriteriaChange(true);
+    } else if (action === 'delete') {
+        deleteOrderItem(itemIdx);
+    } else if (action === 'purchase') {
+        item.type = '매입';
+        item.baseType = '매입';
+        item.delivReason = '매입이동';
+        if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} → 매입으로 분류`);
+        onFilterCriteriaChange(true);
+        if (typeof window.renderInboundPurchaseProposals === 'function') window.renderInboundPurchaseProposals();
+    } else if (action === 'weigh') {
+        item.type = '계근';
+        item.baseType = '계근';
+        item.delivReason = '계근이동';
+        if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} → 계근으로 분류`);
+        onFilterCriteriaChange(true);
+        if (typeof renderLooseItemsPage === 'function') renderLooseItemsPage();
+    }
+}
+window.handleOrderCardAction = handleOrderCardAction;
