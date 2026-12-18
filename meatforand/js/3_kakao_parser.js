@@ -924,3 +924,126 @@ window.toggleItemDeliveryDate = toggleItemDeliveryDate;
 
 window.getNextBusinessDay = getNextBusinessDay;
 window.getPrevBusinessDay = getPrevBusinessDay;
+
+
+/* =========================================================================
+   카톡 대화 .txt 백업/교차검증 병합 로더 (기존 allChatItems 초기화 방지)
+   ========================================================================= */
+function mergeKakaoTextIntoState(text) {
+    const normalized = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const lines = normalized.split('\n');
+    let currentDateFull = "2026-10-13";
+    let currentDisplayDate = "10/13";
+
+    const pcRegex = /^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일\s+(오전|오후)\s*(\d{1,2}:\d{2}),\s*(.*?)\s*:\s*(.*)$/;
+    const mobRegex = /^\[(.*?)\]\s*\[(오전|오후)\s*(\d{1,2}:\d{2})\]\s*(.*)$/;
+    const dateLineRegex = /(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/;
+
+    const tempItems = [];
+    let curItem = null;
+
+    const pushTemp = (base) => {
+        if (!base) return;
+        const chunks = splitMultiOrderMessage(base.content);
+        chunks.forEach((chunkTxt, cIdx) => {
+            const subItem = {
+                dateFull: base.dateFull,
+                dateShort: base.dateShort,
+                timeStr: base.timeStr,
+                timeMins: base.timeMins,
+                sender: base.sender,
+                content: chunkTxt,
+                splitIndex: chunks.length > 1 ? (cIdx + 1) : 0,
+                splitTotal: chunks.length > 1 ? chunks.length : 0
+            };
+            classifyChatItem(subItem);
+            tempItems.push(subItem);
+        });
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+
+        if (line.includes('---') && line.includes('년')) {
+            const dm = line.match(dateLineRegex);
+            if (dm) {
+                currentDateFull = `${dm[1]}-${String(dm[2]).padStart(2,'0')}-${String(dm[3]).padStart(2,'0')}`;
+                currentDisplayDate = `${String(dm[2]).padStart(2,'0')}/${String(dm[3]).padStart(2,'0')}`;
+            }
+            continue;
+        }
+        if (/^\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s+(오전|오후)\s*\d{1,2}:\d{2}$/.test(line) || line.includes('초대했습니다')) continue;
+
+        const mPc = line.match(pcRegex);
+        if (mPc) {
+            if (curItem) pushTemp(curItem);
+            const y = mPc[1], m = String(mPc[2]).padStart(2,'0'), d = String(mPc[3]).padStart(2,'0');
+            currentDateFull = `${y}-${m}-${d}`;
+            currentDisplayDate = `${m}/${d}`;
+            const timeInfo = convertAmPmTime(mPc[4], mPc[5]);
+            curItem = { dateFull: currentDateFull, dateShort: currentDisplayDate, timeStr: timeInfo.str, timeMins: timeInfo.mins, sender: mPc[6].trim(), content: mPc[7] };
+            continue;
+        }
+        const mMob = line.match(mobRegex);
+        if (mMob) {
+            if (curItem) pushTemp(curItem);
+            const timeInfo = convertAmPmTime(mMob[2], mMob[3]);
+            curItem = { dateFull: currentDateFull, dateShort: currentDisplayDate, timeStr: timeInfo.str, timeMins: timeInfo.mins, sender: mMob[1].trim(), content: mMob[4] };
+            continue;
+        }
+        if (curItem && !line.includes('카카오톡 대화') && !line.includes('저장한 날짜') && !line.includes('삭제되었습니다')) {
+            curItem.content += "\n" + line;
+        }
+    }
+    if (curItem) pushTemp(curItem);
+
+    const existingKeys = new Set(allChatItems.map(it => it.itemKey || `${it.dateFull}_${it.timeStr}_${it.clientName}_${String(it.content||'').slice(0,18)}`));
+    let added = 0;
+    tempItems.forEach(it => {
+        const k = it.itemKey || `${it.dateFull}_${it.timeStr}_${it.clientName}_${String(it.content||'').slice(0,18)}`;
+        if (!existingKeys.has(k)) {
+            existingKeys.add(k);
+            allChatItems.push(it);
+            added++;
+        }
+    });
+    return { parsedTotal: tempItems.length, added };
+}
+
+async function mergeKakaoFiles(event) {
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+
+    let parsedTotal = 0;
+    let addedTotal = 0;
+    for (let i = 0; i < files.length; i++) {
+        const text = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = e => res(e.target.result);
+            r.onerror = rej;
+            r.readAsText(files[i], 'utf-8');
+        });
+        const r = mergeKakaoTextIntoState(text);
+        parsedTotal += r.parsedTotal;
+        addedTotal += r.added;
+    }
+
+    allChatItems.sort((a, b) => {
+        if (a.dateFull !== b.dateFull) return a.dateFull.localeCompare(b.dateFull);
+        return a.timeMins - b.timeMins;
+    });
+    allChatItems.forEach((item, idx) => { item.idx = idx; });
+    inferDeliveryDatesForAllItems();
+
+    const msgEl = document.getElementById('kakaoLoadMsg');
+    if (msgEl) {
+        msgEl.innerText = `✅ .txt 교차검증 병합 완료: 분석 ${parsedTotal}건 중 신규 ${addedTotal}건 추가 (누적 ${allChatItems.length}건)`;
+    }
+    if (typeof saveStateToBrowser === 'function') saveStateToBrowser(`카톡 .txt 병합(+${addedTotal}건)`);
+    onFilterCriteriaChange(true);
+    event.target.value = '';
+}
+
+window.mergeKakaoFiles = mergeKakaoFiles;
+window.mergeKakaoTextIntoState = mergeKakaoTextIntoState;
