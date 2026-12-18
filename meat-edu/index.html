@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>미트포앤 고기 아카데미 | 정육·유통 실무 교육</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    :root {
+      --bg: #faf8f5;
+      --surface: #ffffff;
+      --surface-soft: #f3efe9;
+      --ink: #1b2230;
+      --ink-muted: #5a6475;
+      --primary: #16325c;
+      --accent: #9f2d2d;
+      --accent-soft: #fdf2f2;
+      --gold: #b45309;
+      --green: #0f766e;
+      --border: #e5dfd5;
+      --shadow: 0 8px 24px rgba(22, 50, 92, 0.07);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      word-break: keep-all;
+    }
+
+    /* 상단 네비게이션 */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .brand-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink-muted);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-links a:hover {
+      background: var(--surface-soft);
+      color: var(--primary);
+    }
+    .nav-links a.app-link {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* 히어로 배너 */
+    .hero {
+      max-width: 1120px;
+      margin: 24px auto 12px;
+      padding: 0 18px;
+    }
+    .hero-card {
+      background: linear-gradient(135deg, #16325c 0%, #244a80 58%, #7a2626 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 34px 28px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 1.3fr 0.9fr;
+      gap: 24px;
+      align-items: center;
+    }
+    .hero-eyebrow {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(24px, 3.6vw, 34px);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0 0 18px;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 15px;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+    }
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .hero-stat-box {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .hero-stat-box strong {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 2px;
+    }
+    .hero-stat-box span {
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    /* 공통 섹션 */
+    .section {
+      max-width: 1120px;
+      margin: 28px auto;
+      padding: 0 18px;
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .section-tag {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .section-title {
+      margin: 2px 0 4px;
+      font-size: clamp(20px, 2.8vw, 26px);
+      color: var(--primary);
+      font-weight: 800;
+    }
+    .section-desc {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 14.5px;
+    }
+
+    /* 1. 돼지고기 부위별 위치 인터랙티브 */
+    .pork-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .pork-svg-wrap {
+      background: #fdfbf8;
+      border: 1px dashed #d8cfc2;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .pork-svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .cut-part {
+      cursor: pointer;
+      transition: fill 0.16s, transform 0.16s, filter 0.16s;
+      stroke: #ffffff;
+      stroke-width: 2.5;
+    }
+    .cut-part:hover { filter: brightness(1.07); }
+    .cut-part.active {
+      stroke: #16325c;
+      stroke-width: 3.5;
+      filter: drop-shadow(0 3px 8px rgba(22, 50, 92, 0.3));
+    }
+    .cut-label {
+      font-family: "Pretendard", sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      fill: #ffffff;
+      pointer-events: none;
+      text-anchor: middle;
+    }
+    .cut-label.dark { fill: #1b2230; }
+
+    .part-pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .part-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .part-pill.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .detail-badge-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--primary);
+    }
+    .badge.red { background: var(--accent-soft); color: var(--accent); }
+    .badge.green { background: #e6f6f4; color: var(--green); }
+    .detail-title {
+      margin: 0 0 8px;
+      font-size: 22px;
+      color: var(--primary);
+    }
+    .detail-grid {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .detail-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+    .detail-item strong {
+      display: block;
+      font-size: 12.5px;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+    .detail-item p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    /* 2. 고기별 분류 */
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      font-size: 14px;
+      font-weight: 800;
+      padding: 9px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .class-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .class-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .class-card.accent { border-top-color: var(--accent); }
+    .class-card.green { border-top-color: var(--green); }
+    .class-card h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      color: var(--primary);
+    }
+    .class-card ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .class-card li + li { margin-top: 5px; }
+
+    /* 3. 계절별 상태 변화 */
+    .season-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 16px;
+    }
+    .season-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .season-btn {
+      text-align: left;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .season-btn strong {
+      display: block;
+      font-size: 16px;
+      margin-bottom: 3px;
+      color: var(--primary);
+    }
+    .season-btn span {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+    .season-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 4px 12px rgba(159, 45, 45, 0.12);
+    }
+    .risk-bars {
+      display: grid;
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .risk-row-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .risk-track {
+      height: 10px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .risk-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    /* 4. 선도/이상육 & 실무 퀴즈 */
+    .quiz-box {
+      display: grid;
+      gap: 12px;
+    }
+    .quiz-q {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .quiz-q h4 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      color: var(--primary);
+    }
+    .quiz-opts {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .quiz-opt-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quiz-opt-btn.correct { background: #dcfce7; border-color: #16a34a; color: #166534; }
+    .quiz-opt-btn.wrong { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    .quiz-exp {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      display: none;
+    }
+    .quiz-exp.show { display: block; }
+
+    footer {
+      text-align: center;
+      padding: 28px 18px 42px;
+      color: var(--ink-muted);
+      font-size: 13px;
+      border-top: 1px solid var(--border);
+      margin-top: 36px;
+    }
+
+    @media (max-width: 900px) {
+      .hero-card, .pork-layout, .season-grid { grid-template-columns: 1fr; }
+      .class-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-nav">
+    <div class="nav-inner">
+      <a href="#top" class="brand">
+        <span>🥩 미트포앤 고기 아카데미</span>
+        <span class="brand-badge">실무 교육</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#pork-map">돼지 부위도</a>
+        <a href="#classification">고기 분류</a>
+        <a href="#seasonal">계절별 변화</a>
+        <a href="#quiz">실무 퀴즈</a>
+        <a href="../meatforand/" class="app-link">발주·재고 웹앱 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="hero-card">
+      <div>
+        <span class="hero-eyebrow">정육 · 식자재 유통 현장 교육 포털</span>
+        <h1>현장에서 바로 쓰는<br />고기 부위 · 분류 · 계절 관리 가이드</h1>
+        <p>신입 사원부터 배송·영업·거래처 담당자까지 한눈에 이해할 수 있도록 돼지고기 부위별 위치, 한돈·수입육·냉장/냉동 분류, 계절별 상태 변화와 클레임 예방법을 정리했습니다.</p>
+        <div class="hero-actions">
+          <a href="#pork-map" class="btn-primary">🐷 돼지 부위 지도 보기</a>
+          <a href="#seasonal" class="btn-ghost">🌡️ 계절별 상태 변화</a>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat-box">
+          <strong>10개 핵심 부위</strong>
+          <span>삼겹·목심·전지·후지·특수부위 위치 및 발주 약어</span>
+        </div>
+        <div class="hero-stat-box">
+          <strong>3대 분류 기준</strong>
+          <span>축종/원산지 · 보관온도 · 선도/이상육 판별</span>
+        </div>
+        <div class="hero-stat-box">
+          <strong>4계절 콜드체인</strong>
+          <span>여름 드립/변색, 겨울 동결 등 계절 리스크 대응</span>
+        </div>
+        <div class="hero-stat-box">
+          <strong>실무 점검 퀴즈</strong>
+          <span>현장 판단력을 높이는 핵심 O/X · 객관식 문제</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. 돼지고기 부위별 위치 -->
+  <section class="section" id="pork-map">
+    <div class="section-head">
+      <div>
+        <span class="section-tag">Section 01 · Pork Anatomy</span>
+        <h2 class="section-title">🐷 돼지고기 부위별 위치 & 특징</h2>
+        <p class="section-desc">아래 돼지 그림이나 부위 버튼을 클릭하면 위치, 현장 약어, 손질·납품 포인트를 확인할 수 있습니다.</p>
+      </div>
+    </div>
+
+    <div class="pork-layout">
+      <div class="card">
+        <div class="pork-svg-wrap">
+          <svg viewBox="0 0 680 340" aria-label="돼지고기 부위별 위치도">
+            <!-- 돼지 외곽 실루엣 (다리/머리/꼬리) -->
+            <path d="M90,175 Q60,175 55,148 Q52,126 78,116 Q96,105 112,86 L128,70 L134,94 Q158,86 184,84 L510,84 Q578,86 604,132 Q620,164 606,204 L594,254 L598,306 L568,306 L562,258 L528,256 L520,306 L490,306 L494,242 L248,242 L242,306 L212,306 L208,246 L176,246 L172,306 L142,306 L144,232 Q108,224 94,200 Z" fill="#efe6dc" stroke="#b9aa99" stroke-width="3" />
+            <!-- 꼬리 -->
+            <path d="M604,136 Q632,122 624,104 Q616,96 606,108" fill="none" stroke="#b9aa99" stroke-width="4" stroke-linecap="round"/>
+            <!-- 눈 -->
+            <circle cx="96" cy="134" r="4" fill="#1b2230"/>
+
+            <!-- 목심 (목~어깨 위) -->
+            <path class="cut-part active" data-part="neck" d="M135,95 Q172,84 228,85 L228,156 L154,162 Q132,138 135,95 Z" fill="#c0392b"/>
+            <text class="cut-label" x="184" y="128">목심</text>
+
+            <!-- 가브리살 (목심과 등심 사이 등쪽 윗부분) -->
+            <path class="cut-part" data-part="gabri" d="M228,85 L292,85 L292,108 L228,112 Z" fill="#d97706"/>
+            <text class="cut-label" x="260" y="102" style="font-size:10px;">가브리</text>
+
+            <!-- 등심 -->
+            <path class="cut-part" data-part="loin" d="M228,112 L456,100 L456,154 L228,156 Z" fill="#2563eb"/>
+            <text class="cut-label" x="342" y="134">등심</text>
+
+            <!-- 안심 (등심 아래 깊은 부위) -->
+            <path class="cut-part" data-part="tenderloin" d="M350,154 L456,154 L452,182 L356,180 Z" fill="#7c3aed"/>
+            <text class="cut-label" x="404" y="172" style="font-size:10.5px;">안심</text>
+
+            <!-- 항정살 (목 아래 턱살 연결부) -->
+            <path class="cut-part" data-part="hangjeong" d="M118,162 L176,162 L172,202 L120,196 Z" fill="#db2777"/>
+            <text class="cut-label" x="147" y="185" style="font-size:10px;">항정</text>
+
+            <!-- 앞다리 / 전지 -->
+            <path class="cut-part" data-part="front" d="M176,162 L248,156 L248,242 L172,242 Z" fill="#0f766e"/>
+            <text class="cut-label" x="210" y="205">앞다리(전지)</text>
+
+            <!-- 갈비 (배 앞쪽 가슴갈비) -->
+            <path class="cut-part" data-part="rib" d="M248,156 L350,156 L342,238 L248,238 Z" fill="#b45309"/>
+            <text class="cut-label" x="298" y="202">갈비</text>
+
+            <!-- 삼겹살 (배 중앙~뒤) -->
+            <path class="cut-part" data-part="belly" d="M346,180 L476,182 L476,242 L342,240 Z" fill="#9f2d2d"/>
+            <text class="cut-label" x="410" y="216">삼겹살</text>
+
+            <!-- 갈매기살 (횡격막 - 갈비와 삼겹 안쪽 경계) -->
+            <path class="cut-part" data-part="skirt" d="M332,155 L356,155 L354,181 L332,181 Z" fill="#475569"/>
+            <text class="cut-label" x="344" y="171" style="font-size:8.5px;">갈매기</text>
+
+            <!-- 뒷다리 / 후지 -->
+            <path class="cut-part" data-part="hind" d="M456,88 Q568,88 598,142 Q608,186 588,244 L476,242 L456,154 Z" fill="#1d4ed8"/>
+            <text class="cut-label" x="530" y="172">뒷다리(후지)</text>
+          </svg>
+        </div>
+
+        <div class="part-pill-list" id="partPillList"></div>
+      </div>
+
+      <div class="card" id="partDetailCard">
+        <!-- JS 렌더링 -->
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 고기별 분류 -->
+  <section class="section" id="classification">
+    <div class="section-head">
+      <div>
+        <span class="section-tag">Section 02 · Meat Classification</span>
+        <h2 class="section-title">🥩 고기별 분류 체계</h2>
+        <p class="section-desc">원산지·축종, 보관 상태, 선도·이상육 판별 기준을 탭별로 정리했습니다.</p>
+      </div>
+    </div>
+
+    <div class="tab-bar" id="classTabBar">
+      <button type="button" class="tab-btn active" data-tab="origin">1. 축종 · 원산지 분류</button>
+      <button type="button" class="tab-btn" data-tab="storage">2. 냉장 · 냉동 · 정형 분류</button>
+      <button type="button" class="tab-btn" data-tab="quality">3. 선도 · 이상육(PSE/DFD) 판별</button>
+    </div>
+
+    <div class="class-grid" id="classGrid"></div>
+  </section>
+
+  <!-- 3. 계절에 따른 상태 변화 -->
+  <section class="section" id="seasonal">
+    <div class="section-head">
+      <div>
+        <span class="section-tag">Section 03 · Seasonal Cold-Chain</span>
+        <h2 class="section-title">🌡️ 계절에 따른 고기 상태 변화 & 대응</h2>
+        <p class="section-desc">계절마다 바뀌는 외기 온도와 습도가 육색, 드립(육즙), 선도에 미치는 영향을 확인하세요.</p>
+      </div>
+    </div>
+
+    <div class="season-grid">
+      <div class="season-tabs" id="seasonTabs">
+        <button type="button" class="season-btn active" data-season="spring">
+          <strong>🌸 봄 (3~5월)</strong>
+          <span>큰 일교차 · 캠핑/야외 구이 수요 상승</span>
+        </button>
+        <button type="button" class="season-btn" data-season="summer">
+          <strong>☀️ 여름 (6~8월)</strong>
+          <span>고온다습 · 드립 증가 · 산패/변색 최대 주의</span>
+        </button>
+        <button type="button" class="season-btn" data-season="autumn">
+          <strong>🍂 가을 (9~11월)</strong>
+          <span>명절/김장 시즌 · 수육/전지/갈비 물량 급증</span>
+        </button>
+        <button type="button" class="season-btn" data-season="winter">
+          <strong>❄️ 겨울 (12~2월)</strong>
+          <span>외기 한파 · 냉장육 동결(동해) · 실내 결로 주의</span>
+        </button>
+      </div>
+
+      <div class="card" id="seasonDetailCard"></div>
+    </div>
+  </section>
+
+  <!-- 4. 실무 이해도 퀴즈 -->
+  <section class="section" id="quiz">
+    <div class="section-head">
+      <div>
+        <span class="section-tag">Section 04 · Practice Check</span>
+        <h2 class="section-title">✅ 현장 실무 확인 퀴즈</h2>
+        <p class="section-desc">배운 내용을 바로 점검해 보세요. 보기를 누르면 정답과 해설이 표시됩니다.</p>
+      </div>
+    </div>
+
+    <div class="card quiz-box" id="quizBox"></div>
+  </section>
+
+  <footer>
+    미트포앤 고기 아카데미 · 정육 및 B2B 콜드체인 유통 실무 교육 포털<br />
+    GitHub Pages 기반 정적 교육 페이지 (`gongbyoung.github.io/meat-edu`)
+  </footer>
+
+  <script>
+    const PORK_PARTS = {
+      neck: {
+        name: "목심 (목살)",
+        eng: "Boston Butt / Collar",
+        badges: ["구이 핵심", "적당한 마블링", "약어: 목살 / 특목"],
+        location: "머리 뒤쪽 목에서 어깨 윗부분(등심 앞쪽)까지 이어지는 부위",
+        texture: "여러 근육이 모여 있고 근간 지방(마블링)이 고르게 퍼져 육즙이 풍부하고 씹는 맛이 좋습니다.",
+        fieldTerms: "특목(등급/선별 목심), 암목(암퇘지 목심), 수입 목살(테니쉬/두메코/올리멜 등)",
+        uses: "소금구이, 숯불구이, 목살 스테이크, 보쌈, 두루치기",
+        tip: "삼겹살보다 지방이 적어 여름철 과숙성 시 퍽퍽해지거나 겉면이 마르기 쉬우므로 진공포장 밀착 상태를 꼭 확인하세요."
+      },
+      belly: {
+        name: "삼겹살",
+        eng: "Pork Belly",
+        badges: ["최다 발주 부위", "지방+살코기 3단", "약어: 삼겹 / 특삼 / 미삼 / 암삼 / 빵삼"],
+        location: "갈비 뒤쪽부터 뒷다리 앞까지 복부(배) 전체 부위",
+        texture: "근육과 지방이 층을 이루어 고소하고 부드럽습니다. 껍질 유무에 따라 미박(오겹)과 박피(삼겹)로 나뉩니다.",
+        fieldTerms: "특삼(선별 특삼겹), 미삼(미박삼겹=오겹), 암삼(암퇘지 삼겹), 빵삼(수입/대용량 냉동삼겹), 냉삼(냉동대패/구이용)",
+        uses: "일반 구이, 냉동 삼겹(냉삼), 대패삼겹, 수육, 김치찜",
+        tip: "여름철 상차 지연 시 지방이 물러져 칼질(세절)이 밀릴 수 있습니다. 정형 전 품온 0~2℃ 유지가 필수입니다."
+      },
+      front: {
+        name: "앞다리 (전지)",
+        eng: "Pork Shoulder / Picnic",
+        badges: ["가성비 최고", "운동량 많은 부위", "약어: 전지 / 미전지 / 스켄전지"],
+        location: "어깨뼈 아래쪽 앞다리 전체 부위 (목심 아래)",
+        texture: "활동량이 많아 육색이 짙고 쫄깃하며, 근막과 힘줄이 있으나 풍미가 좋습니다.",
+        fieldTerms: "미전지(껍질 있는 앞다리), 스켄/스키너전지(껍질 제거 전지), 지방전지(지방 보강), 목전지(목심+전지 혼합)",
+        uses: "제육볶음, 불고기, 김치찌개, 보쌈, 돈까스/만두소(민찌)",
+        tip: "민찌(다짐육)나 불고기용 작업이 많아 근막·핏물(드립) 제거와 선입선출 관리가 클레임 예방의 핵심입니다."
+      },
+      hind: {
+        name: "뒷다리 (후지)",
+        eng: "Pork Ham / Hind Leg",
+        badges: ["저지방 고단백", "가공·찌개용", "약어: 후지 / 미후지 / 볼기·설도"],
+        location: "엉덩이와 뒷다리 전체 부위 (볼기살, 설도, 도가니살, 홍두깨살, 사태 포함)",
+        texture: "돼지 부위 중 지방이 가장 적고 살코기 비율이 높으며, 결이 치밀해 담백합니다.",
+        fieldTerms: "미후지(미박 후지), 후지살, 돈민찌(후지 다짐육), 뒷사태",
+        uses: "장조림, 불고기, 탕수육, 햄·소시지 가공, 찌개용, 보쌈용",
+        tip: "지방이 적어 냉동/해동 과정에서 수분 손실(드립)이 크게 느껴질 수 있으므로 해동 온도를 0~4℃로 천천히 잡아야 합니다."
+      },
+      loin: {
+        name: "등심",
+        eng: "Pork Loin",
+        badges: ["돈까스·탕수육", "부드러운 단일 근육", "약어: 등심 / 돈까스등심"],
+        location: "목심 뒤쪽에서 뒷다리 앞쪽까지 등뼈 바깥쪽을 따라 길게 뻗은 부위",
+        texture: "지방이 거의 없는 단일 근육으로 결이 곱고 담백합니다. 등심 위 지방층은 '등지방'으로 분리됩니다.",
+        fieldTerms: "돈까스용 등심, 탕수육용, 알등심(등심덧살 제거 정형)",
+        uses: "돈까스, 탕수육, 잡채용 채썰기, 카레·짜장용",
+        tip: "지방 보호막이 적어 공기에 닿으면 쉽게 마르고 회갈색으로 변합니다. 소분 후 랩핑/진공 밀봉이 중요합니다."
+      },
+      tenderloin: {
+        name: "안심",
+        eng: "Pork Tenderloin",
+        badges: ["최고 연함", "지방 최소", "약어: 안심"],
+        location: "등뼈 안쪽(배 쪽)에 매달린 작은 원통형 근육",
+        texture: "운동량이 거의 없어 돼지에서 가장 부드럽고 연하며 지방이 매우 적습니다.",
+        fieldTerms: "한돈 안심, 장조림/이유식용 안심",
+        uses: "안심 돈까스(히레까스), 장조림, 이유식, 꼬치구이",
+        tip: "부피가 작아 온도에 민감합니다. 다른 큰 덩어리 밑에 깔려 눌리면 드립이 빠지므로 박스 상단 적재를 권장합니다."
+      },
+      rib: {
+        name: "갈비 (등갈비/쪽갈비)",
+        eng: "Pork Spareribs / Back Ribs",
+        badges: ["뼈 포함 부위", "감칠맛 우수", "약어: 갈비 / 등갈비 / 백립"],
+        location: "앞다리 뒤쪽 가슴뼈(갈비뼈) 주변 부위",
+        texture: "뼈 주변의 근막과 지방이 어우러져 육향이 진하고 씹는 맛이 좋습니다.",
+        fieldTerms: "돼지갈비(양념/구이용), 등갈비/백립/빽립(등쪽 갈비뼈)",
+        uses: "돼지갈비 구이, 갈비찜, 바비큐 등갈비, 감자탕/뼈해장국(등뼈)",
+        tip: "뼈 단면이 진공포장 비닐을 찌르기 쉬워 '진공 풀림(에어 유입)'이 잦습니다. 뼈 끝부분 보호 패드/이중 포장을 확인하세요."
+      },
+      hangjeong: {
+        name: "항정살 (천겹살)",
+        eng: "Pork Jowl / Neck Meat",
+        badges: ["인기 특수부위", "아삭한 식감", "약어: 항정"],
+        location: "돼지 목에서 어깨로 이어지는 아래쪽 살 (마리당 소량 생산)",
+        texture: "살코기 사이에 촘촘한 지방결이 1,000겹처럼 박혀 있어 아삭하고 고소한 식감을 냅니다.",
+        fieldTerms: "국내산 항정, 수입 항정(구이용 선별)",
+        uses: "소금구이, 숯불구이, 볶음",
+        tip: "지방 함량이 높아 상온 노출 시 기름이 빠르게 녹고 미끈거릴 수 있습니다. 하절기 배송 시 가장 먼저 냉장고 입고가 필요합니다."
+      },
+      gabri: {
+        name: "가브리살 (등심덧살)",
+        eng: "Pork Cap / Loin Cover",
+        badges: ["특수부위", "부드러운 육질", "약어: 가브리 / 덧살"],
+        location: "목심과 등심 사이 등쪽 윗부분을 덮고 있는 살",
+        texture: "등심의 부드러움과 삼겹살의 고소함을 동시에 지녀 쫄깃하면서도 연합니다.",
+        fieldTerms: "가브리, 등심덧살",
+        uses: "구이 전문점 모둠구이, 특수부위 메뉴",
+        tip: "두께가 얇고 넓적해 냉장 보관 중 겹쳐진 부분에 핏물이 고이지 않도록 적정 압력으로 보관하세요."
+      },
+      skirt: {
+        name: "갈매기살",
+        eng: "Pork Skirt / Diaphragm",
+        badges: ["특수부위", "진한 육향", "약어: 갈매기"],
+        location: "갈비뼈 안쪽 횡격막(가슴과 배를 나누는 근육) 부위",
+        texture: "내장에 가까운 근육이라 붉은색이 짙고 쫄깃하며 소고기 같은 진한 육향을 냅니다.",
+        fieldTerms: "갈매기살, 마늘갈매기용",
+        uses: "양념 구이, 마늘갈매기, 소금구이",
+        tip: "근막이 붙어 있어 손질 로스가 발생할 수 있으며, 짙은 붉은색이 정상이나 냄새/끈적임이 느껴지면 선도 저하 신호입니다."
+      }
+    };
+
+    const CLASS_DATA = {
+      origin: [
+        {
+          title: "🐷 한돈 (국내산 돼지고기)",
+          style: "accent",
+          items: [
+            "도축 후 유통 기간이 짧아 **냉장 유통** 비중이 압도적입니다.",
+            "암퇘지(암삼·암목)는 비육이 고르고 잡내가 적어 구이용 최상급으로 선호됩니다.",
+            "1+, 1, 2등급으로 구분되며 지방 두께와 근내지방(마블링)이 핵심입니다."
+          ]
+        },
+        {
+          title: "🌍 수입돈 (스페인·독일·네덜란드·북미 등)",
+          style: "",
+          items: [
+            "냉동(또는 빙온/칠드) 상태로 대량 수입되어 원가 경쟁력이 높습니다.",
+            "현장 주요 브랜드: 테니쉬, 두메코, 올리멜, 토레인, 셀렉타, 프레칸 등.",
+            "규격이 균일해 냉삼(대패/원형), 제육·구이용 업소에서 많이 발주합니다."
+          ]
+        },
+        {
+          title: "🐄 한우 & 수입우",
+          style: "green",
+          items: [
+            "한우는 1++(BMS 7~9), 1+, 1, 2, 3등급으로 세분화되며 등심·안심·채끝·살치·부채 등이 핵심입니다.",
+            "수입우(미국산 프라임/초이스, 호주산 와규/청정우)는 갈비(LA/찜갈비), 우삼겹, 차돌, 살치 수요가 높습니다."
+          ]
+        }
+      ],
+      storage: [
+        {
+          title: "❄️ 냉장육 (0 ~ 2℃ / Chilled)",
+          style: "",
+          items: [
+            "얼리지 않아 세포 손상이 적고 육즙(드립) 보존력이 뛰어납니다.",
+            "진공포장(웻 에이징) 상태에서는 산소 차단으로 검붉은 보라색을 띠며, 개봉 후 산소와 만나면 선홍색(블루밍)으로 돌아옵니다.",
+            "유통기한이 짧아 선입선출(FIFO)이 생명입니다."
+          ]
+        },
+        {
+          title: "🧊 냉동육 (-18℃ 이하 / Frozen)",
+          style: "accent",
+          items: [
+            "장기 보관이 가능하며 대패·냉삼·민찌·가공용에 적합합니다.",
+            "급속냉동(-35℃ 이하) 제품일수록 얼음 결정이 작아 해동 시 드립이 적습니다.",
+            "재냉동은 세포벽을 파괴해 퍽퍽함과 대량 드립을 유발하므로 절대 금지입니다."
+          ]
+        },
+        {
+          title: "🔪 원육 vs 정형육(세절·가공)",
+          style: "green",
+          items: [
+            "원육: 큰 덩어리(박스 단위) 상태. 표면적이 좁아 변질이 느리고 보관이 유리합니다.",
+            "정형/세절육: 껍질·지방·근막을 제거하거나 구이용으로 썬 상태. 공기 접촉 면적이 넓어 당일~익일 소진 원칙입니다."
+          ]
+        }
+      ],
+      quality: [
+        {
+          title: "✅ 정상 선도 판별 3요소",
+          style: "green",
+          items: [
+            "색상: 돼지고기는 맑은 담홍색, 소고기는 선명한 선홍색(진공 직후엔 암적색 정상).",
+            "탄력/표면: 손으로 눌렀을 때 탄력 있게 복원되고 표면이 촉촉하되 끈적이지 않아야 합니다.",
+            "냄새: 시큼한 산패취나 암모니아 냄새가 없어야 합니다."
+          ]
+        },
+        {
+          title: "⚠️ PSE육 (물렁한 창백육)",
+          style: "accent",
+          items: [
+            "도축 전 스트레스·고온으로 pH가 급락해 발생(Pale, Soft, Exudative).",
+            "색이 하얗고 창백하며 탄력이 없어 물러지고, **드립(육즙 유출)이 심하게** 나옵니다.",
+            "구울 때 기름·물이 많이 빠져 식감이 퍽퍽해 클레임 원인이 됩니다."
+          ]
+        },
+        {
+          title: "⚠️ DFD육 (어둡고 단단한 건조육)",
+          style: "",
+          items: [
+            "장시간 피로로 글리코겐이 고갈돼 pH가 높게 유지될 때 발생(Dark, Firm, Dry).",
+            "색이 지나치게 검붉고 끈적이며 세균 번식이 빨라 **유통기한이 짧아집니다**.",
+            "진공포장 개봉 후에도 선홍색으로 잘 돌아오지 않습니다."
+          ]
+        }
+      ]
+    };
+
+    const SEASON_DATA = {
+      spring: {
+        title: "🌸 봄 (3~5월) · 환절기 일교차 관리",
+        summary: "낮 기온 상승과 밤 기온 하강으로 상하차 시 온도 편차가 커지는 시기입니다. 나들이·캠핑용 삼겹/목살 수요가 급증합니다.",
+        risks: [
+          { label: "결로 및 수분 발생", pct: 55, color: "#0284c7" },
+          { label: "드립(육즙) 유출", pct: 50, color: "#d97706" },
+          { label: "표면 동결 위험", pct: 20, color: "#475569" }
+        ],
+        points: [
+          "오전 10시 이후 낮 외기 온도가 20℃ 안팎으로 올라가므로 상차 도크 문을 오래 열지 마세요.",
+          "일교차로 인해 냉장 박스 표면에 물방울(결로)이 맺혀 박스가 눅눅해질 수 있으니 적재 간격을 확보하세요.",
+          "캠핑·야외 구이 성수기 진입으로 주말 전(목·금) 삼겹·목살·항정 재고를 넉넉히 확보합니다."
+        ]
+      },
+      summer: {
+        title: "☀️ 여름 (6~8월) · 고온다습 & 콜드체인 비상",
+        summary: "1년 중 클레임이 가장 많이 발생하는 계절입니다. 외기 30℃ 이상에서 상하차 10분 지연만으로도 품온이 급상승합니다.",
+        risks: [
+          { label: "세균 번식 · 이취/산패", pct: 95, color: "#dc2626" },
+          { label: "드립 증가 · 지방 물러짐", pct: 90, color: "#ea580c" },
+          { label: "육색 변색(갈변/녹변)", pct: 85, color: "#b45309" }
+        ],
+        points: [
+          "배송 차량 탑차 **사전 예냉(출발 30분 전 냉동기 가동)** 필수! 출발 시 탑내 온도 0~2℃ 확인.",
+          "거래처 문 앞(비대면) 하차 시 직사광선·실외 방치를 피하고 반드시 보냉팩/내부 냉장고 직입고 안내.",
+          "세절육·다짐육(민찌)·양념육은 당일 소진 원칙을 강조하고, 진공 풀림(에어 유입) 박스는 즉시 교체합니다.",
+          "지방이 많은 삼겹·항정은 품온이 4℃를 넘으면 기름이 녹아 칼질이 어려워지므로 냉장창고 순서를 우선 배치합니다."
+        ]
+      },
+      autumn: {
+        title: "🍂 가을 (9~11월) · 명절 & 김장 성수기",
+        summary: "추석 선물세트·제수용 물량과 11월 김장철 수육용(삼겹·목살·앞다리) 발주가 집중되는 시기입니다.",
+        risks: [
+          { label: "물량 폭증 · 선입선출 누락", pct: 75, color: "#b45309" },
+          { label: "결로 및 진공 풀림", pct: 50, color: "#0284c7" },
+          { label: "숙성도 편차", pct: 45, color: "#0f766e" }
+        ],
+        points: [
+          "대량 발주 시 입고일자별(작업일자) 라벨을 구분해 구재고가 뒤로 밀리지 않게 선입선출을 철저히 합니다.",
+          "김장 시즌에는 미박삼겹(오겹)과 미전지(껍질 있는 앞다리) 주문이 늘어나므로 중량·규격 확인이 중요합니다.",
+          "환절기 태풍·비 오는 날에는 습도가 높아지므로 바닥 팔레트와 포장 훼손에 주의하세요."
+        ]
+      },
+      winter: {
+        title: "❄️ 겨울 (12~2월) · 한파 동결(동해) & 결로 주의",
+        summary: "영하의 날씨에는 냉동차량·새벽 배송 중 **냉장육이 얼어버리는(동해/빙결)** 사고가 가장 잦습니다.",
+        risks: [
+          { label: "냉장육 표면 동결(동해)", pct: 90, color: "#1d4ed8" },
+          { label: "실내외 온도차 결로", pct: 70, color: "#0284c7" },
+          { label: "드립(해동 후 육즙 유실)", pct: 65, color: "#d97706" }
+        ],
+        points: [
+          "영하 5℃ 이하 한파 시 탑차 냉동기를 너무 낮게(-2℃ 이하) 설정하면 냉장육 겉면이 얼어 세포가 손상됩니다. 냉장칸 0~2℃ 유지!",
+          "차가운 외기에서 따뜻한 작업장/식당으로 바로 들어가면 고기 표면에 결로(물기)가 생겨 겉면이 마르거나 변색될 수 있습니다.",
+          "연말 모임·신년회로 한우 등심·특수부위(항정·가브리) 및 냉삼 수요가 증가하므로 사전 발주량 예측이 필요합니다."
+        ]
+      }
+    };
+
+    const QUIZ_DATA = [
+      {
+        q: "1. 진공포장된 소고기나 돼지고기를 뜯기 전에 색이 검붉은 보라색을 띠고 있습니다. 상한 고기일까요?",
+        options: ["상한 고기이므로 폐기한다", "산소가 차단된 정상 진공 상태다 (개봉 후 선홍색 회복)"],
+        answer: 1,
+        exp: "진공포장 안에는 산소가 없어 미오글로빈이 검붉은 보라색(디옥시미오글로빈)을 띱니다. 포장을 뜯고 10~20분 공기와 닿으면 선홍색으로 돌아오는 것이 정상입니다."
+      },
+      {
+        q: "2. 여름철에 냉장 삼겹살에서 유독 핏물(드립)이 많이 고이고 살이 흐물거리는 현상이 늘었습니다. 주된 원인은?",
+        options: ["상하차 지연 등으로 품온이 4℃ 이상 올라갔기 때문", "돼지가 물을 많이 마셨기 때문"],
+        answer: 0,
+        exp: "온도가 올라가면 보수력이 떨어져 육즙(드립)이 대량 유출되고 지방이 녹아 칼질도 어려워집니다. 여름철 0~2℃ 콜드체인 유지가 핵심입니다."
+      },
+      {
+        q: "3. 겨울철 새벽 배송 시, 냉장육을 더 신선하게 유지하려고 탑차 온도를 -5℃로 맞추는 것이 좋다?",
+        options: ["그렇다 (온도가 낮을수록 무조건 좋다)", "아니다 (냉장육 표면이 얼어 해동 시 드립이 심해진다)"],
+        answer: 1,
+        exp: "냉장육의 빙결점은 약 -1.5℃ 전후입니다. -5℃로 맞추면 겉면이 얼어(동해) 세포벽이 파괴되고 녹으면서 육즙이 다 빠져버립니다."
+      },
+      {
+        q: "4. 돼지고기 부위 중 '미전지'와 '스켄(스키너)전지'의 가장 큰 차이는 무엇인가요?",
+        options: ["껍질(비계 포함)이 붙어 있는지, 껍질을 벗겼는지의 차이", "앞다리인지 뒷다리인지의 차이"],
+        answer: 0,
+        exp: "'미'는 미박(껍질이 붙어 있음), '스켄/스키너'는 껍질을 벗긴 상태(박피)를 뜻합니다. 전지는 앞다리, 후지는 뒷다리입니다."
+      }
+    ];
+
+    // 1. 돼지 부위 인터랙티브 초기화
+    function renderPorkDetail(key) {
+      const data = PORK_PARTS[key] || PORK_PARTS.neck;
+      document.querySelectorAll('.cut-part').forEach(el => {
+        el.classList.toggle('active', el.dataset.part === key);
+      });
+      document.querySelectorAll('.part-pill').forEach(el => {
+        el.classList.toggle('active', el.dataset.part === key);
+      });
+
+      const detailCard = document.getElementById('partDetailCard');
+      detailCard.innerHTML = `
+        <div class="detail-badge-row">
+          ${data.badges.map((b, i) => `<span class="badge ${i === 0 ? 'red' : i === 2 ? 'green' : ''}">${b}</span>`).join('')}
+        </div>
+        <h3 class="detail-title">${data.name} <small style="font-size:13px; color:#64748b; font-weight:600;">(${data.eng})</small></h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <strong>📍 부위 위치</strong>
+            <p>${data.location}</p>
+          </div>
+          <div class="detail-item">
+            <strong>🥩 식감 및 특징</strong>
+            <p>${data.texture}</p>
+          </div>
+          <div class="detail-item">
+            <strong>📦 현장·발주 용어</strong>
+            <p>${data.fieldTerms}</p>
+          </div>
+          <div class="detail-item">
+            <strong>🍳 대표 용도</strong>
+            <p>${data.uses}</p>
+          </div>
+          <div class="detail-item" style="background:#fdf8f6; border-color:#f3d6cf;">
+            <strong>💡 보관·유통 실무 팁</strong>
+            <p>${data.tip}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function initPorkMap() {
+      const pillList = document.getElementById('partPillList');
+      Object.keys(PORK_PARTS).forEach(key => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'part-pill';
+        btn.dataset.part = key;
+        btn.textContent = PORK_PARTS[key].name.split(' ')[0];
+        btn.addEventListener('click', () => renderPorkDetail(key));
+        pillList.appendChild(btn);
+      });
+
+      document.querySelectorAll('.cut-part').forEach(el => {
+        el.addEventListener('click', () => renderPorkDetail(el.dataset.part));
+      });
+      renderPorkDetail('neck');
+    }
+
+    // 2. 고기 분류 탭 초기화
+    function renderClassTab(tabKey) {
+      document.querySelectorAll('#classTabBar .tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabKey);
+      });
+      const list = CLASS_DATA[tabKey] || CLASS_DATA.origin;
+      const grid = document.getElementById('classGrid');
+      grid.innerHTML = list.map(card => `
+        <div class="class-card ${card.style}">
+          <h3>${card.title}</h3>
+          <ul>
+            ${card.items.map(li => `<li>${li.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+    }
+
+    // 3. 계절별 변화 초기화
+    function renderSeason(seasonKey) {
+      document.querySelectorAll('#seasonTabs .season-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.season === seasonKey);
+      });
+      const s = SEASON_DATA[seasonKey] || SEASON_DATA.spring;
+      document.getElementById('seasonDetailCard').innerHTML = `
+        <h3 style="margin:0 0 6px; font-size:20px; color:var(--primary);">${s.title}</h3>
+        <p style="margin:0; font-size:14px; color:var(--ink-muted);">${s.summary}</p>
+        <div class="risk-bars">
+          ${s.risks.map(r => `
+            <div>
+              <div class="risk-row-top">
+                <span>${r.label}</span>
+                <span style="color:${r.color};">${r.pct}% 주의</span>
+              </div>
+              <div class="risk-track">
+                <div class="risk-fill" style="width:${r.pct}%; background:${r.color};"></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="detail-item">
+          <strong>✅ 계절별 현장 체크리스트</strong>
+          <ul style="margin:6px 0 0; padding-left:18px; font-size:14px;">
+            ${s.points.map(p => `<li style="margin-bottom:4px;">${p.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+    }
+
+    // 4. 퀴즈 초기화
+    function initQuiz() {
+      const box = document.getElementById('quizBox');
+      box.innerHTML = QUIZ_DATA.map((item, qIdx) => `
+        <div class="quiz-q" id="quiz-q-${qIdx}">
+          <h4>${item.q}</h4>
+          <div class="quiz-opts">
+            ${item.options.map((opt, oIdx) => `
+              <button type="button" class="quiz-opt-btn" onclick="checkQuiz(${qIdx}, ${oIdx}, this)">${opt}</button>
+            `).join('')}
+          </div>
+          <div class="quiz-exp" id="quiz-exp-${qIdx}">💡 ${item.exp}</div>
+        </div>
+      `).join('');
+    }
+
+    window.checkQuiz = function(qIdx, oIdx, btnEl) {
+      const q = QUIZ_DATA[qIdx];
+      const wrap = document.getElementById(`quiz-q-${qIdx}`);
+      wrap.querySelectorAll('.quiz-opt-btn').forEach((b, idx) => {
+        b.classList.remove('correct', 'wrong');
+        if (idx === q.answer) b.classList.add('correct');
+        else if (idx === oIdx) b.classList.add('wrong');
+      });
+      document.getElementById(`quiz-exp-${qIdx}`).classList.add('show');
+    };
+
+    document.querySelectorAll('#classTabBar .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => renderClassTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('#seasonTabs .season-btn').forEach(btn => {
+      btn.addEventListener('click', () => renderSeason(btn.dataset.season));
+    });
+
+    initPorkMap();
+    renderClassTab('origin');
+    renderSeason('summer');
+    initQuiz();
+  </script>
+</body>
+</html>
