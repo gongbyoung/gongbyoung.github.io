@@ -240,7 +240,7 @@
       // 1) 매입방·직원방에 공유된 최신 재고현황 자동 반영
       const stockUpdated = applyAutoStockFromKakao(list);
 
-      // 2) 발주/계근 카톡 필터링 및 반영
+      // 2) 발주/계근 카톡 필터링 및 반영 (매입방·직원방 메시지는 발주 파싱과 분리하여 오탐/중복제외 방지)
       var kstNowWd = new Date(Date.now() + 9 * 3600000).getUTCDay();
       var effectiveDays = daysVal;
       if (daysVal > 0 && daysVal < 4 && (kstNowWd === 0 || kstNowWd === 1 || kstNowWd === 6)) {
@@ -249,6 +249,8 @@
       const cutoff = effectiveDays > 0 ? Date.now() - effectiveDays * 86400000 : 0;
       const filtered = list.filter(function (item) {
         if (!item || !item.message) return false;
+        const room = String(item.room || "");
+        if (/(매입|직원)/.test(room)) return false;
         if (cutoff > 0) {
           const t = Date.parse(item.receivedAt);
           if (!isNaN(t) && t < cutoff) return false;
@@ -258,14 +260,14 @@
 
       const nowStr = new Date().toTimeString().slice(0, 8);
       if (filtered.length === 0) {
-        if (statusEl) statusEl.textContent = "자동 연동 중 · " + nowStr + " (해당 기간 0건)";
+        if (statusEl) statusEl.textContent = "자동 연동 중 · " + nowStr + " (해당 기간 매출방 0건)";
         if (stockUpdated && typeof onFilterCriteriaChange === "function") {
           onFilterCriteriaChange(true);
         }
         return;
       }
 
-      const sig = daysVal + "|" + filtered.length + "|" + (filtered[0].id || "") + "|" + (filtered[filtered.length - 1].id || "");
+      const sig = daysVal + "|" + filtered.map(function (x) { return (x.id || "") + "@" + (x.receivedAt || ""); }).join(",");
       if (isSilentAuto && sig === lastPayloadSignature && allChatItems.length > 0 && !stockUpdated) {
         if (statusEl) statusEl.textContent = "✅ 최신 유지 중 · " + nowStr + " (" + filtered.length + "건)";
         return;

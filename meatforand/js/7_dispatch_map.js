@@ -382,6 +382,147 @@ function toggleAddressDrawer(drawerId, lat, lng, label) {
     }
 }
 
+let selectedDispatchClient = null;
+let showOnlyUnassignedDest = false;
+
+function getShortVehicleLabel(idx) {
+    const raw = String(vehicleNames[idx] || `${idx + 1}호차`).trim();
+    const firstWord = raw.split(/[\s(/·\-]/)[0] || `${idx + 1}호차`;
+    return `${idx + 1}·${firstWord.slice(0, 4)}`;
+}
+
+function updateDispatchSelectionUI() {
+    const hintEl = document.getElementById('dispatchSelectedHint');
+    const cancelBtn = document.getElementById('btnCancelDispatchSelect');
+    const slotsWrap = document.getElementById('dispatchDockSlots');
+
+    if (hintEl) {
+        if (selectedDispatchClient) {
+            hintEl.classList.add('has-selection');
+            hintEl.innerHTML = `✅ <span>[${escapeHtml(selectedDispatchClient)}]</span> 선택됨 → 넣을 차량 버튼을 누르세요`;
+        } else {
+            hintEl.classList.remove('has-selection');
+            hintEl.innerHTML = `<span>👆 아래 작은 거래처 카드를 선택(또는 드래그)한 뒤 차량을 누르세요</span>`;
+        }
+    }
+    if (cancelBtn) {
+        cancelBtn.style.display = selectedDispatchClient ? 'inline-block' : 'none';
+    }
+    if (slotsWrap) {
+        slotsWrap.querySelectorAll('.dock-slot-btn').forEach(btn => {
+            btn.classList.toggle('ready-target', Boolean(selectedDispatchClient));
+        });
+    }
+    document.querySelectorAll('.dest-chip-card, .driver-client-row[data-client]').forEach(el => {
+        const c = el.getAttribute('data-client');
+        el.classList.toggle('is-selected', Boolean(selectedDispatchClient && c === selectedDispatchClient));
+    });
+}
+
+function selectDispatchClient(clientName) {
+    if (!clientName) return;
+    selectedDispatchClient = (selectedDispatchClient === clientName) ? null : clientName;
+    updateDispatchSelectionUI();
+}
+
+function clearDispatchSelection() {
+    selectedDispatchClient = null;
+    updateDispatchSelectionUI();
+}
+
+function toggleUnassignedOnlyFilter() {
+    showOnlyUnassignedDest = !showOnlyUnassignedDest;
+    const btn = document.getElementById('btnFilterUnassigned');
+    if (btn) btn.classList.toggle('active', showOnlyUnassignedDest);
+    renderDispatchPage();
+}
+
+function assignSelectedOrFilter(vCode) {
+    if (selectedDispatchClient) {
+        const targetClient = selectedDispatchClient;
+        selectedDispatchClient = null;
+        assignVehicle(targetClient, vCode);
+        return;
+    }
+    // 선택된 카드가 없을 때 차량 슬롯을 누르면 지도를 해당 차량으로 맞춰줌
+    const mapSel = document.getElementById('mapVehicleFilter');
+    if (mapSel && (vCode.startsWith('V') || vCode === 'ALL')) {
+        mapSel.value = vCode.startsWith('V') ? vCode : 'ALL';
+        refreshVworldMapMarkers();
+    }
+}
+
+function bindDispatchDropZone(el, vCode) {
+    if (!el) return;
+    el.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        el.classList.add('drop-hover');
+    });
+    el.addEventListener('dragleave', () => {
+        el.classList.remove('drop-hover');
+    });
+    el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.classList.remove('drop-hover');
+        const clientName = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+        if (clientName) {
+            selectedDispatchClient = null;
+            assignVehicle(clientName, vCode);
+        }
+    });
+}
+
+function renderDispatchStickyDock(destinations) {
+    const slotsWrap = document.getElementById('dispatchDockSlots');
+    if (!slotsWrap) return;
+    slotsWrap.innerHTML = '';
+
+    for (let i = 0; i < 6; i++) {
+        const vCode = `V${i}`;
+        const vColor = VEHICLE_COLORS[i];
+        const vStops = destinations.filter(d => (dispatchMap[d.clientName] || 'UNASSIGNED') === vCode);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dock-slot-btn' + (selectedDispatchClient ? ' ready-target' : '');
+        btn.style.borderTop = `3px solid ${vColor}`;
+        btn.title = `${vehicleNames[i]}에 배차 (${vStops.length}곳)`;
+        btn.innerHTML = `
+            <span class="dock-slot-name" style="color:${vColor};">${escapeHtml(getShortVehicleLabel(i))}</span>
+            <span class="dock-slot-cnt">${vStops.length}곳</span>
+        `;
+        btn.addEventListener('click', () => assignSelectedOrFilter(vCode));
+        bindDispatchDropZone(btn, vCode);
+        slotsWrap.appendChild(btn);
+    }
+
+    const pickupCnt = destinations.filter(d => (dispatchMap[d.clientName] || 'UNASSIGNED') === 'PICKUP').length;
+    const pickupBtn = document.createElement('button');
+    pickupBtn.type = 'button';
+    pickupBtn.className = 'dock-slot-btn' + (selectedDispatchClient ? ' ready-target' : '');
+    pickupBtn.style.borderTop = '3px solid #374151';
+    pickupBtn.innerHTML = `
+        <span class="dock-slot-name" style="color:#374151;">📦방문</span>
+        <span class="dock-slot-cnt">${pickupCnt}곳</span>
+    `;
+    pickupBtn.addEventListener('click', () => assignSelectedOrFilter('PICKUP'));
+    bindDispatchDropZone(pickupBtn, 'PICKUP');
+    slotsWrap.appendChild(pickupBtn);
+
+    const unassignedCnt = destinations.filter(d => (dispatchMap[d.clientName] || 'UNASSIGNED') === 'UNASSIGNED').length;
+    const unBtn = document.createElement('button');
+    unBtn.type = 'button';
+    unBtn.className = 'dock-slot-btn' + (selectedDispatchClient ? ' ready-target' : '');
+    unBtn.style.borderTop = '3px solid #dc2626';
+    unBtn.innerHTML = `
+        <span class="dock-slot-name" style="color:#dc2626;">⏸미배차</span>
+        <span class="dock-slot-cnt">${unassignedCnt}곳</span>
+    `;
+    unBtn.addEventListener('click', () => assignSelectedOrFilter('UNASSIGNED'));
+    bindDispatchDropZone(unBtn, 'UNASSIGNED');
+    slotsWrap.appendChild(unBtn);
+}
+
 function renderDispatchPage() {
     const destinations = getAggregatedDeliveryDestinations();
     const driverGrid = document.getElementById('driverSixColGrid');
@@ -390,10 +531,16 @@ function renderDispatchPage() {
     const allCountInfo = document.getElementById('allDestCountInfo');
     if (!driverGrid || !allDestGrid) return;
 
+    if (selectedDispatchClient && !destinations.some(d => d.clientName === selectedDispatchClient)) {
+        selectedDispatchClient = null;
+    }
+
+    renderDispatchStickyDock(destinations);
+
     driverGrid.innerHTML = '';
     allDestGrid.innerHTML = '';
 
-    // 1. 상단: 기사별 배차 거래처 목록 (6열 바둑판: 거래처 이름만 + 옆에 [📍주소] 버튼)
+    // 1. 기사별 배차 거래처 목록 (6열: 드롭 가능 + 헤더 클릭 배정 + 행 클릭/드래그 이동)
     const pickupList = destinations.filter(d => (dispatchMap[d.clientName] || 'UNASSIGNED') === 'PICKUP');
     const unassignedList = destinations.filter(d => (dispatchMap[d.clientName] || 'UNASSIGNED') === 'UNASSIGNED');
     if (pickupBadge) {
@@ -429,7 +576,7 @@ function renderDispatchPage() {
                         <span class="driver-client-name">
                             <b style="color:#0e7490;">#${seq}</b> ❄️ ${escapeHtml(cs.name)}
                         </span>
-                        <button type="button" class="addr-toggle-btn" onclick="toggleAddressDrawer('${drawerId}', ${csCoords.lat}, ${csCoords.lng}, '${escapeHtml(cs.name)}')">📍주소</button>
+                        <button type="button" class="addr-toggle-btn" onclick="event.stopPropagation(); toggleAddressDrawer('${drawerId}', ${csCoords.lat}, ${csCoords.lng}, '${escapeHtml(cs.name)}')">📍</button>
                     </div>
                     <div id="${drawerId}" class="addr-drawer">
                         📍 ${escapeHtml(cs.addr || '주소 미입력')}
@@ -438,18 +585,19 @@ function renderDispatchPage() {
             `;
         });
 
-        // 배차된 거래처 (거래처 이름만 + 옆에 [📍주소] 버튼)
+        // 배차된 거래처 (클릭 시 선택 / 드래그로 다른 호차 이동 가능)
         vStops.forEach((d, sIdx) => {
             seq++;
             const drawerId = `drv_st_${vCode}_${sIdx}`;
             const urgentMark = d.isUrgent ? `<span style="color:#dc2626; font-weight:bold;">⚡</span>` : '';
+            const selClass = (selectedDispatchClient === d.clientName) ? ' is-selected' : '';
             rowsHtml += `
-                <div class="driver-client-row" style="border-left-color:${vColor};">
+                <div class="driver-client-row${selClass}" draggable="true" data-client="${escapeHtml(d.clientName)}" style="border-left-color:${vColor};" onclick="selectDispatchClient('${escapeHtml(d.clientName)}')">
                     <div class="driver-client-main">
                         <span class="driver-client-name">
                             <b style="color:${vColor};">#${seq}</b> ${urgentMark}${escapeHtml(d.clientName)}
                         </span>
-                        <button type="button" class="addr-toggle-btn" onclick="toggleAddressDrawer('${drawerId}', ${d.lat}, ${d.lng}, '${escapeHtml(d.clientName)}')">📍주소</button>
+                        <button type="button" class="addr-toggle-btn" onclick="event.stopPropagation(); toggleAddressDrawer('${drawerId}', ${d.lat}, ${d.lng}, '${escapeHtml(d.clientName)}')">📍</button>
                     </div>
                     <div id="${drawerId}" class="addr-drawer">
                         <div>📍 ${escapeHtml(d.addr || '주소 미등록 (clients.csv 로드 필요)')}</div>
@@ -462,22 +610,39 @@ function renderDispatchPage() {
         });
 
         if (seq === 0) {
-            rowsHtml = `<div style="text-align:center; padding:14px 4px; color:#9ca3af; font-size:10.5px;">배차 없음</div>`;
+            rowsHtml = `<div style="text-align:center; padding:14px 4px; color:#9ca3af; font-size:10.5px;">카드를 끌어오거나 터치해 배차</div>`;
         }
 
         const colCard = document.createElement('div');
         colCard.className = 'driver-col-card';
         colCard.innerHTML = `
-            <div class="driver-col-head" style="background:${vColor};">
+            <div class="driver-col-head" style="background:${vColor};" onclick="assignSelectedOrFilter('${vCode}')">
                 <div class="driver-col-title" title="${escapeHtml(vehicleNames[i])}">${escapeHtml(vehicleNames[i])}</div>
                 <div class="driver-col-stat">${vStops.length}곳${vColdStorages.length > 0 ? `+냉창${vColdStorages.length}` : ''} · 📦${totBox}박/낱${totLoose}</div>
             </div>
             <div class="driver-col-body">${rowsHtml}</div>
         `;
+        bindDispatchDropZone(colCard, vCode);
+
+        // 차량 안의 거래처 행도 드래그 가능하게 바인딩
+        colCard.querySelectorAll('.driver-client-row[draggable="true"]').forEach(rowEl => {
+            rowEl.addEventListener('dragstart', (e) => {
+                const cName = rowEl.getAttribute('data-client') || '';
+                if (e.dataTransfer) {
+                    e.dataTransfer.setData('text/plain', cName);
+                    e.dataTransfer.effectAllowed = 'move';
+                }
+                rowEl.classList.add('is-dragging');
+            });
+            rowEl.addEventListener('dragend', () => {
+                rowEl.classList.remove('is-dragging');
+            });
+        });
+
         driverGrid.appendChild(colCard);
     }
 
-    // 2. 하단: 전체 배송처별 기사 배정 (6열 바둑판 + 3가지 정렬: 가나다순 / 시점부터 먼거리순 / 품목많은 순)
+    // 2. 작은 배송처 이름 카드 목록 (번호 버튼 제거 → 터치 선택 배차 + PC 드래그앤드롭)
     const btnName = document.getElementById('btnSortName');
     const btnDist = document.getElementById('btnSortDist');
     const btnItems = document.getElementById('btnSortItems');
@@ -485,7 +650,10 @@ function renderDispatchPage() {
     if (btnDist) btnDist.classList.toggle('active', dispatchSortMode === 'distance');
     if (btnItems) btnItems.classList.toggle('active', dispatchSortMode === 'items');
 
-    const sortedAll = [...destinations];
+    let sortedAll = [...destinations];
+    if (showOnlyUnassignedDest) {
+        sortedAll = sortedAll.filter(d => (dispatchMap[d.clientName] || 'UNASSIGNED') === 'UNASSIGNED');
+    }
     if (dispatchSortMode === 'name') {
         sortedAll.sort((a, b) => a.clientName.localeCompare(b.clientName, 'ko'));
     } else if (dispatchSortMode === 'distance') {
@@ -499,54 +667,64 @@ function renderDispatchPage() {
     }
 
     if (allCountInfo) {
-        allCountInfo.innerText = `(총 ${sortedAll.length}곳 · 1~6호차 버튼 클릭 즉시 배정)`;
+        allCountInfo.innerText = `(표시 ${sortedAll.length}곳 / 전체 ${destinations.length}곳 · 터치 선택 또는 드래그)`;
     }
 
     if (sortedAll.length === 0) {
-        allDestGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:20px; color:#888; background:#fff; border-radius:8px; border:1px solid var(--border);">조건에 해당하는 당일 배송처가 없습니다.</div>`;
+        allDestGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:18px; color:#64748b; background:#fff; border-radius:8px; border:1px solid var(--border);">${showOnlyUnassignedDest ? '✅ 모든 거래처 배차가 완료되었습니다!' : '조건에 해당하는 당일 배송처가 없습니다.'}</div>`;
     } else {
         sortedAll.forEach((d, idx) => {
             const curVal = dispatchMap[d.clientName] || 'UNASSIGNED';
             const drawerId = `all_dest_addr_${idx}`;
-            let topColor = '#64748b';
+            let leftColor = '#dc2626';
+            let badgeText = '미배';
             if (curVal.startsWith('V')) {
                 const vIdx = parseInt(curVal.substring(1), 10);
-                topColor = VEHICLE_COLORS[vIdx] || '#1f4e79';
+                leftColor = VEHICLE_COLORS[vIdx] || '#1f4e79';
+                badgeText = `${vIdx + 1}호`;
             } else if (curVal === 'PICKUP') {
-                topColor = '#374151';
+                leftColor = '#374151';
+                badgeText = '방문';
             }
-
-            let quickBtnsHtml = '';
-            for (let v = 0; v < 6; v++) {
-                const code = `V${v}`;
-                const isAct = curVal === code ? 'active' : '';
-                quickBtnsHtml += `<button type="button" class="qv-btn ${isAct}" onclick="assignVehicle('${escapeHtml(d.clientName)}', '${code}')" title="${escapeHtml(vehicleNames[v])}">${v + 1}</button>`;
-            }
-            quickBtnsHtml += `<button type="button" class="qv-btn pickup ${curVal === 'PICKUP' ? 'active' : ''}" onclick="assignVehicle('${escapeHtml(d.clientName)}', 'PICKUP')" title="직접방문/택배">방문</button>`;
 
             const card = document.createElement('div');
-            card.className = 'dest-assign-card';
-            card.style.borderTopColor = topColor;
+            card.className = 'dest-chip-card' + (selectedDispatchClient === d.clientName ? ' is-selected' : '');
+            card.draggable = true;
+            card.setAttribute('data-client', d.clientName);
+            card.style.borderLeftColor = leftColor;
             card.innerHTML = `
-                <div class="dest-assign-top">
-                    <span class="dest-assign-title">${escapeHtml(d.clientName)}</span>
-                    <button type="button" class="addr-toggle-btn" onclick="toggleAddressDrawer('${drawerId}', ${d.lat}, ${d.lng}, '${escapeHtml(d.clientName)}')">📍주소</button>
+                <div class="dest-chip-top">
+                    <span class="dest-chip-name" title="${escapeHtml(d.clientName)}">${escapeHtml(d.clientName)}</span>
+                    <span class="dest-chip-badge" style="background:${leftColor};">${badgeText}</span>
                 </div>
-                <div class="dest-assign-meta">
-                    <span>📏 <b>${d.distKm.toFixed(1)}km</b></span>
-                    <span>📦<b>${d.totalBoxes}박</b>/낱<b>${d.totalLoose}</b> (${d.itemCount}품목)</span>
+                <div class="dest-chip-sub">
+                    <span>${d.distKm.toFixed(0)}km · ${d.totalBoxes}박</span>
+                    <button type="button" class="dest-chip-addr-btn" onclick="event.stopPropagation(); toggleAddressDrawer('${drawerId}', ${d.lat}, ${d.lng}, '${escapeHtml(d.clientName)}')">📍</button>
                 </div>
                 <div id="${drawerId}" class="addr-drawer">
                     <div>📍 ${escapeHtml(d.addr || '주소 미등록')}</div>
                     ${d.phone ? `<div>📞 ${escapeHtml(d.phone)}</div>` : ''}
                     ${d.note ? `<div style="color:#b45309; font-weight:bold;">🔑 ${escapeHtml(d.note)}</div>` : ''}
                 </div>
-                <div class="quick-v-btns">${quickBtnsHtml}</div>
             `;
+
+            card.addEventListener('click', () => selectDispatchClient(d.clientName));
+            card.addEventListener('dragstart', (e) => {
+                if (e.dataTransfer) {
+                    e.dataTransfer.setData('text/plain', d.clientName);
+                    e.dataTransfer.effectAllowed = 'move';
+                }
+                card.classList.add('is-dragging');
+            });
+            card.addEventListener('dragend', () => {
+                card.classList.remove('is-dragging');
+            });
+
             allDestGrid.appendChild(card);
         });
     }
 
+    updateDispatchSelectionUI();
     refreshVworldMapMarkers(destinations);
 }
 
@@ -820,4 +998,8 @@ window.initVworldMap = initVworldMap;
 window.toggleVworldSatellite = toggleVworldSatellite;
 window.toggleMapCollapse = toggleMapCollapse;
 window.refreshVworldMapMarkers = refreshVworldMapMarkers;
+window.selectDispatchClient = selectDispatchClient;
+window.clearDispatchSelection = clearDispatchSelection;
+window.toggleUnassignedOnlyFilter = toggleUnassignedOnlyFilter;
+window.assignSelectedOrFilter = assignSelectedOrFilter;
 window.geocodeMissingDestinations = geocodeMissingDestinations;

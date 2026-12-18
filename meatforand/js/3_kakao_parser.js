@@ -238,7 +238,7 @@ function matchClientFromText(text) {
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
     if (lines.length === 0) return { matched: false, clientName: "미확인", officialName: "미확인", clientObj: null };
 
-    const candidateLines = lines.slice(0, 2);
+    const candidateLines = lines.slice(0, 4);
     const sortedPairs = getSortedAliasPairs();
 
     for (const rawLine of candidateLines) {
@@ -547,14 +547,22 @@ function classifyChatItem(item) {
     item.displayContent = txt;
     item.mergedAddCount = 0;
 
-    const ignoreKw = [
-        '사진', '삭제되었습니다', '재고현황', '발주체크', '분류전', '입금', '반품장',
-        '여기까지', '팩스 보냈습니다', '코드 잡았습니다', '원가내역',
+    const strictIgnoreKw = [
+        '삭제되었습니다', '재고현황', '발주체크', '반품장',
+        '팩스 보냈습니다', '코드 잡았습니다', '원가내역',
         '자동차검사', '타이어', '어떤거 주문하신걸까요', '어떤걸로 할까요', '기존 재고 늑간',
         '정정 해두었습니다', '정정취소됨', '복사해서 했었는데', '그냥 박스로주시죠', '인사요',
-        '참고바랍니다', '출고하면 없으니', '상호 바뀐거 수정', '상호변경'
+        '상호 바뀐거 수정', '상호변경'
     ];
-    if (ignoreKw.some(k => txt.includes(k))) {
+    if (/^(?:사진|사진\s*\d+장|이모티콘|동영상)$/.test(txt) || strictIgnoreKw.some(k => txt.includes(k))) {
+        item.type = '기타';
+        item.baseType = '기타';
+        return;
+    }
+
+    const softIgnoreKw = ['사진', '분류전', '입금', '여기까지', '참고바랍니다', '출고하면 없으니'];
+    const hasMeatAndQty = MEAT_ANY_REGEX.test(txt) && /\d/.test(txt);
+    if (!hasMeatAndQty && softIgnoreKw.some(k => txt.includes(k))) {
         item.type = '기타';
         item.baseType = '기타';
         return;

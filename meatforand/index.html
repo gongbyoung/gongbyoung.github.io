@@ -471,30 +471,40 @@
         .cs-slot-addr { width: 100%; padding: 2px 5px; font-size: 10px !important; color: #4b5563; }
 
         .driver-six-col-grid {
-            display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin-bottom: 10px; align-items: start;
+            display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 10px; align-items: start;
         }
         .driver-col-card {
             background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px;
             overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.04); min-width: 0;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+        }
+        .driver-col-card.drop-hover {
+            border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25); transform: translateY(-1px);
         }
         .driver-col-head {
             background: var(--primary); color: #fff; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px;
+            cursor: pointer; user-select: none;
         }
+        .driver-col-head:hover { filter: brightness(1.08); }
         .driver-col-title { font-size: 11.5px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .driver-col-stat { font-size: 10px; color: #fde68a; font-weight: bold; }
         .driver-col-body {
-            padding: 5px; display: flex; flex-direction: column; gap: 4px; background: #f8fafc; min-height: 60px;
+            padding: 4px; display: flex; flex-direction: column; gap: 3px; background: #f8fafc; min-height: 54px;
         }
         .driver-client-row {
             background: #ffffff; border: 1px solid #e2e8f0; border-left: 3px solid var(--primary);
-            border-radius: 5px; padding: 4px 6px; font-size: 11px;
+            border-radius: 5px; padding: 3px 5px; font-size: 11px; cursor: pointer;
+            transition: background-color 0.12s ease, box-shadow 0.12s ease;
         }
-        .driver-client-row.is-cold { background: #ecfeff; border-color: #67e8f9; border-left-color: #0891b2; }
+        .driver-client-row.is-selected {
+            background: #fef9c3; border-color: #eab308; box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.35);
+        }
+        .driver-client-row.is-cold { background: #ecfeff; border-color: #67e8f9; border-left-color: #0891b2; cursor: default; }
         .driver-client-main { display: flex; justify-content: space-between; align-items: center; gap: 3px; }
         .driver-client-name { font-weight: bold; color: #111827; word-break: keep-all; flex: 1; min-width: 0; }
         .addr-toggle-btn {
             border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8;
-            border-radius: 4px; padding: 1px 5px; font-size: 9.5px; font-weight: bold;
+            border-radius: 4px; padding: 1px 4px; font-size: 9.5px; font-weight: bold;
             cursor: pointer; white-space: nowrap; flex-shrink: 0;
         }
         .addr-toggle-btn:hover { background: #dbeafe; }
@@ -503,6 +513,52 @@
             font-size: 10px; color: #374151; line-height: 1.35; word-break: break-all;
         }
         .addr-drawer.open { display: block; }
+
+        /* 상단 고정 컴팩트 차량 배정 바 (스크롤해도 항상 보임) */
+        .dispatch-sticky-dock {
+            position: sticky; top: 4px; z-index: 45;
+            background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+            border: 2px solid #2563eb; border-radius: 10px;
+            padding: 7px 9px; margin-bottom: 8px;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+        }
+        .dispatch-dock-top {
+            display: flex; justify-content: space-between; align-items: center; gap: 6px;
+            margin-bottom: 6px; flex-wrap: wrap;
+        }
+        .dispatch-selected-hint {
+            font-size: 12px; font-weight: 800; color: #1e293b;
+            display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+        }
+        .dispatch-selected-hint.has-selection { color: #b45309; }
+        .dispatch-dock-slots {
+            display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px;
+        }
+        .dock-slot-btn {
+            border: 1.5px solid #cbd5e1; background: #f8fafc; color: #0f172a;
+            border-radius: 7px; padding: 5px 4px; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 1px; min-width: 0; transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+            user-select: none;
+        }
+        .dock-slot-btn:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+        .dock-slot-btn.ready-target {
+            border-color: #f59e0b; background: #fffbeb;
+            animation: pulseDockTarget 1.4s infinite;
+        }
+        .dock-slot-btn.drop-hover {
+            border-color: #2563eb; background: #dbeafe; transform: scale(1.04);
+        }
+        @keyframes pulseDockTarget {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+            50% { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.12); }
+        }
+        .dock-slot-name {
+            font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+        }
+        .dock-slot-cnt {
+            font-size: 10px; font-weight: 700; opacity: 0.85;
+        }
 
         .map-section-box {
             border: 1.5px solid #93c5fd; border-radius: 8px; overflow: hidden; margin-bottom: 12px; background: #fff;
@@ -525,23 +581,38 @@
             padding: 4px 9px; border-radius: 5px; font-size: 11px; font-weight: bold; cursor: pointer;
         }
         .sort-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
-        .all-dest-six-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
-        .dest-assign-card {
-            background: #ffffff; border: 1px solid #cbd5e1; border-top: 3px solid #64748b;
-            border-radius: 7px; padding: 6px 8px; display: flex; flex-direction: column;
-            justify-content: space-between; gap: 4px; min-width: 0;
+        .all-dest-six-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin-bottom: 12px; }
+        .dest-chip-card {
+            background: #ffffff; border: 1.5px solid #cbd5e1; border-left: 4px solid #64748b;
+            border-radius: 7px; padding: 6px 7px; display: flex; flex-direction: column;
+            gap: 3px; min-width: 0; cursor: pointer; user-select: none;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
         }
-        .dest-assign-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 3px; }
-        .dest-assign-title { font-size: 12px; font-weight: bold; color: #111827; word-break: keep-all; }
-        .dest-assign-meta { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: #4b5563; gap: 3px; }
-        .quick-v-btns { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-top: 2px; }
-        .qv-btn {
-            border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
-            padding: 3px 0; font-size: 10px; font-weight: bold; border-radius: 4px; cursor: pointer; text-align: center;
+        .dest-chip-card:hover { background: #f8fafc; border-color: #94a3b8; }
+        .dest-chip-card.is-selected {
+            background: #fef9c3; border-color: #eab308 !important;
+            box-shadow: 0 0 0 2.5px rgba(234, 179, 8, 0.45); transform: translateY(-1px);
         }
-        .qv-btn:hover { background: #e2e8f0; }
-        .qv-btn.active { background: var(--accent); color: #ffffff; border-color: #065f46; }
-        .qv-btn.active.pickup { background: #374151; color: #ffffff; border-color: #1f2937; }
+        .dest-chip-card.is-dragging { opacity: 0.45; }
+        .dest-chip-top {
+            display: flex; justify-content: space-between; align-items: center; gap: 3px; min-width: 0;
+        }
+        .dest-chip-name {
+            font-size: 12px; font-weight: 800; color: #111827;
+            word-break: keep-all; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;
+        }
+        .dest-chip-badge {
+            font-size: 9.5px; font-weight: 800; color: #fff; background: #64748b;
+            padding: 1px 5px; border-radius: 999px; flex-shrink: 0; white-space: nowrap;
+        }
+        .dest-chip-sub {
+            display: flex; justify-content: space-between; align-items: center; gap: 3px;
+            font-size: 10px; color: #475569;
+        }
+        .dest-chip-addr-btn {
+            border: 1px solid #cbd5e1; background: #f1f5f9; color: #334155;
+            border-radius: 4px; padding: 0 4px; font-size: 9.5px; font-weight: 700; cursor: pointer;
+        }
 
 
         .weigh-verify-box {
@@ -674,19 +745,21 @@
         /* 디바이스별 반응형 */
         body.ui-desktop .app-container { max-width: 100%; }
         body.ui-desktop .order-tile-grid,
-        body.ui-desktop .driver-six-col-grid,
-        body.ui-desktop .all-dest-six-grid { grid-template-columns: repeat(6, 1fr); }
+        body.ui-desktop .driver-six-col-grid { grid-template-columns: repeat(6, 1fr); }
+        body.ui-desktop .all-dest-six-grid { grid-template-columns: repeat(8, 1fr); }
         @media (max-width: 1280px) {
             body.ui-desktop .order-tile-grid,
-            body.ui-desktop .all-dest-six-grid { grid-template-columns: repeat(4, 1fr); }
+            body.ui-desktop .all-dest-six-grid { grid-template-columns: repeat(5, 1fr); }
             body.ui-desktop .driver-six-col-grid { grid-template-columns: repeat(3, 1fr); }
+            body.ui-desktop .dispatch-dock-slots { grid-template-columns: repeat(4, 1fr); }
         }
         body.ui-tablet { background-color: #dde4ec; padding: 8px; }
         body.ui-tablet .app-container { max-width: 1024px; border: 2px solid #94a3b8; }
         body.ui-tablet .app-header { flex-wrap: wrap; }
         body.ui-tablet .order-tile-grid,
-        body.ui-tablet .driver-six-col-grid,
-        body.ui-tablet .all-dest-six-grid { grid-template-columns: repeat(3, 1fr); }
+        body.ui-tablet .driver-six-col-grid { grid-template-columns: repeat(3, 1fr); }
+        body.ui-tablet .all-dest-six-grid,
+        body.ui-tablet .dispatch-dock-slots { grid-template-columns: repeat(4, 1fr); }
         body.ui-tablet .warehouse-three-zone-grid { grid-template-columns: repeat(2, 1fr); }
         body.ui-tablet .vehicle-config-grid { grid-template-columns: repeat(3, 1fr); }
         body.ui-tablet .cold-storage-grid { grid-template-columns: repeat(2, 1fr); }
@@ -698,10 +771,11 @@
         body.ui-mobile .header-left-group,
         body.ui-mobile .header-right-group { width: 100%; flex-wrap: wrap; justify-content: space-between; }
         body.ui-mobile .order-tile-grid,
-        body.ui-mobile .driver-six-col-grid,
-        body.ui-mobile .all-dest-six-grid,
         body.ui-mobile .warehouse-three-zone-grid,
         body.ui-mobile .cold-storage-grid { grid-template-columns: 1fr; }
+        body.ui-mobile .driver-six-col-grid { grid-template-columns: repeat(2, 1fr); }
+        body.ui-mobile .all-dest-six-grid { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+        body.ui-mobile .dispatch-dock-slots { grid-template-columns: repeat(4, 1fr); gap: 4px; }
         body.ui-mobile .vehicle-config-grid { grid-template-columns: repeat(2, 1fr); }
 
         @media print {
@@ -2097,8 +2171,36 @@
             </div>
         </div>
 
+        <!-- 상단 고정 컴팩트 차량 배정 바 (스크롤해도 항상 보임: 카드 선택 후 차량 터치 / PC 드래그앤드롭) -->
+        <div id="dispatchStickyDock" class="dispatch-sticky-dock">
+            <div class="dispatch-dock-top">
+                <div id="dispatchSelectedHint" class="dispatch-selected-hint">
+                    <span>👆 아래 작은 배송지 카드를 선택(또는 드래그)한 뒤 차량을 누르세요</span>
+                </div>
+                <div class="filter-group">
+                    <button type="button" id="btnFilterUnassigned" class="sort-btn" onclick="toggleUnassignedOnlyFilter()">⚠️ 미배차만</button>
+                    <button type="button" id="btnCancelDispatchSelect" class="sort-btn" style="display:none; background:#fee2e2; color:#b91c1c; border-color:#fca5a5;" onclick="clearDispatchSelection()">✕ 선택해제</button>
+                </div>
+            </div>
+            <div id="dispatchDockSlots" class="dispatch-dock-slots"></div>
+        </div>
+
+        <div class="all-dest-header">
+            <div>
+                <b style="color:var(--primary); font-size:13.5px;">🏷️ 배송처 이름 카드</b>
+                <span id="allDestCountInfo" style="font-size:11.5px; color:#4b5563; margin-left:6px;"></span>
+            </div>
+            <div class="sort-btn-group">
+                <span style="font-size:11px; font-weight:bold; color:#475569; align-self:center; margin-right:3px;">정렬:</span>
+                <button type="button" id="btnSortName" class="sort-btn active" onclick="setDispatchSortMode('name')">🔤 가나다</button>
+                <button type="button" id="btnSortDist" class="sort-btn" onclick="setDispatchSortMode('distance')">📏 먼거리</button>
+                <button type="button" id="btnSortItems" class="sort-btn" onclick="setDispatchSortMode('items')">📦 품목순</button>
+            </div>
+        </div>
+        <div id="allDestSixGrid" class="all-dest-six-grid"></div>
+
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
-            <b style="color:var(--primary); font-size:13.5px;">📋 기사별 배차 거래처 목록 (6열 한눈에 보기)</b>
+            <b style="color:var(--primary); font-size:13.5px;">📋 기사별 배차 거래처 목록 (드롭/터치 배정 가능)</b>
             <span id="pickupSummaryBadge" style="font-size:11px; color:#374151; font-weight:bold;"></span>
         </div>
         <div id="driverSixColGrid" class="driver-six-col-grid"></div>
@@ -2126,20 +2228,6 @@
             </div>
             <div id="vworldMapCanvas"></div>
         </div>
-
-        <div class="all-dest-header">
-            <div>
-                <b style="color:var(--primary); font-size:13.5px;">🏢 전체 배송처별 기사 배정 (6열 작업판)</b>
-                <span id="allDestCountInfo" style="font-size:11.5px; color:#4b5563; margin-left:6px;"></span>
-            </div>
-            <div class="sort-btn-group">
-                <span style="font-size:11px; font-weight:bold; color:#475569; align-self:center; margin-right:3px;">정렬:</span>
-                <button type="button" id="btnSortName" class="sort-btn active" onclick="setDispatchSortMode('name')">🔤 가나다순</button>
-                <button type="button" id="btnSortDist" class="sort-btn" onclick="setDispatchSortMode('distance')">📏 시점부터 먼거리순</button>
-                <button type="button" id="btnSortItems" class="sort-btn" onclick="setDispatchSortMode('items')">📦 품목많은 순</button>
-            </div>
-        </div>
-        <div id="allDestSixGrid" class="all-dest-six-grid"></div>
     </div>
 </div>
 
@@ -2375,15 +2463,15 @@
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
-<script src="js/1_state_utils.js?v=20261201t"></script>
-<script src="js/2_auth_admin.js?v=20261201t"></script>
-<script src="js/3_kakao_parser.js?v=20261201t"></script>
-<script src="js/4_orders_loose.js?v=20261201t"></script>
-<script src="js/5_stock_barcode.js?v=20261201t"></script>
-<script src="js/6_excel_stock_page.js?v=20261201t"></script>
-<script src="js/7_dispatch_map.js?v=20261201t"></script>
-<script src="js/8_bgm_nav_init.js?v=20261201t"></script>
-<script src="js/9_kakao_github_sync.js?v=20261201t"></script>
+<script src="js/1_state_utils.js?v=20261219a"></script>
+<script src="js/2_auth_admin.js?v=20261219a"></script>
+<script src="js/3_kakao_parser.js?v=20261219a"></script>
+<script src="js/4_orders_loose.js?v=20261219a"></script>
+<script src="js/5_stock_barcode.js?v=20261219a"></script>
+<script src="js/6_excel_stock_page.js?v=20261219a"></script>
+<script src="js/7_dispatch_map.js?v=20261219a"></script>
+<script src="js/8_bgm_nav_init.js?v=20261219a"></script>
+<script src="js/9_kakao_github_sync.js?v=20261219a"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');
