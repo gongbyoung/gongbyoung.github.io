@@ -59,7 +59,16 @@ function upsertClientRecord(rec) {
             name: rec.name,
             ceo: rec.ceo || clientDB[idx].ceo || '',
             phone: rec.phone || clientDB[idx].phone || '',
-            addr: rec.addr |function processClientRowsArray(rows, isSilentAutoLoad) {
+            addr: rec.addr || clientDB[idx].addr || '',
+            alias: mergedAliases,
+            note: rec.note || clientDB[idx].note || ''
+        };
+    } else {
+        clientDB.push(rec);
+    }
+}
+
+function processClientRowsArray(rows, isSilentAutoLoad) {
     if (!Array.isArray(rows) || rows.length < 2) return;
     cleanedCsvRowsForExport = [];
     let addedCount = 0;
@@ -78,7 +87,6 @@ function upsertClientRecord(rec) {
             const col0 = r[0] || '';
             const col1 = r[1] || '';
 
-            // 메인 거래처 행은 col0에 숫자 코드가 있고 col1에 상호명이 있음
             if (/^\d+$/.test(col0) && col1) {
                 const rawName = col1;
                 const nextRow = (i + 1 < rows.length && Array.isArray(rows[i + 1]))
@@ -88,7 +96,6 @@ function upsertClientRecord(rec) {
                     ? rows[i + 2].map(v => String(v ?? '').trim())
                     : [];
 
-                // 다음 행이 보조행(col0이 비어있고 col2/col5 등에 값이 있는 경우)이면 참고사항/담당자 추출
                 let subRow = [];
                 let advance = 1;
                 if (nextRow.length > 0 && !nextRow[0] && !nextRow[1] && nextRow.some(Boolean)) {
@@ -204,15 +211,6 @@ function loadClientWorkbookFile(file) {
         }
     };
     reader.readAsArrayBuffer(file);
-}
-
-{
-            item.idx = idx;
-            classifyChatItem(item);
-        });
-        inferDeliveryDatesForAllItems();
-        onFilterCriteriaChange(isSilentAutoLoad);
-    }
 }
 
 function exportCleanedClientsCsv() {
