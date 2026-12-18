@@ -70,7 +70,10 @@ function getOrderStableKey(item) {
 function setOrderPrevDay(itemIdx) {
     const item = allChatItems[itemIdx];
     if (!item) return;
-    const prevDay = addDaysToDateStr(item.dateFull, -1);
+    const baseDate = item.targetDeliveryDate || item.dateFull;
+    const prevDay = typeof getPrevBusinessDay === 'function'
+        ? getPrevBusinessDay(baseDate)
+        : addDaysToDateStr(baseDate, -1);
     const key = getOrderStableKey(item);
     manualDelivMap[key] = prevDay;
     try { localStorage.setItem('mf_manual_deliv_dates', JSON.stringify(manualDelivMap)); } catch (e) {}
@@ -260,7 +263,9 @@ function getFilteredOrderList(forceOnlyOrder = false) {
 
         if (mode === 'smart') {
             if (item.type === '발주') {
-                return item.targetDeliveryDate === targetDateStr;
+                if (item.targetDeliveryDate === targetDateStr) return true;
+                if (!item.isManualDeliv && item.isDualDayWindow && item.dualDayNext === targetDateStr) return true;
+                return false;
             } else {
                 return item.dateFull === targetDateStr;
             }
@@ -378,7 +383,8 @@ function renderOrdersTable() {
         const extraCls = item.isManualDeliv ? 'manual' : (isNextDay ? 'next-day' : '');
         const iconText = isNextDay ? '⏭익' : '🚚당';
         const tipText = `납품일: ${item.delivShort} (${item.delivReason}) — 클릭하면 당일(${item.dateShort}) ↔ 익일 전환`;
-        const prevDayStr = addDaysToDateStr(item.dateFull, -1);
+        const prevDayStr = typeof getPrevBusinessDay === 'function' ? getPrevBusinessDay(item.targetDeliveryDate || item.dateFull) : addDaysToDateStr(item.dateFull, -1);
+        const dualTag = (!item.isManualDeliv && item.isDualDayWindow) ? `<span class="badge" style="background:#0284c7; font-size:9px; margin-left:2px;">10~12시</span>` : '';
         delivIconHtml = `
             <span style="display:inline-flex; align-items:center; gap:2px; flex-shrink:0;">
                 <button type="button" class="deliv-icon-btn ${extraCls}" onclick="toggleItemDeliveryDate(${item.idx})" title="${escapeHtml(tipText)}">${iconText}</button>
@@ -393,7 +399,7 @@ function renderOrdersTable() {
         card.innerHTML = `
             <div class="order-tile-head">
                 <span class="order-tile-dt">${escapeHtml(item.dateShort)} ${escapeHtml(item.timeStr)}</span>
-                <span class="order-tile-client" title="${escapeHtml(item.clientName)}">${escapeHtml(item.clientName)}${splitTag}${mergedTag}${nonOrderTag}</span>
+                <span class="order-tile-client" title="${escapeHtml(item.clientName)}">${escapeHtml(item.clientName)}${splitTag}${mergedTag}${dualTag}${nonOrderTag}</span>
                 ${delivIconHtml}
                 <span class="order-tile-sender">${escapeHtml(shortSender)}</span>
             </div>

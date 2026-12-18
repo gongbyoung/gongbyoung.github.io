@@ -4,6 +4,11 @@
 function loadClientCsvFile(event) {
     const file = event.target.files[0];
     if (!file) return;
+    const lower = String(file.name || '').toLowerCase();
+    if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
+        loadClientWorkbookFile(file);
+        return;
+    }
     const reader = new FileReader();
     reader.onload = function(e) {
         const text = e.target.result;
@@ -54,58 +59,154 @@ function upsertClientRecord(rec) {
             name: rec.name,
             ceo: rec.ceo || clientDB[idx].ceo || '',
             phone: rec.phone || clientDB[idx].phone || '',
-            addr: rec.addr || clientDB[idx].addr || '',
-            alias: mergedAliases,
-            note: rec.note || clientDB[idx].note || ''
-        };
+            addr: rec.addr |function processClientRowsArray(rows, isSilentAutoLoad) {
+    if (!Array.isArray(rows) || rows.length < 2) return;
+    cleanedCsvRowsForExport = [];
+    let addedCount = 0;
+
+    // 1) '거래처 코드' 엑셀/표 양식 감지 (상호 명, 대표자, 전화번호, 주 소, 참고사항 + 빈행/보조행)
+    const isClientCodeSheet = rows.slice(0, 8).some(r =>
+        Array.isArray(r) && r.some(cell => String(cell || '').replace(/\s+/g, '').includes('상호명'))
+    ) && rows.slice(0, 6).some(r =>
+        Array.isArray(r) && r.some(cell => String(cell || '').replace(/\s+/g, '').includes('거래처코드'))
+    );
+
+    if (isClientCodeSheet) {
+        let i = 0;
+        while (i < rows.length) {
+            const r = Array.isArray(rows[i]) ? rows[i].map(v => String(v ?? '').trim()) : [];
+            const col0 = r[0] || '';
+            const col1 = r[1] || '';
+
+            // 메인 거래처 행은 col0에 숫자 코드가 있고 col1에 상호명이 있음
+            if (/^\d+$/.test(col0) && col1) {
+                const rawName = col1;
+                const nextRow = (i + 1 < rows.length && Array.isArray(rows[i + 1]))
+                    ? rows[i + 1].map(v => String(v ?? '').trim())
+                    : [];
+                const nextNextRow = (i + 2 < rows.length && Array.isArray(rows[i + 2]))
+                    ? rows[i + 2].map(v => String(v ?? '').trim())
+                    : [];
+
+                // 다음 행이 보조행(col0이 비어있고 col2/col5 등에 값이 있는 경우)이면 참고사항/담당자 추출
+                let subRow = [];
+                let advance = 1;
+                if (nextRow.length > 0 && !nextRow[0] && !nextRow[1] && nextRow.some(Boolean)) {
+                    subRow = nextRow;
+                    advance = 2;
+                    if (nextNextRow.length > 0 && !nextNextRow.some(Boolean)) {
+                        advance = 3;
+                    }
+                } else if (!nextRow.some(Boolean)) {
+                    advance = 2;
+                }
+
+                if (
+                    !/재고/.test(rawName) &&
+                    !rawName.includes('폐업') &&
+                    !rawName.includes('거래종료') &&
+                    !/^x$/i.test(rawName)
+                ) {
+                    const ceo = r[3] || '';
+                    const phone = r[5] || '';
+                    const addr = r[6] || '';
+                    const subNote = [subRow[2] ? `담당:${subRow[2]}` : '', subRow[5] || ''].filter(Boolean).join(' / ');
+
+                    const cleanAlias = rawName
+                        .replace(/\(주\)|주식회사|출고안됨/g, '')
+                        .replace(/\(.*?\)/g, '')
+                        .trim();
+                    const aliases = [rawName];
+                    if (cleanAlias && cleanAlias !== rawName) aliases.push(cleanAlias);
+
+                    upsertClientRecord({ name: rawName, ceo, phone, addr, alias: aliases, note: subNote });
+                    cleanedCsvRowsForExport.push([rawName, ceo, phone, addr, aliases.join('|'), subNote]);
+                    addedCount++;
+                }
+                i += advance;
+                continue;
+            }
+            i++;
+        }
     } else {
-        clientDB.push(rec);
+        const headerCols = Array.isArray(rows[0]) ? rows[0].map(v => String(v ?? '').trim()) : [];
+        if (headerCols[0] && headerCols[0].includes('거래처') && headerCols.some(h => h.includes('별명'))) {
+            for (let i = 1; i < rows.length; i++) {
+                const c = Array.isArray(rows[i]) ? rows[i].map(v => String(v ?? '').trim()) : [];
+                if (!c[0]) continue;
+                const aliases = c[4] ? c[4].split('|').map(s => s.trim()).filter(Boolean) : [c[0]];
+                upsertClientRecord({ name: c[0], ceo: c[1]||'', phone: c[2]||'', addr: c[3]||'', alias: aliases, note: c[5]||'' });
+                cleanedCsvRowsForExport.push([c[0], c[1]||'', c[2]||'', c[3]||'', aliases.join('|'), c[5]||'']);
+                addedCount++;
+            }
+        } else {
+            for (let i = 2; i < rows.length; i += 2) {
+                const row1 = Array.isArray(rows[i]) ? rows[i].map(v => String(v ?? '').trim()) : [];
+                const row2 = (i + 1 < rows.length && Array.isArray(rows[i + 1])) ? rows[i + 1].map(v => String(v ?? '').trim()) : [];
+                const rawName = (row1[0] || '').trim();
+                if (!rawName || rawName.includes('폐업') || rawName.includes('거래종료') || rawName.startsWith('X') || rawName.startsWith('x')) continue;
+
+                const ceo = (row1[1] || '').trim();
+                const phone = (row1[3] || '').trim();
+                const addr = (row1[4] || '').trim();
+                const note = (row2[4] || '').trim();
+
+                const cleanAlias = rawName.replace(/\(주\)|주식회사|출고안됨/g, '').replace(/\(.*?\)/g, '').trim();
+                const aliases = [rawName];
+                if (cleanAlias && cleanAlias !== rawName) aliases.push(cleanAlias);
+
+                upsertClientRecord({ name: rawName, ceo, phone, addr, alias: aliases, note });
+                cleanedCsvRowsForExport.push([rawName, ceo, phone, addr, aliases.join('|'), note]);
+                addedCount++;
+            }
+        }
+    }
+
+    const msgEl = document.getElementById('clientLoadMsg');
+    if (msgEl) {
+        msgEl.innerText = `✅ 거래처 ${addedCount}건 병합 완료! (총 ${clientDB.length}개 활성 거래처)`;
+    }
+    const expBtn = document.getElementById('btnExportCleanCsv');
+    if (expBtn) expBtn.style.display = 'inline-block';
+
+    if (typeof allChatItems !== 'undefined' && allChatItems.length > 0) {
+        allChatItems.forEach((item, idx) => {
+            item.idx = idx;
+            classifyChatItem(item);
+        });
+        inferDeliveryDatesForAllItems();
+        onFilterCriteriaChange(isSilentAutoLoad);
     }
 }
 
 function processClientCsvText(csvText, isSilentAutoLoad) {
-    const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+    const lines = String(csvText || '').split(/\r?\n/).filter(l => l.trim().length > 0);
     if (lines.length < 2) return;
+    const rows = lines.map(parseCsvLine);
+    processClientRowsArray(rows, isSilentAutoLoad);
+}
 
-    const headerCols = parseCsvLine(lines[0]);
-    cleanedCsvRowsForExport = [];
-    let addedCount = 0;
-
-    if (headerCols[0].includes('거래처') && headerCols.some(h => h.includes('별명'))) {
-        for (let i = 1; i < lines.length; i++) {
-            const c = parseCsvLine(lines[i]);
-            if (!c[0]) continue;
-            const aliases = c[4] ? c[4].split('|').map(s => s.trim()).filter(Boolean) : [c[0]];
-            upsertClientRecord({ name: c[0], ceo: c[1]||'', phone: c[2]||'', addr: c[3]||'', alias: aliases, note: c[5]||'' });
-            cleanedCsvRowsForExport.push([c[0], c[1]||'', c[2]||'', c[3]||'', aliases.join('|'), c[5]||'']);
-            addedCount++;
-        }
-    } else {
-        for (let i = 2; i < lines.length; i += 2) {
-            const row1 = parseCsvLine(lines[i]);
-            const row2 = (i + 1 < lines.length) ? parseCsvLine(lines[i + 1]) : [];
-            const rawName = (row1[0] || '').trim();
-            if (!rawName || rawName.includes('폐업') || rawName.includes('거래종료') || rawName.startsWith('X') || rawName.startsWith('x')) continue;
-
-            const ceo = (row1[1] || '').trim();
-            const phone = (row1[3] || '').trim();
-            const addr = (row1[4] || '').trim();
-            const note = (row2[4] || '').trim();
-
-            const cleanAlias = rawName.replace(/\(주\)|주식회사|출고안됨/g, '').replace(/\(.*?\)/g, '').trim();
-            const aliases = [rawName];
-            if (cleanAlias && cleanAlias !== rawName) aliases.push(cleanAlias);
-
-            upsertClientRecord({ name: rawName, ceo, phone, addr, alias: aliases, note });
-            cleanedCsvRowsForExport.push([rawName, ceo, phone, addr, aliases.join('|'), note]);
-            addedCount++;
-        }
+function loadClientWorkbookFile(file) {
+    if (typeof XLSX === 'undefined') {
+        alert('엑셀 처리 라이브러리(SheetJS)가 아직 로드되지 않았습니다.');
+        return;
     }
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = new Uint8Array(e.target.result);
+            const wb = XLSX.read(data, { type: 'array' });
+            const firstSheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+            processClientRowsArray(rows, false);
+        } catch (err) {
+            alert('거래처 엑셀 파일을 읽는 중 오류가 발생했습니다.');
+        }
+    };
+    reader.readAsArrayBuffer(file);
+}
 
-    document.getElementById('clientLoadMsg').innerText = `✅ 거래처 ${addedCount}건 병합 완료! (총 ${clientDB.length}개 활성 거래처)`;
-    document.getElementById('btnExportCleanCsv').style.display = 'inline-block';
-    if (allChatItems.length > 0) {
-        allChatItems.forEach((item, idx) => {
+{
             item.idx = idx;
             classifyChatItem(item);
         });
@@ -496,6 +597,24 @@ function classifyChatItem(item) {
     item.baseType = '기타';
 }
 
+function getNextBusinessDay(dateFullStr) {
+    const dt = new Date(dateFullStr + "T00:00:00");
+    const wd = dt.getDay();
+    if (wd === 5) return addDaysToDateStr(dateFullStr, 3); // 금 -> 월
+    if (wd === 6) return addDaysToDateStr(dateFullStr, 2); // 토 -> 월
+    if (wd === 0) return addDaysToDateStr(dateFullStr, 1); // 일 -> 월
+    return addDaysToDateStr(dateFullStr, 1);
+}
+
+function getPrevBusinessDay(dateFullStr) {
+    const dt = new Date(dateFullStr + "T00:00:00");
+    const wd = dt.getDay();
+    if (wd === 1) return addDaysToDateStr(dateFullStr, -3); // 월 -> 금
+    if (wd === 0) return addDaysToDateStr(dateFullStr, -2); // 일 -> 금
+    if (wd === 6) return addDaysToDateStr(dateFullStr, -1); // 토 -> 금
+    return addDaysToDateStr(dateFullStr, -1);
+}
+
 function addDaysToDateStr(dateFullStr, days) {
     const dt = new Date(dateFullStr + "T00:00:00");
     dt.setDate(dt.getDate() + days);
@@ -574,8 +693,12 @@ function inferDeliveryDatesForAllItems() {
             item.delivShort = item.dateShort;
             item.delivReason = '-';
             item.isManualDeliv = false;
+            item.isDualDayWindow = false;
+            item.dualDayNext = '';
             continue;
         }
+        item.isDualDayWindow = false;
+        item.dualDayNext = '';
 
         if (manualDelivMap[item.itemKey]) {
             item.targetDeliveryDate = manualDelivMap[item.itemKey];
@@ -670,10 +793,17 @@ function inferDeliveryDatesForAllItems() {
             continue;
         }
 
-        if (mins < 12 * 60) {
+        if (mins >= 10 * 60 && mins <= 12 * 60) {
+            const nxtBiz = getNextBusinessDay(item.dateFull);
+            item.targetDeliveryDate = item.dateFull;
+            item.dualDayNext = nxtBiz;
+            item.isDualDayWindow = true;
+            item.delivShort = `${item.dateShort}·${toShortDate(nxtBiz)}`;
+            item.delivReason = '10~12시(당일+익일 공통)';
+        } else if (mins < 10 * 60) {
             item.targetDeliveryDate = item.dateFull;
             item.delivShort = item.dateShort;
-            item.delivReason = '정오전→당일';
+            item.delivReason = '10시전→당일';
         } else {
             item.targetDeliveryDate = addDaysToDateStr(item.dateFull, 1);
             item.delivShort = toShortDate(item.targetDeliveryDate);
@@ -775,7 +905,7 @@ function toggleItemDeliveryDate(itemIdx) {
     if (!item || item.type !== '발주') return;
 
     const sameDay = item.dateFull;
-    const nextDay = addDaysToDateStr(item.dateFull, 1);
+    const nextDay = getNextBusinessDay(item.dateFull);
 
     const newTarget = (item.targetDeliveryDate === sameDay) ? nextDay : sameDay;
     manualDelivMap[item.itemKey] = newTarget;
@@ -793,3 +923,6 @@ window.loadCsvFromGithub = loadCsvFromGithub;
 window.exportCleanedClientsCsv = exportCleanedClientsCsv;
 window.loadKakaoFiles = loadKakaoFiles;
 window.toggleItemDeliveryDate = toggleItemDeliveryDate;
+
+window.getNextBusinessDay = getNextBusinessDay;
+window.getPrevBusinessDay = getPrevBusinessDay;
