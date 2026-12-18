@@ -88,6 +88,40 @@ function setOrderPrevDay(itemIdx) {
 
 const LEARNED_ORDER_EXCLUDES_KEY = 'mf_learned_order_excludes_v1';
 
+const MANUAL_TYPE_OVERRIDES_KEY = 'mf_manual_type_overrides_v1';
+
+function loadManualTypeOverrides() {
+    try {
+        const obj = JSON.parse(localStorage.getItem(MANUAL_TYPE_OVERRIDES_KEY) || '{}');
+        return (obj && typeof obj === 'object') ? obj : {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function saveManualTypeOverrides(obj) {
+    try {
+        localStorage.setItem(MANUAL_TYPE_OVERRIDES_KEY, JSON.stringify(obj || {}));
+    } catch (e) {}
+}
+
+function applyManualTypeOverridesToItems() {
+    if (!Array.isArray(allChatItems) || allChatItems.length === 0) return;
+    const map = loadManualTypeOverrides();
+    if (!map || typeof map !== 'object') return;
+    allChatItems.forEach(it => {
+        if (!it) return;
+        const k = getOrderStableKey(it);
+        const ov = map[k];
+        if (ov === '매입' || ov === '계근' || ov === '발주') {
+            it.type = ov;
+            it.baseType = ov;
+            it.delivReason = ov === '매입' ? '수동매입지정' : (ov === '계근' ? '수동계근지정' : '수동발주지정');
+        }
+    });
+}
+
+
 function loadLearnedOrderExcludes() {
     try {
         const list = JSON.parse(localStorage.getItem(LEARNED_ORDER_EXCLUDES_KEY) || '[]');
@@ -1534,6 +1568,7 @@ function showOrderDiagnosticMode(kind) {
 
 const _origRenderOrdersTableForDiag = renderOrdersTable;
 renderOrdersTable = function() {
+    applyManualTypeOverridesToItems();
     _origRenderOrdersTableForDiag();
     renderOrderVisibilityDiagnostics();
 };
@@ -1544,46 +1579,100 @@ window.showAllOrdersQuickView = showAllOrdersQuickView;
 window.showOrderDiagnosticMode = showOrderDiagnosticMode;
 
 
-/* 발주 카드별 콤보박스 처리: 당일 / 익일 / 삭제 / 매입 / 계근 */
+/* 발주 카드별 콤보박스 처리: 당일 / 익일 / 삭제 / 매입 / 계근
+   - 선택 즉시 발주목록에서 반영·제외되고, 패턴 및 타입 오버라이드를 설정 저장소에 영구 보관 */
+function saveOrderPatternRule(item, actionLabel) {
+    const pat = buildSameDayExcludePattern(item);
+    if (!pat.normBody || pat.normBody.length < 2) return;
+    const rules = loadLearnedOrderExcludes();
+    const ruleRec = {
+        ...pat,
+        action: actionLabel || '제외',
+        preview: `[${actionLabel}] ${pat.preview || pat.normBody}`,
+        enabled: true
+    };
+    const idx = rules.findIndex(r => r && r.sig === ruleRec.sig);
+    if (idx >= 0) rules[idx] = ruleRec;
+    else rules.unshift(ruleRec);
+    saveLearnedOrderExcludes(rules);
+}
+
 function handleOrderCardAction(itemIdx, action) {
     const item = allChatItems[itemIdx];
     if (!item || !action) return;
+    const key = getOrderStableKey(item);
+    const typeMap = loadManualTypeOverrides();
 
     if (action === 'today') {
-        const key = getOrderStableKey(item);
         manualDelivMap[key] = item.dateFull;
+        manualDelivMap[item.itemKey] = item.dateFull;
         try { localStorage.setItem('mf_manual_deliv_dates', JSON.stringify(manualDelivMap)); } catch (e) {}
+        typeMap[key] = '발주';
+        saveManualTypeOverrides(typeMap);
         item.type = '발주';
         item.baseType = '발주';
         if (typeof inferDeliveryDatesForAllItems === 'function') inferDeliveryDatesForAllItems();
+        applyManualTypeOverridesToItems();
         if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} 납품일 당일 지정`);
-        onFilterCriteriaChange(true);
     } else if (action === 'next') {
-        const key = getOrderStableKey(item);
         const nextDay = typeof getNextBusinessDay === 'function' ? getNextBusinessDay(item.dateFull) : addDaysToDateStr(item.dateFull, 1);
         manualDelivMap[key] = nextDay;
+        manualDelivMap[item.itemKey] = nextDay;
         try { localStorage.setItem('mf_manual_deliv_dates', JSON.stringify(manualDelivMap)); } catch (e) {}
+        typeMap[key] = '발주';
+        saveManualTypeOverrides(typeMap);
+        saveOrderPatternRule(item, `익일(${toShortDate(nextDay)})`);
         item.type = '발주';
         item.baseType = '발주';
         if (typeof inferDeliveryDatesForAllItems === 'function') inferDeliveryDatesForAllItems();
+        applyManualTypeOverridesToItems();
         if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} 납품일 익일(${toShortDate(nextDay)}) 지정`);
-        onFilterCriteriaChange(true);
     } else if (action === 'delete') {
         deleteOrderItem(itemIdx);
+        return;
     } else if (action === 'purchase') {
+        typeMap[key] = '매입';
+        saveManualTypeOverrides(typeMap);
+        saveOrderPatternRule(item, '매입');
         item.type = '매입';
         item.baseType = '매입';
-        item.delivReason = '매입이동';
-        if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} → 매입으로 분류`);
-        onFilterCriteriaChange(true);
-        if (typeof window.renderInboundPurchaseProposals === 'function') window.renderInboundPurchaseProposals();
+        item.delivReason = '수동매입지정';
+        if (typeof window.purchaseArchive !== 'undefined' && Array.isArray(window.purchaseArchive)) {
+            window.purchaseArchive.unshift({
+                id: 'PA_' + Date.now(),
+                timeText: `${item.dateShort || ''} ${item.timeStr || ''}`.trim(),
+                maker: item.clientName || '미확인',
+                item: '발주전환',
+                qty: '-',
+                note: item.displayContent || item.content || '',
+                tag: '매입'
+            });
+        }
+        if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} → 매입 저장`);
     } else if (action === 'weigh') {
+        typeMap[key] = '계근';
+        saveManualTypeOverrides(typeMap);
+        saveOrderPatternRule(item, '계근');
         item.type = '계근';
         item.baseType = '계근';
-        item.delivReason = '계근이동';
-        if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} → 계근으로 분류`);
-        onFilterCriteriaChange(true);
-        if (typeof renderLooseItemsPage === 'function') renderLooseItemsPage();
+        item.delivReason = '수동계근지정';
+        manualWeighinLogs.unshift({
+            id: 'MW_' + Date.now(),
+            targetDate: item.targetDeliveryDate || item.dateFull || '',
+            timeStr: item.timeStr || '',
+            clientName: item.clientName || '미확인',
+            officialName: item.officialName || item.clientName || '미확인',
+            text: `${item.clientName} ${item.displayContent || item.content || ''}`,
+            source: '발주전환'
+        });
+        try { localStorage.setItem('mf_manual_weighin_logs', JSON.stringify(manualWeighinLogs)); } catch (e) {}
+        if (typeof recordLastUpdatedTime === 'function') recordLastUpdatedTime(`${item.clientName} → 계근 저장`);
     }
+
+    renderLearnedOrderExcludesAdmin();
+    if (typeof saveStateToBrowser === 'function') saveStateToBrowser(`발주 콤보(${action})`);
+    onFilterCriteriaChange(true);
+    if (typeof renderLooseItemsPage === 'function') renderLooseItemsPage();
+    if (typeof window.renderInboundPurchaseProposals === 'function') window.renderInboundPurchaseProposals();
 }
 window.handleOrderCardAction = handleOrderCardAction;
