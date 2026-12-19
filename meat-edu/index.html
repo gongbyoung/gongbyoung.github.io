@@ -555,61 +555,23 @@
       <div>
         <span class="section-tag">Section 01 · Pork Anatomy</span>
         <h2 class="section-title">🐷 돼지고기 부위별 위치 & 특징</h2>
-        <p class="section-desc">아래 돼지 그림이나 부위 버튼을 클릭하면 위치, 현장 약어, 손질·납품 포인트를 확인할 수 있습니다.</p>
+        <p class="section-desc">3D 입체 레이어 뷰어를 드래그해 돼지고기 부위 구조를 살펴보고, 아래 부위 버튼을 눌러 현장 약어·손질·납품 포인트를 확인하세요.</p>
       </div>
     </div>
 
     <div class="pork-layout">
       <div class="card">
-        <div class="pork-svg-wrap">
-          <svg viewBox="0 0 680 340" aria-label="돼지고기 부위별 위치도">
-            <!-- 돼지 외곽 실루엣 (다리/머리/꼬리) -->
-            <path d="M90,175 Q60,175 55,148 Q52,126 78,116 Q96,105 112,86 L128,70 L134,94 Q158,86 184,84 L510,84 Q578,86 604,132 Q620,164 606,204 L594,254 L598,306 L568,306 L562,258 L528,256 L520,306 L490,306 L494,242 L248,242 L242,306 L212,306 L208,246 L176,246 L172,306 L142,306 L144,232 Q108,224 94,200 Z" fill="#efe6dc" stroke="#b9aa99" stroke-width="3" />
-            <!-- 꼬리 -->
-            <path d="M604,136 Q632,122 624,104 Q616,96 606,108" fill="none" stroke="#b9aa99" stroke-width="4" stroke-linecap="round"/>
-            <!-- 눈 -->
-            <circle cx="96" cy="134" r="4" fill="#1b2230"/>
-
-            <!-- 목심 (목~어깨 위) -->
-            <path class="cut-part active" data-part="neck" d="M135,95 Q172,84 228,85 L228,156 L154,162 Q132,138 135,95 Z" fill="#c0392b"/>
-            <text class="cut-label" x="184" y="128">목심</text>
-
-            <!-- 가브리살 (목심과 등심 사이 등쪽 윗부분) -->
-            <path class="cut-part" data-part="gabri" d="M228,85 L292,85 L292,108 L228,112 Z" fill="#d97706"/>
-            <text class="cut-label" x="260" y="102" style="font-size:10px;">가브리</text>
-
-            <!-- 등심 -->
-            <path class="cut-part" data-part="loin" d="M228,112 L456,100 L456,154 L228,156 Z" fill="#2563eb"/>
-            <text class="cut-label" x="342" y="134">등심</text>
-
-            <!-- 안심 (등심 아래 깊은 부위) -->
-            <path class="cut-part" data-part="tenderloin" d="M350,154 L456,154 L452,182 L356,180 Z" fill="#7c3aed"/>
-            <text class="cut-label" x="404" y="172" style="font-size:10.5px;">안심</text>
-
-            <!-- 항정살 (목 아래 턱살 연결부) -->
-            <path class="cut-part" data-part="hangjeong" d="M118,162 L176,162 L172,202 L120,196 Z" fill="#db2777"/>
-            <text class="cut-label" x="147" y="185" style="font-size:10px;">항정</text>
-
-            <!-- 앞다리 / 전지 -->
-            <path class="cut-part" data-part="front" d="M176,162 L248,156 L248,242 L172,242 Z" fill="#0f766e"/>
-            <text class="cut-label" x="210" y="205">앞다리(전지)</text>
-
-            <!-- 갈비 (배 앞쪽 가슴갈비) -->
-            <path class="cut-part" data-part="rib" d="M248,156 L350,156 L342,238 L248,238 Z" fill="#b45309"/>
-            <text class="cut-label" x="298" y="202">갈비</text>
-
-            <!-- 삼겹살 (배 중앙~뒤) -->
-            <path class="cut-part" data-part="belly" d="M346,180 L476,182 L476,242 L342,240 Z" fill="#9f2d2d"/>
-            <text class="cut-label" x="410" y="216">삼겹살</text>
-
-            <!-- 갈매기살 (횡격막 - 갈비와 삼겹 안쪽 경계) -->
-            <path class="cut-part" data-part="skirt" d="M332,155 L356,155 L354,181 L332,181 Z" fill="#475569"/>
-            <text class="cut-label" x="344" y="171" style="font-size:8.5px;">갈매기</text>
-
-            <!-- 뒷다리 / 후지 -->
-            <path class="cut-part" data-part="hind" d="M456,88 Q568,88 598,142 Q608,186 588,244 L476,242 L456,154 Z" fill="#1d4ed8"/>
-            <text class="cut-label" x="530" y="172">뒷다리(후지)</text>
-          </svg>
+        <div class="pork-svg-wrap" style="padding:8px; background:#0d0e12; border-style:solid; border-color:#262934;">
+          <iframe
+            src="pork-parallax.html"
+            title="돼지고기 부위별 위치 3D 패럴랙스"
+            loading="lazy"
+            style="width:100%; aspect-ratio:16/10; min-height:300px; border:0; border-radius:10px; display:block; background:#000;"
+          ></iframe>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 4px 2px; color:#c8cedb; font-size:12px;">
+            <span>🖱️ 마우스 드래그 또는 화면 터치로 입체 레이어를 움직여 보세요</span>
+            <a href="pork-parallax.html" target="_blank" rel="noopener" style="color:#93c5fd; font-weight:700; text-decoration:none; white-space:nowrap;">전체화면 ↗</a>
+          </div>
         </div>
 
         <div class="part-pill-list" id="partPillList"></div>
