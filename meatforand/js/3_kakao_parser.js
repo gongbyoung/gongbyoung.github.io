@@ -137,13 +137,28 @@ function processClientRowsArray(rows, isSilentAutoLoad) {
         }
     } else {
         const headerCols = Array.isArray(rows[0]) ? rows[0].map(v => String(v ?? '').trim()) : [];
-        if (headerCols[0] && headerCols[0].includes('거래처') && headerCols.some(h => h.includes('별명'))) {
+        const normHdr = headerCols.map(h => h.replace(/\s+/g, ''));
+        const nameIdx = normHdr.findIndex(h => h.includes('거래처') || h.includes('상호'));
+        const addrIdx = normHdr.findIndex(h => h.includes('주소'));
+        const aliasIdx = normHdr.findIndex(h => h.includes('별명'));
+        const ceoIdx = normHdr.findIndex(h => h.includes('대표'));
+        const phoneIdx = normHdr.findIndex(h => h.includes('전화') || h.includes('연락처'));
+        const noteIdx = normHdr.findIndex(h => h.includes('비고') || h.includes('참고'));
+
+        if (nameIdx >= 0 && (aliasIdx >= 0 || addrIdx >= 0)) {
             for (let i = 1; i < rows.length; i++) {
                 const c = Array.isArray(rows[i]) ? rows[i].map(v => String(v ?? '').trim()) : [];
-                if (!c[0]) continue;
-                const aliases = c[4] ? c[4].split('|').map(s => s.trim()).filter(Boolean) : [c[0]];
-                upsertClientRecord({ name: c[0], ceo: c[1]||'', phone: c[2]||'', addr: c[3]||'', alias: aliases, note: c[5]||'' });
-                cleanedCsvRowsForExport.push([c[0], c[1]||'', c[2]||'', c[3]||'', aliases.join('|'), c[5]||'']);
+                const nameVal = c[nameIdx] || '';
+                if (!nameVal) continue;
+                const ceoVal = ceoIdx >= 0 ? (c[ceoIdx] || '') : '';
+                const phoneVal = phoneIdx >= 0 ? (c[phoneIdx] || '') : '';
+                const addrVal = addrIdx >= 0 ? (c[addrIdx] || '') : '';
+                const aliasRaw = aliasIdx >= 0 ? (c[aliasIdx] || '') : '';
+                const noteVal = noteIdx >= 0 ? (c[noteIdx] || '') : '';
+                const aliases = aliasRaw ? aliasRaw.split('|').map(s => s.trim()).filter(Boolean) : [nameVal];
+                if (!aliases.includes(nameVal)) aliases.unshift(nameVal);
+                upsertClientRecord({ name: nameVal, ceo: ceoVal, phone: phoneVal, addr: addrVal, alias: aliases, note: noteVal });
+                cleanedCsvRowsForExport.push([nameVal, ceoVal, phoneVal, addrVal, aliases.join('|'), noteVal]);
                 addedCount++;
             }
         } else {
@@ -333,10 +348,28 @@ function detectClientHeaderInLine(rawLine, sortedPairs) {
     return null;
 }
 
+function isDatePrefixedPurchaseOrder(text) {
+    const firstLine = String(text || '').trim().split('\n')[0]
+        .replace(/^(?:전달\s*:?|봇\s*:?|■+|●+|\*+)\s*/g, '')
+        .trim();
+    if (!firstLine) return false;
+    return /^(?:\d{4}\s*년\s*)?\d{1,2}\s*(?:월\s*\d{1,2}\s*일|\/\s*\d{1,2}|\.\s*\d{1,2})\s*(?:\(?\s*[월화수목금토일](?:요일)?\s*\)?\s*)?발주/.test(firstLine);
+}
+
+function isJaesomaeOrderText(text) {
+    const firstLine = String(text || '').trim().split('\n')[0]
+        .replace(/^(?:전달\s*:?|봇\s*:?|■+|●+|\*+|내일\s+|오늘\s+|(?:월|화|수|목|금|토|일)요일(?:예약)?\s+)/g, '')
+        .trim();
+    return /^제소매(?:\s|$|[:.,\-~])/i.test(firstLine);
+}
+
 function splitMultiOrderMessage(content) {
     const txt = String(content || '').trim();
     if (!txt) return [txt];
 
+    if (isDatePrefixedPurchaseOrder(txt)) {
+        return [txt];
+    }
     if (['재고현황', '발주체크', '단가표', '분류전', '나눌꺼요', '정정해두었습니다'].some(k => txt.includes(k))) {
         return [txt];
     }
@@ -538,7 +571,18 @@ function convertAmPmTime(ampm, hmStr) {
 
 function classifyChatItem(item) {
     const txt = item.content.trim();
-    const clientMatch = matchClientFromText(txt);
+    let clientMatch = matchClientFromText(txt);
+    if (isJaesomaeOrderText(txt)) {
+        const senderClean = String(item.sender || '').trim();
+        if (senderClean) {
+            const senderClientMatch = matchClientFromText(senderClean);
+            if (senderClientMatch && senderClientMatch.matched) {
+                clientMatch = senderClientMatch;
+            } else {
+                clientMatch = { matched: true, clientName: senderClean, officialName: senderClean, clientObj: null };
+            }
+        }
+    }
     item.clientName = clientMatch.clientName;
     item.officialName = clientMatch.officialName || clientMatch.clientName;
     item.isKnownClient = clientMatch.matched;
@@ -546,6 +590,13 @@ function classifyChatItem(item) {
     item.itemKey = `${item.dateFull}_${item.timeStr}_${item.clientName}_${txt.substring(0, 18).replace(/\s+/g, '')}`;
     item.displayContent = txt;
     item.mergedAddCount = 0;
+
+    if (isDatePrefixedPurchaseOrder(txt)) {
+        item.type = '매입';
+        item.baseType = '매입';
+        item.delivReason = '날짜매입발주';
+        return;
+    }
 
     const strictIgnoreKw = [
         '삭제되었습니다', '재고현황', '발주체크', '반품장',

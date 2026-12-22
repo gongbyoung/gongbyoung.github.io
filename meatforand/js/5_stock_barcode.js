@@ -1728,6 +1728,7 @@ function isPurchaseRoomEntry(entry) {
 function extractInboundProposalsFromRoom() {
     const list = getIncomingKakaoLogList();
     const proposals = [];
+    const seenProposalSig = new Set();
 
     list.forEach((entry, idx) => {
         if (!entry || !entry.message) return;
@@ -1741,6 +1742,7 @@ function extractInboundProposalsFromRoom() {
         const propId = `INB_${entry.id || idx}_${maker}_${msgText.substring(0, 14).replace(/\s+/g, '')}`;
         const decision = inboundRoomDecisions[propId] || 'PENDING';
         const tagLabel = inboundRoomTags[propId] || parsed.category;
+        seenProposalSig.add(msgText.replace(/\s+/g, '').slice(0, 40));
 
         proposals.push({
             propId,
@@ -1756,6 +1758,41 @@ function extractInboundProposalsFromRoom() {
             tagLabel
         });
     });
+
+    if (typeof allChatItems !== 'undefined' && Array.isArray(allChatItems)) {
+        allChatItems.forEach((item, idx) => {
+            if (!item || item.type !== '매입') return;
+            const msgText = String(item.displayContent || item.content || '').trim();
+            if (!msgText) return;
+            const sig = msgText.replace(/\s+/g, '').slice(0, 40);
+            if (seenProposalSig.has(sig)) return;
+            seenProposalSig.add(sig);
+
+            const maker = detectPurchaseMaker(msgText) !== '기타'
+                ? detectPurchaseMaker(msgText)
+                : (item.clientName && item.clientName !== '미확인' ? item.clientName : formatSenderShortName(item.sender || '매입발주'));
+            const parsed = detectPurchaseCategoryAndItems(msgText);
+            const isDatePur = item.delivReason === '날짜매입발주';
+            const category = isDatePur ? '매입(필수)' : (parsed.category || '매입(필수)');
+            const propId = `CHAT_PUR_${item.dateFull || ''}_${item.timeStr || ''}_${idx}_${msgText.substring(0, 12).replace(/\s+/g, '')}`;
+            const decision = inboundRoomDecisions[propId] || 'PENDING';
+            const tagLabel = inboundRoomTags[propId] || category;
+
+            proposals.push({
+                propId,
+                maker,
+                itemName: parsed.itemSummary,
+                qtyText: parsed.qtySummary,
+                noteText: parsed.noteSummary,
+                category,
+                isEssential: isDatePur ? true : parsed.isEssential,
+                sender: formatSenderShortName(item.sender || '매출방→매입'),
+                timeLabel: `${item.dateShort || ''} ${item.timeStr || ''}`.trim(),
+                decision,
+                tagLabel
+            });
+        });
+    }
 
     return proposals;
 }
