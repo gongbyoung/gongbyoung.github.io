@@ -370,158 +370,23 @@
   </section>
 
   <!-- 2. 레이어 패럴럭스 돼지고기 18개 부위 분해도 -->
-  <section id="cuts">
-    <div class="sec-header">
-      <div class="sec-tag">INTERACTIVE PORK ANATOMY</div>
-      <h2 class="sec-title">돼지고기 18개 주요 부위 레이어 패럴럭스 분해도</h2>
-      <p class="sec-desc">마우스를 움직여 입체 레이어 깊이감을 확인하고, 각 부위 번호를 클릭하면 유통 스펙(미박/박피, 암퇘지, 냉장/냉동)과 참고 단가를 확인할 수 있습니다.</p>
-    </div>
+ <section id="cuts">
+  <div class="sec-header">
+    <div class="sec-tag">3D PARALLAX VIEWER</div>
+    <h2 class="sec-title">돼지고기 부위별 위치 3D 패럴랙스</h2>
+    <p class="sec-desc">드래그 또는 마우스 이동으로 레이어 깊이감을 확인할 수 있습니다.</p>
+  </div>
 
-    <div class="parallax-box">
-      <div>
-        <div class="stage-container" id="parallaxStage">
-          <!-- Layer 1: 배경 그리드 & 돼지 실루엣 -->
-          <div class="layer-item" data-depth="10">
-            <svg class="layer-svg" viewBox="0 0 800 500">
-              <defs>
-                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.12)" stroke-width="1"/>
-                </pattern>
-              </defs>
-              <rect width="800" height="500" fill="url(#grid)" />
-              <!-- 돼지 측면 외곽 실루엣 -->
-              <path d="M120,235 Q95,230 85,215 L95,195 Q115,185 135,165 L145,130 L170,155 Q230,130 350,125 Q520,120 635,155 Q685,175 695,235 Q700,295 675,335 L665,425 L635,425 L630,345 Q595,345 585,330 L570,415 L545,415 L550,320 Q410,335 285,320 L275,415 L250,415 L255,325 Q225,335 215,345 L210,425 L180,425 L175,330 Q140,305 120,235 Z"
-                    fill="rgba(51,65,85,0.45)" stroke="#94a3b8" stroke-width="2.5"/>
-              <path d="M695,180 Q720,165 715,185 Q710,200 730,195" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
-            </svg>
-          </div>
+  <div style="border-radius:16px; overflow:hidden; border:1px solid #1e293b; background:#000;">
+    <iframe
+      src="./pork-parallax.html"
+      title="돼지고기 부위별 위치 3D 패럴랙스"
+      style="width:100%; height:620px; border:0; display:block;"
+      loading="lazy"
+    ></iframe>
+  </div>
+</section>
 
-          <!-- Layer 2: 앞다리·목 부위 (목심, 가브리살, 항정살, 전지, 앞사태, 앞장족) -->
-          <div class="layer-item" data-depth="28" id="layerFront">
-            <svg class="layer-svg" viewBox="0 0 800 500">
-              <g class="cut-hotspot" onclick="selectCut('목심')">
-                <rect x="165" y="155" width="68" height="36" rx="8" fill="#dc2626" opacity="0.88"/>
-                <text x="199" y="178" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">01. 목심</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('가브리살')">
-                <rect x="242" y="145" width="76" height="34" rx="8" fill="#e11d48" opacity="0.88"/>
-                <text x="280" y="166" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">14. 가브리살</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('항정살')">
-                <rect x="115" y="245" width="68" height="34" rx="8" fill="#be123c" opacity="0.88"/>
-                <text x="149" y="266" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">13. 항정살</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('전지')">
-                <rect x="188" y="215" width="84" height="52" rx="10" fill="#b91c1c" opacity="0.9"/>
-                <text x="230" y="240" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">09. 전지</text>
-                <text x="230" y="256" fill="#fecaca" font-size="10" text-anchor="middle">(미전지/박피)</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('앞사태')">
-                <rect x="185" y="280" width="74" height="34" rx="8" fill="#991b1b" opacity="0.9"/>
-                <text x="222" y="301" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">10. 앞사태</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('앞장족')">
-                <rect x="172" y="355" width="74" height="34" rx="8" fill="#7f1d1d" opacity="0.92"/>
-                <text x="209" y="376" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">16. 앞장족</text>
-              </g>
-            </svg>
-          </div>
-
-          <!-- Layer 3: 몸통 상단·갈비 (등심, 안심, 등갈비, 갈비, 갈매기살) -->
-          <div class="layer-item" data-depth="45" id="layerMidTop">
-            <svg class="layer-svg" viewBox="0 0 800 500">
-              <g class="cut-hotspot" onclick="selectCut('등갈비')">
-                <rect x="330" y="148" width="84" height="38" rx="8" fill="#ea580c" opacity="0.9"/>
-                <text x="372" y="171" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">05. 등갈비</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('등심')">
-                <rect x="435" y="142" width="115" height="38" rx="8" fill="#d97706" opacity="0.9"/>
-                <text x="492" y="165" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">02. 등심</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('안심')">
-                <rect x="455" y="188" width="95" height="32" rx="8" fill="#b45309" opacity="0.9"/>
-                <text x="502" y="208" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">03. 안심</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('갈비')">
-                <rect x="315" y="205" width="76" height="46" rx="8" fill="#c2410c" opacity="0.9"/>
-                <text x="353" y="232" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">04. 갈비</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('갈매기살')">
-                <rect x="398" y="212" width="78" height="34" rx="8" fill="#9a3412" opacity="0.9"/>
-                <text x="437" y="233" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">15. 갈매기살</text>
-              </g>
-            </svg>
-          </div>
-
-          <!-- Layer 4: 복부 삼겹 라인 (삼겹살, 암삼, 암미삼) -->
-          <div class="layer-item" data-depth="62" id="layerBelly">
-            <svg class="layer-svg" viewBox="0 0 800 500">
-              <g class="cut-hotspot" onclick="selectCut('삼겹살')">
-                <rect x="360" y="262" width="165" height="34" rx="8" fill="#ef4444" opacity="0.92"/>
-                <text x="442" y="283" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">06. 삼겹살 (박피 표준)</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('암삼')">
-                <rect x="335" y="302" width="95" height="34" rx="8" fill="#dc2626" opacity="0.92"/>
-                <text x="382" y="323" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">07. 암삼</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('암미삼')">
-                <rect x="438" y="302" width="115" height="34" rx="8" fill="#b91c1c" opacity="0.92"/>
-                <text x="495" y="323" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">08. 암미삼 (미박)</text>
-              </g>
-            </svg>
-          </div>
-
-          <!-- Layer 5: 뒷다리·족 라인 (후지/미후지, 뒷사태, 뒷장족, 미니족) -->
-          <div class="layer-item" data-depth="36" id="layerRear">
-            <svg class="layer-svg" viewBox="0 0 800 500">
-              <g class="cut-hotspot" onclick="selectCut('후지')">
-                <rect x="580" y="185" width="96" height="68" rx="12" fill="#dc2626" opacity="0.9"/>
-                <text x="628" y="216" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">11. 후지</text>
-                <text x="628" y="234" fill="#fecaca" font-size="10" text-anchor="middle">(박피 / 미후지)</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('뒷사태')">
-                <rect x="595" y="275" width="76" height="36" rx="8" fill="#991b1b" opacity="0.9"/>
-                <text x="633" y="297" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">12. 뒷사태</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('뒷장족')">
-                <rect x="612" y="345" width="76" height="32" rx="8" fill="#7f1d1d" opacity="0.92"/>
-                <text x="650" y="365" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">17. 뒷장족</text>
-              </g>
-              <g class="cut-hotspot" onclick="selectCut('미니족')">
-                <rect x="612" y="385" width="76" height="32" rx="8" fill="#450a0a" stroke="#ef4444" opacity="0.95"/>
-                <text x="650" y="405" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">18. 미니족</text>
-              </g>
-            </svg>
-          </div>
-        </div>
-
-        <!-- 레이어 토글 버튼 -->
-        <div class="layer-controls">
-          <button class="layer-btn active" onclick="toggleLayer('all', this)">전체 레이어 보기</button>
-          <button class="layer-btn" onclick="toggleLayer('layerFront', this)">Layer 1: 앞다리·목</button>
-          <button class="layer-btn" onclick="toggleLayer('layerMidTop', this)">Layer 2: 등심·갈비</button>
-          <button class="layer-btn" onclick="toggleLayer('layerBelly', this)">Layer 3: 삼겹·암미삼</button>
-          <button class="layer-btn" onclick="toggleLayer('layerRear', this)">Layer 4: 후지·족발</button>
-        </div>
-      </div>
-
-      <!-- 우측 선택 부위 상세 설명 패널 -->
-      <div class="cut-detail-card" id="cutDetailPanel">
-        <div class="cut-meta">
-          <span class="cut-badge" id="cutCode">부위 번호: 08</span>
-          <span class="cut-badge" id="cutSpec">스펙: 암퇘지 미박(껍질 포함)</span>
-        </div>
-        <h3 id="cutTitle">암미삼 (암돼지 미박삼겹살)</h3>
-        <p id="cutDesc" style="color:#e2e8f0; font-size:0.95rem;">
-          껍질(돈피)을 벗기지 않은 암퇘지 미박 삼겹살(오겹살)입니다. 비계와 살코기의 층이 고르고 껍질의 쫄깃한 식감이 살아있어 구이용 전문점에서 선호도가 가장 높은 핵심 품목입니다.
-        </p>
-        <div class="cut-price-box">
-          <div style="font-size:0.82rem; color:#94a3b8;">유통 포장 단위 및 참고 시세</div>
-          <div id="cutPacking" style="font-weight:700; margin-top:4px; color:#fff;">냉장 진공포장 (박스당 약 10~15kg) · 당일 작업 출고</div>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <!-- 3. 축산물이력제 조회 및 B2B 견적 문의 -->
   <section id="trust">
