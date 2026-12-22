@@ -1118,15 +1118,24 @@
       if (imgs.length) { switchTab("inbound"); handleImageFiles(imgs); }
     });
 
+        // 삼정푸드(정담한돈) 거래명세표 5자리 품목코드 매핑 (한글 OCR 깨짐 방지)
+    const SAMJUNG_CODE_MAP = {
+      "20011": "삼겹", "20016": "미삼", "20021": "목살", "20022": "B목살",
+      "20031": "갈비", "20032": "등갈비", "20042": "미전지", "20051": "후지",
+      "20055": "미후지", "20071": "등심", "20081": "가브리", "20082": "갈매기",
+      "20083": "항정", "20092": "사태", "23512": "앞장족", "23521": "등뼈",
+      "23531": "A지방", "23551": "돈피"
+    };
+
     function normalizeCutName(raw) {
-      const s = raw.replace(/\s+/g, "");
+      const s = String(raw || "").replace(/\s+/g, "");
       if (s.includes("원삼겹(암)") || s.includes("삼겹(암)") || s.includes("암삼겹")) return "암삼겹";
       if (s.includes("미삼겹(암)") || s.includes("암미삼")) return "암미삼";
       if (s.includes("특삼겹") || s.includes("(특)")) return "특삼겹";
       if (s.includes("빵삼겹")) return "빵삼겹";
       if (s.includes("미삼겹") || s.includes("미박삼겹") || s.includes("미삼")) return "미삼";
       if (s.includes("삼겹")) return "삼겹";
-      if (s.includes("B목심") || s.includes("B목살")) return "B목살";
+      if (s.includes("B목심") || s.includes("B목살") || s.includes("8목심")) return "B목살";
       if (s.includes("선별목심") || s.includes("특목살") || s.includes("특목심")) return "특목살";
       if (s.includes("목살") || s.includes("목심")) return "목살";
       if (s.includes("지방전지") || s.includes("지전지")) return "지전지";
@@ -1140,32 +1149,126 @@
       if (s.includes("등심")) return "등심";
       if (s.includes("안심")) return "안심";
       if (s.includes("미사태") || s.includes("(앞)미사태") || s.includes("앞미사태")) return "앞미사태";
-      if (s.includes("사태")) return "사태";
+      if (s.includes("속사태") || s.includes("사태")) return "사태";
       if (s.includes("항정")) return "항정";
       if (s.includes("갈매기")) return "갈매기";
       if (s.includes("등뼈")) return "등뼈";
-      return raw.replace(/^돈\/?/, "").split("/")[0];
+      if (s.includes("장족")) return "앞장족";
+      if (s.includes("미니족")) return "미니족";
+      if (s.includes("연골") || s.includes("오돌뼈")) return "냉동연골";
+      if (s.includes("A지방")) return "A지방";
+      if (s.includes("B지방")) return "B지방";
+      if (s.includes("돈피")) return "돈피";
+      return raw.replace(/^돈\/?/, "").split("/").pop() || raw;
+    }
+
+    // OCR 전처리: 2.5배 확대 + 파란 표선 약화(B채널 가중) + 이진화
+    function preprocessImageForOcr(file) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const scale = img.width < 1600 ? 2.5 : 1.5;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            // 파란 표선은 밝게 날리고 검은 글씨만 진하게 남김
+            const v = d[i] * 0.15 + d[i + 1] * 0.15 + d[i + 2] * 0.70;
+            const out = v > 170 ? 255 : (v < 95 ? 0 : Math.round((v - 95) * 3.4));
+            d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, out));
+          }
+          ctx.putImageData(imgData, 0, 0);
+          URL.revokeObjectURL(url);
+          resolve(canvas);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+        img.src = url;
+      });
     }
 
     function parseOcrText(text) {
-      const extracted = [], lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      let docMonth = String(new Date().getMonth() + 1), docDay = String(new Date().getDate());
+      const extracted = [];
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      let docMonth = String(new Date().getMonth() + 1);
+      let docDay = String(new Date().getDate());
       const mDate = text.match(/202\d[-./](\d{2})[-./](\d{2})/) || text.match(/L1\d{2}(\d{2})(\d{2})\d{7}/);
       if (mDate) { docMonth = String(parseInt(mDate[1], 10)); docDay = String(parseInt(mDate[2], 10)); }
+
       let supplier = "(포크)";
       if ((text.includes("이력") && text.includes("집계")) || text.includes("6807")) supplier = "(대산)";
-      else if (text.includes("정담한돈") || text.includes("출고처")) supplier = "(정담)";
+      else if (text.includes("정담한돈") || text.includes("삼정푸드") || text.includes("1524002") || text.includes("출고처")) supplier = "(정담)";
+
       const seen = new Set();
-      for (const line of lines) {
-        if (/합\s*계|월\s*계|누\s*계|부가세|공급가액|미수금|전기이월|잔\s*액/.test(line)) continue;
+      const ORDER_CUT_RE = /^(?:\d{1,2}\s*[|｜.\s]*)?(암삼겹|암미삼|특삼겹|빵삼겹|특목심|특목살|B목심|B목살|미전지|지전지|앞미사태|등갈비|냉동연골|앞장족|미니족|미후지|삼겹|미삼|목살|목심|전지|갈비|등심|안심|사태|항정|가브리|갈매기|후지|등뼈|돈피|A지방|B지방)\b(.*)$/;
+
+      for (const rawLine of lines) {
+        const line = rawLine.replace(/[|｜\[\]]/g, " ").replace(/\s+/g, " ").trim();
+        if (/합\s*계|월\s*계|누\s*계|부가세|공급가액|미수금|전기이월|잔\s*액|거래명세표|등록번호|사업자|원산지표시/.test(line)) continue;
+
+        // 1) 삼정푸드(정담한돈) 거래명세표: 5자리 코드 + (중간 원산지 무시) + 박스수 + 소수점 중량(kg)
+        const mSamjungCode = line.match(/^(?:[^\d]{0,3})?(20011|20016|20021|20022|20031|20032|20042|20051|20055|20071|20081|20082|20083|20092|23512|23521|23531|23551)\b(.*)$/);
+        if (mSamjungCode) {
+          const code = mSamjungCode[1], rest = mSamjungCode[2];
+          const mQty = rest.match(/\b(\d{1,3})\s+([\d,]+\.\d{1,2})\b/);
+          if (mQty) {
+            const box = parseInt(mQty[1], 10), kg = parseFloat(mQty[2].replace(/,/g, ""));
+            extracted.push({ month: docMonth, day: docDay, supplier: "(정담)", stdItem: SAMJUNG_CODE_MAP[code], rawName: `${code} ${SAMJUNG_CODE_MAP[code]}`, box, kg });
+            continue;
+          }
+        }
+
+        // 2) 정담한돈 텍스트 백업 패턴 (중간에 국내산/출고 등이 끼어도 인식)
+        const mJ = line.match(/(정담한돈\/[^\s]+).*?\b(\d{1,3})\s+([\d,]+\.\d{1,2})\b/);
+        if (mJ) {
+          const box = parseInt(mJ[2], 10), kg = parseFloat(mJ[3].replace(/,/g, ""));
+          extracted.push({ month: docMonth, day: docDay, supplier: "(정담)", stdItem: normalizeCutName(mJ[1]), rawName: mJ[1], box, kg });
+          continue;
+        }
+
+        // 3) 대산 이력집계표
         const mD = line.match(/(돈[^\s]+(?:냉장|냉동)[^\s]*)\s+(\d+)\s*(?:Box|BOX|box|박스)\s+([\d,.]+)\s*(?:Kg|KG|kg)/i);
-        if (mD) { extracted.push({ month: docMonth, day: docDay, supplier: "(대산)", stdItem: normalizeCutName(mD[1].trim()), rawName: mD[1].trim(), box: parseInt(mD[2], 10), kg: parseFloat(mD[3].replace(/,/g, "")) }); continue; }
-        const mJ = line.match(/(정담한돈\/[^\s]+)\s+(?:출\s*고\s+)?(\d+)\s+([\d,.]+)/);
-        if (mJ) { extracted.push({ month: docMonth, day: docDay, supplier: "(정담)", stdItem: normalizeCutName(mJ[1].trim()), rawName: mJ[1].trim(), box: parseInt(mJ[2], 10), kg: parseFloat(mJ[3].replace(/,/g, "")) }); continue; }
-        const mF = line.match(/(?:\d+\s+)?(돈\/[^\s]+)\s+(\d+)\s+([\d,.]+)/) || line.match(/^(?:\d+\s+)?([가-힣()A-Za-z/]+(?:삼겹|목심|목살|전지|앞다리|후지|뒷다리|갈비|등심|안심|사태|항정|가브리|갈매기|등뼈)[가-힣()A-Za-z/]*)\s+(\d+)\s+([\d,.]+)/);
+        if (mD) {
+          extracted.push({ month: docMonth, day: docDay, supplier: "(대산)", stdItem: normalizeCutName(mD[1]), rawName: mD[1], box: parseInt(mD[2], 10), kg: parseFloat(mD[3].replace(/,/g, "")) });
+          continue;
+        }
+
+        // 4) 일반 명세표 (품목 + 박스 + 중량)
+        const mF = line.match(/(?:\d+\s+)?(돈\/[^\s]+)\s+(\d+)\s+([\d,.]+)/) ||
+                   line.match(/^(?:\d+\s+)?([가-힣()A-Za-z/]+(?:삼겹|목심|목살|전지|앞다리|후지|뒷다리|갈비|등심|안심|사태|항정|가브리|갈매기|등뼈)[가-힣()A-Za-z/]*)\s+(\d+)\s+([\d,.]+)/);
         if (mF) {
-          const rawName = mF[1].trim(), box = parseInt(mF[2], 10), kg = parseFloat(mF[3].replace(/,/g, "")), sig = `${rawName}|${box}|${kg}`;
-          if (!seen.has(sig)) { seen.add(sig); extracted.push({ month: docMonth, day: docDay, supplier, stdItem: normalizeCutName(rawName), rawName, box, kg }); }
+          const rawName = mF[1].trim(), box = parseInt(mF[2], 10), kg = parseFloat(mF[3].replace(/,/g, ""));
+          const sig = `${rawName}|${box}|${kg}`;
+          if (!seen.has(sig)) {
+            seen.add(sig);
+            extracted.push({ month: docMonth, day: docDay, supplier, stdItem: normalizeCutName(rawName), rawName, box, kg });
+          }
+          continue;
+        }
+
+        // 5) 중량(kg) 없는 발주/생산수량표 (예: "1 삼겹 25", "14 앞장족 80두 20박스")
+        const mOrder = line.match(ORDER_CUT_RE);
+        if (mOrder) {
+          const cutRaw = mOrder[1], rest = mOrder[2];
+          if (/되는대로|\bX\b/i.test(rest)) continue;
+          const mBoxNote = rest.match(/(\d{1,3})\s*박스/);
+          const mNum = rest.match(/^\s*(\d{1,3})\b/);
+          const box = mBoxNote ? parseInt(mBoxNote[1], 10) : (mNum ? parseInt(mNum[1], 10) : 0);
+          if (box > 0) {
+            const sig = `ORD|${cutRaw}|${box}`;
+            if (!seen.has(sig)) {
+              seen.add(sig);
+              extracted.push({ month: docMonth, day: docDay, supplier, stdItem: normalizeCutName(cutRaw), rawName: `${cutRaw} (발주표)`, box, kg: 0 });
+            }
+          }
         }
       }
       return extracted;
@@ -1173,16 +1276,28 @@
 
     async function handleImageFiles(fileList) {
       const files = Array.from(fileList), prog = document.getElementById("ocrProgress"), strip = document.getElementById("thumbStrip");
-      prog.style.display = "block"; let combinedRaw = document.getElementById("rawOcrBox").value;
+      prog.style.display = "block";
+      let combinedRaw = document.getElementById("rawOcrBox").value;
       for (let i = 0; i < files.length; i++) {
-        const f = files[i]; prog.textContent = `⏳ 이미지 판독 중 (${i + 1}/${files.length})...`;
-        const card = document.createElement("div"); card.className = "thumb-card";
+        const f = files[i];
+        prog.textContent = `⏳ 이미지 보정 및 판독 중 (${i + 1}/${files.length})...`;
+        const card = document.createElement("div");
+        card.className = "thumb-card";
         card.innerHTML = `<img src="${URL.createObjectURL(f)}" /><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${f.name || "붙여넣기"}</div>`;
         strip.appendChild(card);
-        try { const res = await Tesseract.recognize(f, "kor+eng"); combinedRaw += `\n--- [${f.name || "이미지"}] ---\n` + (res.data.text || ""); inboundItems.push(...parseOcrText(res.data.text || "")); } catch (e) {}
+        try {
+          const processedCanvas = await preprocessImageForOcr(f);
+          const res = await Tesseract.recognize(processedCanvas, "kor+eng");
+          const txt = res.data.text || "";
+          combinedRaw += `\n--- [${f.name || "이미지"}] ---\n` + txt;
+          inboundItems.push(...parseOcrText(txt));
+        } catch (e) {}
       }
-      document.getElementById("rawOcrBox").value = combinedRaw.trim(); prog.style.display = "none"; renderInboundUI();
+      document.getElementById("rawOcrBox").value = combinedRaw.trim();
+      prog.style.display = "none";
+      renderInboundUI();
     }
+
 
     function parseFromRawOcrBox() { inboundItems = parseOcrText(document.getElementById("rawOcrBox").value); renderInboundUI(); }
     function convertCut(idx, name) { inboundItems[idx].stdItem = name; renderInboundUI(); }
