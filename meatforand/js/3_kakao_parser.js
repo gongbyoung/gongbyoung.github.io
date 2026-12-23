@@ -108,23 +108,52 @@ function processClientRowsArray(rows, isSilentAutoLoad) {
                     advance = 2;
                 }
 
-                if (
-                    !/재고/.test(rawName) &&
-                    !rawName.includes('폐업') &&
-                    !rawName.includes('거래종료') &&
-                    !/^x$/i.test(rawName)
-                ) {
+                const isClosedOrUtility = (
+                    /재고|화환|선물세트작업|당근\(작업\)|입금자모름|\(가상\)임가공|지식산업센터/.test(rawName) ||
+                    (/폐업/.test(rawName) && !/폐업\s*x/i.test(rawName)) ||
+                    /거래종료|종료|폐기|사용안함|\(끝\)/.test(rawName) ||
+                    /^[xX]+(?:\(|[가-힣a-zA-Z0-9])/.test(rawName) ||
+                    /^●\s*(?:종료|거래종료)/.test(rawName) ||
+                    /\(x\)?$/i.test(rawName) ||
+                    (/x$/i.test(rawName) && !/폐업\s*x/i.test(rawName)) ||
+                    /^x$/i.test(rawName)
+                );
+
+                if (!isClosedOrUtility) {
                     const ceo = r[3] || '';
                     const phone = r[5] || '';
                     const addr = r[6] || '';
-                    const subNote = [subRow[2] ? `담당:${subRow[2]}` : '', subRow[5] || ''].filter(Boolean).join(' / ');
+                    // 2행 구조 하위 행(4행 헤더 기준): [3]=담당자명, [5]=팩스번호, [6]=참고사항
+                    const managerName = subRow[3] || '';
+                    const faxNum = subRow[5] || '';
+                    const refMemo = subRow[6] || '';
+                    const subNote = [
+                        managerName ? `담당:${managerName}` : '',
+                        refMemo,
+                        faxNum ? `FAX:${faxNum}` : ''
+                    ].filter(Boolean).join(' / ');
 
-                    const cleanAlias = rawName
-                        .replace(/\(주\)|주식회사|출고안됨/g, '')
-                        .replace(/\(.*?\)/g, '')
-                        .trim();
                     const aliases = [rawName];
-                    if (cleanAlias && cleanAlias !== rawName) aliases.push(cleanAlias);
+                    const somaInnerMatch = rawName.match(/^소매\(([^)]+)\)/);
+                    if (somaInnerMatch && somaInnerMatch[1]) {
+                        const innerAlias = somaInnerMatch[1].trim();
+                        if (innerAlias.length >= 2 && !aliases.includes(innerAlias)) aliases.push(innerAlias);
+                    } else {
+                        const cleanAlias = rawName
+                            .replace(/=>.*$/g, '')
+                            .replace(/\(주\)|주식회사|출고안됨/g, '')
+                            .replace(/\(.*?\)/g, '')
+                            .trim();
+                        const forbiddenGeneric = new Set(['소매', '신규', '폐업', '거래처', '기타', '테스트']);
+                        if (
+                            cleanAlias &&
+                            cleanAlias !== rawName &&
+                            cleanAlias.length >= 2 &&
+                            !forbiddenGeneric.has(cleanAlias)
+                        ) {
+                            aliases.push(cleanAlias);
+                        }
+                    }
 
                     upsertClientRecord({ name: rawName, ceo, phone, addr, alias: aliases, note: subNote });
                     cleanedCsvRowsForExport.push([rawName, ceo, phone, addr, aliases.join('|'), subNote]);

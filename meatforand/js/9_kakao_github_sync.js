@@ -9,13 +9,16 @@
     owner: "gongbyoung",
     repo: "Private",
     branch: "main",
-    dataPath: "data/kakao-logs.json"
+    dataPath: "data/kakao-logs.json",
+    clientsPaths: ["clients.csv", "data/clients.csv"]
   };
 
   let syncIntervalId = null;
   let isSyncingNow = false;
   let lastPayloadSignature = "";
   let lastStockMessageId = "";
+  let lastClientsSignature = "";
+  let lastClientsFetchAt = 0;
 
   // 설정 모달 열기 & 기존 팝업 닫기 확장
   function openMfSettingsModal() {
@@ -187,6 +190,60 @@
     };
   }
 
+  async function loadClientsFromPrivateGithub(token, isSilentAuto) {
+    if (!token || typeof processClientCsvText !== "function") return false;
+    const now = Date.now();
+    // 자동 폴링 시에는 5분(300초) 주기로만 거래처 CSV 변경 여부를 확인
+    if (isSilentAuto && lastClientsSignature && (now - lastClientsFetchAt) < 300000) {
+      return false;
+    }
+
+    for (let i = 0; i < GH_CONFIG.clientsPaths.length; i++) {
+      const cPath = GH_CONFIG.clientsPaths[i];
+      const apiUrl =
+        "https://api.github.com/repos/" +
+        encodeURIComponent(GH_CONFIG.owner) + "/" +
+        encodeURIComponent(GH_CONFIG.repo) +
+        "/contents/" + cPath +
+        "?ref=" + encodeURIComponent(GH_CONFIG.branch) +
+        "&t=" + now;
+
+      try {
+        const res = await fetch(apiUrl, {
+          headers: {
+            Authorization: "Bearer " + token,
+            Accept: "application/vnd.github.raw+json"
+          }
+        });
+        if (res.status === 404) continue;
+        if (!res.ok) return false;
+
+        const buf = await res.arrayBuffer();
+        let text = new TextDecoder("utf-8").decode(buf);
+        if (text.indexOf("\ufffd") !== -1) {
+          text = new TextDecoder("euc-kr").decode(buf);
+        }
+
+        const sig = (res.headers.get("etag") || "") + "|" + text.length + "|" + text.slice(0, 120);
+        lastClientsFetchAt = now;
+        if (sig === lastClientsSignature && typeof clientDB !== "undefined" && clientDB.length > 100) {
+          return false;
+        }
+        lastClientsSignature = sig;
+
+        processClientCsvText(text, true);
+        if (typeof saveStateToBrowser === "function") {
+          saveStateToBrowser("GitHub Private 거래처 자동 동기화");
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+    lastClientsFetchAt = now;
+    return false;
+  }
+
   async function loadKakaoFromPrivateGithub(isSilentAuto) {
     if (isSyncingNow) return;
     const token = typeof window.getActivePrivateToken === "function"
@@ -200,9 +257,11 @@
     const daysVal = Number(daysEl ? daysEl.value : "2");
 
     isSyncingNow = true;
-    if (statusEl) statusEl.textContent = "⏳ 최신 카톡·재고 자동 동기화 중...";
+    if (statusEl) statusEl.textContent = "⏳ 최신 거래처·카톡·재고 자동 동기화 중...";
 
     try {
+      // 0) Private 저장소의 clients.csv가 있으면 발주 파싱 전에 먼저 병합
+      await loadClientsFromPrivateGithub(token, isSilentAuto);
       const apiUrl =
         "https://api.github.com/repos/" +
         encodeURIComponent(GH_CONFIG.owner) + "/" +
@@ -352,6 +411,8 @@
     }
     lastPayloadSignature = "";
     lastStockMessageId = "";
+    lastClientsSignature = "";
+    lastClientsFetchAt = 0;
   }
 
   document.addEventListener("visibilitychange", function () {
@@ -360,6 +421,7 @@
     }
   });
 
+  window.loadClientsFromPrivateGithub = loadClientsFromPrivateGithub;
   window.loadKakaoFromPrivateGithub = loadKakaoFromPrivateGithub;
   window.startAutoKakaoSync = startAutoKakaoSync;
   window.stopAutoKakaoSync = stopAutoKakaoSync;
