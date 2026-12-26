@@ -285,15 +285,22 @@ function matchClientFromText(text) {
     const candidateLines = lines.slice(0, 4);
     const sortedPairs = getSortedAliasPairs();
 
-    for (const rawLine of candidateLines) {
-        const cleanLine = rawLine.replace(/^(전달:\s*|■+|●+|\*+|내일\s+|오늘\s+|월요일\s+|화요일예약\s+|수요일예약\s+|목요일\s+|금요일\s+)/g, '').trim();
+    for (let lineIdx = 0; lineIdx < candidateLines.length; lineIdx++) {
+        const rawLine = candidateLines[lineIdx];
+        const cleanLine = rawLine.replace(/^(전달:\s*|■+|●+|\*+|내일\s+|오늘\s+|모레\s+|월요일\s+|화요일예약\s+|수요일예약\s+|목요일\s+|금요일\s+)/g, '').trim();
         const lineNoSpace = cleanLine.replace(/\s+/g, '').toLowerCase();
 
         for (const p of sortedPairs) {
             const alNoSpace = p.alias.replace(/\s+/g, '').toLowerCase();
-            if (lineNoSpace.startsWith(alNoSpace) || cleanLine.includes(p.alias)) {
-                const pos = lineNoSpace.indexOf(alNoSpace);
-                if (pos === 0) {
+            const isMeatFalsePrefix =
+                (alNoSpace === '미전' && lineNoSpace.startsWith('미전지')) ||
+                (alNoSpace === '신선' && /^신선(?:육|란|한)/.test(lineNoSpace));
+            if (isMeatFalsePrefix) continue;
+
+            const isStartMatch = lineNoSpace.startsWith(alNoSpace);
+            const allowIncludeMatch = (lineIdx === 0 || alNoSpace.length >= 3) && cleanLine.includes(p.alias);
+            if (isStartMatch || allowIncludeMatch) {
+                if (isStartMatch) {
                     const rem = lineNoSpace.slice(alNoSpace.length);
                     if (/^(보다|쪽|에서|한테|꺼|가는|방면)/.test(rem)) continue;
                 }
@@ -302,9 +309,12 @@ function matchClientFromText(text) {
         }
     }
 
-    const firstLine = lines[0].replace(/[●■]/g, ' ').trim();
+    const firstLine = lines[0]
+        .replace(/[●■]/g, ' ')
+        .replace(/^(?:내일|오늘|모레|월요일|화요일|수요일|목요일|금요일|토요일|일요일)\s+/g, '')
+        .trim();
     const firstToken = firstLine.split(/[\s\.\,\~]/)[0];
-    if (/정육|마트|축산|푸드|식당|갈비|감자탕|해장국|면옥|한우|삼겹|소매|택배|주물럭|쌈밥|막창|장어|꼬치|국밥/.test(firstLine)) {
+    if (/정육|마트|축산|푸드|식당|갈비|감자탕|해장국|면옥|한우|삼겹|소매|택배|주물럭|쌈밥|막창|장어|꼬치|국밥|막걸리|호프|포차|구이|반찬|식품|유통|상회|수산/.test(firstLine)) {
         return { matched: true, clientName: firstToken, officialName: firstToken, clientObj: null };
     }
     return { matched: false, clientName: firstToken || "미확인", officialName: firstToken || "미확인", clientObj: null };
@@ -627,14 +637,29 @@ function classifyChatItem(item) {
         return;
     }
 
+    // 매입처 발주 및 입고 보고는 매출 발주에서 제외하고 '매입'으로 분류
+    if (
+        /^(?:참좋은미트|신선|대산|포크|정담|토레인|이나미트|하나에프에스|삼정푸드|바른푸드|협신|색시포크)(?:\s|[가-힣]*님)?\s+.*?(?:저희\s+.*?(?:주셔요|주세요)|(?:내일|오늘)\s+.*?(?:부탁드릴[께게]요|부탁드립니다|주셔요))/s.test(txt) ||
+        /오늘\s*입고/.test(txt)
+    ) {
+        item.type = '매입';
+        item.baseType = '매입';
+        item.delivReason = '매입발주/입고';
+        return;
+    }
+
     const strictIgnoreKw = [
-        '삭제되었습니다', '재고현황', '발주체크', '반품장',
+        '삭제되었습니다', '재고현황', '현재고', '발주체크', '반품장',
         '팩스 보냈습니다', '코드 잡았습니다', '원가내역',
         '자동차검사', '타이어', '어떤거 주문하신걸까요', '어떤걸로 할까요', '기존 재고 늑간',
         '정정 해두었습니다', '정정취소됨', '복사해서 했었는데', '그냥 박스로주시죠', '인사요',
         '상호 바뀐거 수정', '상호변경'
     ];
-    if (/^(?:사진|사진\s*\d+장|이모티콘|동영상)$/.test(txt) || strictIgnoreKw.some(k => txt.includes(k))) {
+    if (
+        /^(?:사진|사진\s*\d+장|이모티콘|동영상)$/.test(txt) ||
+        /남았습니다[~!\s.]*$/.test(txt) ||
+        strictIgnoreKw.some(k => txt.includes(k))
+    ) {
         item.type = '기타';
         item.baseType = '기타';
         return;
