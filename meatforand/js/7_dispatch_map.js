@@ -343,6 +343,83 @@ function getAggregatedDeliveryDestinations() {
     return destList;
 }
 
+function estimateDriveMinutes(km) {
+    const d = Math.max(0, Number(km) || 0);
+    if (d <= 10) return (d / 28) * 60;
+    return (10 / 28 + (d - 10) / 48) * 60;
+}
+
+function orderStopsNearestNeighbor(stops, startLat, startLng) {
+    const remaining = stops.slice();
+    const ordered = [];
+    let curLat = startLat;
+    let curLng = startLng;
+    while (remaining.length > 0) {
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < remaining.length; i++) {
+            const d = haversineKm(curLat, curLng, remaining[i].lat, remaining[i].lng);
+            if (d < bestDist) {
+                bestDist = d;
+                bestIdx = i;
+            }
+        }
+        const nextStop = remaining.splice(bestIdx, 1)[0];
+        ordered.push(nextStop);
+        curLat = nextStop.lat;
+        curLng = nextStop.lng;
+    }
+    return ordered;
+}
+
+function formatDurationMinutes(totalMinutes) {
+    const mins = Math.max(0, Math.round(totalMinutes));
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h <= 0) return `${m}분`;
+    if (m === 0) return `${h}시간`;
+    return `${h}시간 ${m}분`;
+}
+
+function estimateVehicleRouteMetrics(vStops, vColdStorages) {
+    let curLat = WAREHOUSE_ORIGIN.lat;
+    let curLng = WAREHOUSE_ORIGIN.lng;
+    let totalKm = 0;
+    let totalMinutes = 0;
+
+    (vColdStorages || []).forEach(cs => {
+        const csCoords = getCoordsForClient(cs.name, cs.addr);
+        const legKm = haversineKm(curLat, curLng, csCoords.lat, csCoords.lng);
+        totalKm += legKm;
+        totalMinutes += estimateDriveMinutes(legKm) + 20; // 냉장창고 상차/대기 20분
+        curLat = csCoords.lat;
+        curLng = csCoords.lng;
+    });
+
+    const orderedStops = orderStopsNearestNeighbor(vStops || [], curLat, curLng);
+    orderedStops.forEach(st => {
+        const legKm = haversineKm(curLat, curLng, st.lat, st.lng);
+        const boxExtraMin = Math.min(8, Math.floor((st.totalBoxes || 0) / 15) * 2);
+        totalKm += legKm;
+        totalMinutes += estimateDriveMinutes(legKm) + 10 + boxExtraMin; // 납품처 기본 체류 10분 + 물량 가산
+        curLat = st.lat;
+        curLng = st.lng;
+    });
+
+    if ((vColdStorages && vColdStorages.length > 0) || orderedStops.length > 0) {
+        const returnKm = haversineKm(curLat, curLng, WAREHOUSE_ORIGIN.lat, WAREHOUSE_ORIGIN.lng);
+        totalKm += returnKm;
+        totalMinutes += estimateDriveMinutes(returnKm);
+    }
+
+    return {
+        orderedStops,
+        totalKm,
+        totalMinutes,
+        textLabel: formatDurationMinutes(totalMinutes)
+    };
+}
+
 function autoDispatchByZoneAndRoute(showAlert) {
     const destinations = getAggregatedDeliveryDestinations();
     destinations.forEach(d => {
@@ -353,6 +430,147 @@ function autoDispatchByZoneAndRoute(showAlert) {
     renderDispatchPage();
     if (showAlert) {
         alert(`✅ 총 ${destinations.length}개 납품처가 6대 권역 및 최적 이동 동선 순서로 자동 배차되었습니다!`);
+    }
+}
+
+function autoDispatchBalancedTime(showAlert) {
+    const destinations = getAggregatedDeliveryDestinations();
+    if (destinations.length === 0) {
+        if (showAlert) alert('배차할 납품처가 없습니다.');
+        return;
+    }
+
+    const vCount = 6;
+    const buckets = Array.from({ length: vCount }, () => []);
+    const coldByVehicle = Array.from({ length: vCount }, (_, idx) => {
+        const code = `V${idx}`;
+        return coldStorages.filter(cs => cs.assigned === code && cs.name.trim());
+    });
+
+    const getBucketMinutes = (vIdx) => estimateVehicleRouteMetrics(buckets[vIdx], coldByVehicle[vIdx]).totalMinutes;
+    const getBucketKm = (vIdx) => estimateVehicleRouteMetrics(buckets[vIdx], coldByVehicle[vIdx]).totalKm;
+
+    // 1) 원거리(22km 이상) 거래처를 먼저 시간이 가장 적은 차량에 분산 배정
+    const farStops = destinations.filter(d => d.distKm >= 22).sort((a, b) => b.distKm - a.distKm);
+    const nearStops = destinations.filter(d => d.distKm < 22).sort((a, b) => {
+        const angA = Math.atan2(a.lat - WAREHOUSE_ORIGIN.lat, a.lng - WAREHOUSE_ORIGIN.lng);
+        const angB = Math.atan2(b.lat - WAREHOUSE_ORIGIN.lat, b.lng - WAREHOUSE_ORIGIN.lng);
+        return angA - angB;
+    });
+
+    farStops.forEach(stop => {
+        let bestV = 0;
+        let bestScore = Infinity;
+        for (let v = 0; v < vCount; v++) {
+            const curMin = getBucketMinutes(v);
+            const curKm = getBucketKm(v);
+            buckets[v].push(stop);
+            const newMin = getBucketMinutes(v);
+            const newKm = getBucketKm(v);
+            buckets[v].pop();
+            const detourKm = Math.max(0, newKm - curKm);
+            const score = newMin + detourKm * 0.6 + (curMin * 0.15);
+            if (score < bestScore) {
+                bestScore = score;
+                bestV = v;
+            }
+        }
+        buckets[bestV].push(stop);
+    });
+
+    // 2) 근·중거리 거래처를 동선 근접성 + 시간 균형 점수로 배정
+    nearStops.forEach(stop => {
+        let bestV = 0;
+        let bestScore = Infinity;
+        for (let v = 0; v < vCount; v++) {
+            const curMin = getBucketMinutes(v);
+            const curKm = getBucketKm(v);
+            buckets[v].push(stop);
+            const newMin = getBucketMinutes(v);
+            const newKm = getBucketKm(v);
+            buckets[v].pop();
+            const addedMin = Math.max(0, newMin - curMin);
+            const addedKm = Math.max(0, newKm - curKm);
+            const score = newMin + addedMin * 0.5 + addedKm * 0.4;
+            if (score < bestScore) {
+                bestScore = score;
+                bestV = v;
+            }
+        }
+        buckets[bestV].push(stop);
+    });
+
+    // 3) 최대-최소 차량 간 시간 편차 축소 (최대 25회 미세 조정)
+    for (let iter = 0; iter < 25; iter++) {
+        const minsArr = buckets.map((_, v) => getBucketMinutes(v));
+        let maxV = 0, minV = 0;
+        for (let v = 1; v < vCount; v++) {
+            if (minsArr[v] > minsArr[maxV]) maxV = v;
+            if (minsArr[v] < minsArr[minV]) minV = v;
+        }
+        const curSpread = minsArr[maxV] - minsArr[minV];
+        if (curSpread <= 15 || buckets[maxV].length <= 1) break;
+
+        let bestMoveIdx = -1;
+        let bestNewSpread = curSpread;
+        let bestCost = Infinity;
+
+        for (let sIdx = 0; sIdx < buckets[maxV].length; sIdx++) {
+            const candidate = buckets[maxV][sIdx];
+            const prevMaxKm = getBucketKm(maxV);
+            const prevMinKm = getBucketKm(minV);
+
+            buckets[maxV].splice(sIdx, 1);
+            buckets[minV].push(candidate);
+
+            const newMaxMin = getBucketMinutes(maxV);
+            const newMinMin = getBucketMinutes(minV);
+            const newMaxKm = getBucketKm(maxV);
+            const newMinKm = getBucketKm(minV);
+
+            buckets[minV].pop();
+            buckets[maxV].splice(sIdx, 0, candidate);
+
+            const updatedArr = minsArr.slice();
+            updatedArr[maxV] = newMaxMin;
+            updatedArr[minV] = newMinMin;
+            const newSpread = Math.max(...updatedArr) - Math.min(...updatedArr);
+            const extraKm = (newMaxKm + newMinKm) - (prevMaxKm + prevMinKm);
+
+            if (newSpread < bestNewSpread - 1 && extraKm <= 12) {
+                const cost = newSpread * 2 + Math.max(0, extraKm);
+                if (cost < bestCost) {
+                    bestCost = cost;
+                    bestNewSpread = newSpread;
+                    bestMoveIdx = sIdx;
+                }
+            }
+        }
+
+        if (bestMoveIdx === -1) break;
+        const moved = buckets[maxV].splice(bestMoveIdx, 1)[0];
+        buckets[minV].push(moved);
+    }
+
+    for (let v = 0; v < vCount; v++) {
+        const code = `V${v}`;
+        buckets[v].forEach(d => {
+            dispatchMap[d.clientName] = code;
+        });
+    }
+
+    localStorage.setItem('mf_dispatch', JSON.stringify(dispatchMap));
+    recordLastUpdatedTime('시간 균등 자동배차');
+    renderDispatchPage();
+
+    if (showAlert) {
+        const finalMins = buckets.map((_, v) => getBucketMinutes(v));
+        const minM = Math.min(...finalMins);
+        const maxM = Math.max(...finalMins);
+        alert(
+            `✅ 시간 균등 배차 완료! (총 ${destinations.length}곳)\n` +
+            `차량별 예상 소요: 최소 ${formatDurationMinutes(minM)} ~ 최대 ${formatDurationMinutes(maxM)} (편차 ${Math.round(maxM - minM)}분)`
+        );
     }
 }
 
@@ -551,13 +769,13 @@ function renderDispatchPage() {
         const vCode = `V${i}`;
         const vColor = VEHICLE_COLORS[i];
 
-        // 해당 호차에 배정된 일반 거래처 (동선 순서 정렬)
-        const vStops = destinations
-            .filter(d => (dispatchMap[d.clientName] || 'UNASSIGNED') === vCode)
-            .sort((a, b) => a.stopOrder - b.stopOrder || a.distKm - b.distKm);
-
         // 해당 호차에 배정된 냉장창고
         const vColdStorages = coldStorages.filter(cs => cs.assigned === vCode && cs.name.trim());
+
+        // 해당 호차에 배정된 일반 거래처 (최근접 동선 정렬 + 예상 소요시간 계산)
+        const rawStops = destinations.filter(d => (dispatchMap[d.clientName] || 'UNASSIGNED') === vCode);
+        const routeMetrics = estimateVehicleRouteMetrics(rawStops, vColdStorages);
+        const vStops = routeMetrics.orderedStops;
 
         const totBox = vStops.reduce((acc, x) => acc + x.totalBoxes, 0);
         const totLoose = vStops.reduce((acc, x) => acc + x.totalLoose, 0);
@@ -618,7 +836,7 @@ function renderDispatchPage() {
         colCard.innerHTML = `
             <div class="driver-col-head" style="background:${vColor};" onclick="assignSelectedOrFilter('${vCode}')">
                 <div class="driver-col-title" title="${escapeHtml(vehicleNames[i])}">${escapeHtml(vehicleNames[i])}</div>
-                <div class="driver-col-stat">${vStops.length}곳${vColdStorages.length > 0 ? `+냉창${vColdStorages.length}` : ''} · 📦${totBox}박/낱${totLoose}</div>
+                <div class="driver-col-stat">${vStops.length}곳${vColdStorages.length > 0 ? `+냉창${vColdStorages.length}` : ''} · ⏱️${routeMetrics.textLabel} · ${Math.round(routeMetrics.totalKm)}km · 📦${totBox}박</div>
             </div>
             <div class="driver-col-body">${rowsHtml}</div>
         `;
@@ -989,6 +1207,7 @@ async function geocodeMissingDestinations() {
 window.updateVehicleName = updateVehicleName;
 window.updateColdStorage = updateColdStorage;
 window.autoDispatchByZoneAndRoute = autoDispatchByZoneAndRoute;
+window.autoDispatchBalancedTime = autoDispatchBalancedTime;
 window.resetCurrentDispatch = resetCurrentDispatch;
 window.setDispatchSortMode = setDispatchSortMode;
 window.toggleAddressDrawer = toggleAddressDrawer;
