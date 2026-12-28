@@ -1592,6 +1592,12 @@
                 </select>
                 <span id="ghSyncStatus" style="font-size:14.5px; font-weight:700; color:#047857;">⏳ 자동 연동 대기 중...</span>
             </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:#f0fdf4; padding:10px 14px; border:1px solid #bbf7d0; border-radius:10px; margin-top:8px;">
+                <label for="gasWebAppUrlInput" style="font-weight:800; color:#166534; font-size:13.5px;">📊 구글 시트(무료) 연동 URL:</label>
+                <input type="url" id="gasWebAppUrlInput" placeholder="https://script.google.com/macros/s/.../exec (입력 시 GitHub Actions 0분 사용)" style="flex:1; min-width:220px; background:#fff; padding:6px 10px; border:1px solid #86efac; border-radius:6px; font-size:12.5px;">
+                <button type="button" class="btn green sm" onclick="saveGasWebAppUrl()">💾 저장·동기화</button>
+                <button type="button" class="btn gray sm" onclick="clearGasWebAppUrl()">해제</button>
+            </div>
             <div class="btn-row" style="margin-top:8px;">
                 <button type="button" class="btn orange sm" onclick="document.getElementById('kakaoFileInput').click()">📂 카톡 대화 .txt 불러오기 (백업/교차검증)</button>
                 <input type="file" id="kakaoFileInput" accept=".txt" multiple style="display:none;" onchange="mergeKakaoFiles(event)">
@@ -2472,7 +2478,7 @@
 <script src="js/6_excel_stock_page.js?v=20261219a"></script>
 <script src="js/7_dispatch_map.js?v=20261227b"></script>
 <script src="js/8_bgm_nav_init.js?v=20261219a"></script>
-<script src="js/9_kakao_github_sync.js?v=20261223c"></script>
+<script src="js/9_kakao_github_sync.js?v=20261228a"></script>
 <script>
 if (typeof window.switchTab !== 'function') {
     alert('⚠️ js/ 폴더 내 스크립트 파일들이 같은 경로에 없거나 로드되지 않았습니다.\nindex.html 과 js/ 폴더를 함께 업로드해주세요.');

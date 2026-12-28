@@ -12,6 +12,40 @@
     dataPath: "data/kakao-logs.json",
     clientsPaths: ["clients.csv", "data/clients.csv"]
   };
+  const GAS_URL_STORAGE_KEY = "mf_gas_webapp_url_v1";
+  const DEFAULT_GAS_WEBAPP_URL = "";
+
+  function getActiveGasWebAppUrl() {
+    try {
+      const saved = String(localStorage.getItem(GAS_URL_STORAGE_KEY) || "").trim();
+      return saved || DEFAULT_GAS_WEBAPP_URL;
+    } catch (e) {
+      return DEFAULT_GAS_WEBAPP_URL;
+    }
+  }
+
+  function saveGasWebAppUrl() {
+    const inp = document.getElementById("gasWebAppUrlInput");
+    const val = String(inp ? inp.value : "").trim();
+    if (val && val.indexOf("https://script.google.com/") !== 0) {
+      alert("https://script.google.com/ 로 시작하는 구글 Apps Script 웹 앱 URL을 입력해주세요.");
+      return;
+    }
+    try { localStorage.setItem(GAS_URL_STORAGE_KEY, val); } catch (e) {}
+    lastPayloadSignature = "";
+    if (typeof showToast === "function") {
+      showToast(val ? "구글 시트 연동 URL 저장 완료! 즉시 불러옵니다." : "구글 시트 연동 해제됨 (GitHub 기본 연동)");
+    }
+    loadKakaoFromPrivateGithub(false);
+  }
+
+  function clearGasWebAppUrl() {
+    const inp = document.getElementById("gasWebAppUrlInput");
+    if (inp) inp.value = "";
+    try { localStorage.removeItem(GAS_URL_STORAGE_KEY); } catch (e) {}
+    lastPayloadSignature = "";
+    loadKakaoFromPrivateGithub(false);
+  }
 
   let syncIntervalId = null;
   let isSyncingNow = false;
@@ -244,51 +278,80 @@
     return false;
   }
 
+  async function fetchKakaoLogsFromGas(gasUrl, effectiveDays) {
+    const sep = gasUrl.indexOf("?") >= 0 ? "&" : "?";
+    const url = gasUrl + sep + "days=" + encodeURIComponent(String(effectiveDays > 0 ? effectiveDays : 0)) + "&t=" + Date.now();
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("구글 시트 응답 오류 (HTTP " + res.status + ")");
+    const data = await res.json();
+    if (data && data.ok === false) throw new Error(data.error || "구글 시트 오류");
+    return Array.isArray(data) ? data : (data && Array.isArray(data.logs) ? data.logs : []);
+  }
+
   async function loadKakaoFromPrivateGithub(isSilentAuto) {
     if (isSyncingNow) return;
     const token = typeof window.getActivePrivateToken === "function"
       ? window.getActivePrivateToken()
       : (sessionStorage.getItem("mf_session_gh_token") || "");
+    const gasUrl = getActiveGasWebAppUrl();
 
-    if (!token) return;
+    if (!token && !gasUrl) return;
 
     const statusEl = document.getElementById("ghSyncStatus");
     const daysEl = document.getElementById("ghSyncDaysSelect");
     const daysVal = Number(daysEl ? daysEl.value : "2");
 
     isSyncingNow = true;
-    if (statusEl) statusEl.textContent = "⏳ 최신 거래처·카톡·재고 자동 동기화 중...";
+    if (statusEl) {
+      statusEl.textContent = gasUrl
+        ? "⏳ 구글 시트 실시간 카톡·재고 동기화 중..."
+        : "⏳ 최신 거래처·카톡·재고 자동 동기화 중...";
+    }
 
     try {
-      // 0) Private 저장소의 clients.csv가 있으면 발주 파싱 전에 먼저 병합
-      await loadClientsFromPrivateGithub(token, isSilentAuto);
-      const apiUrl =
-        "https://api.github.com/repos/" +
-        encodeURIComponent(GH_CONFIG.owner) + "/" +
-        encodeURIComponent(GH_CONFIG.repo) +
-        "/contents/" + GH_CONFIG.dataPath +
-        "?ref=" + encodeURIComponent(GH_CONFIG.branch) +
-        "&t=" + Date.now();
+      // 0) Private 저장소의 clients.csv가 있으면 발주 파싱 전에 먼저 병합 (Actions 0분 소모)
+      if (token) {
+        await loadClientsFromPrivateGithub(token, isSilentAuto);
+      }
 
-      const res = await fetch(apiUrl, {
-        headers: {
-          Authorization: "Bearer " + token,
-          Accept: "application/vnd.github.raw+json"
+      var kstNowWd = new Date(Date.now() + 9 * 3600000).getUTCDay();
+      var effectiveDays = daysVal;
+      if (daysVal > 0 && daysVal < 4 && (kstNowWd === 0 || kstNowWd === 1 || kstNowWd === 6)) {
+        effectiveDays = 4;
+      }
+
+      let list = [];
+      if (gasUrl) {
+        list = await fetchKakaoLogsFromGas(gasUrl, effectiveDays);
+      } else {
+        const apiUrl =
+          "https://api.github.com/repos/" +
+          encodeURIComponent(GH_CONFIG.owner) + "/" +
+          encodeURIComponent(GH_CONFIG.repo) +
+          "/contents/" + GH_CONFIG.dataPath +
+          "?ref=" + encodeURIComponent(GH_CONFIG.branch) +
+          "&t=" + Date.now();
+
+        const res = await fetch(apiUrl, {
+          headers: {
+            Authorization: "Bearer " + token,
+            Accept: "application/vnd.github.raw+json"
+          }
+        });
+
+        if (res.status === 401 || res.status === 403) {
+          throw new Error("보안 키 권한 오류");
         }
-      });
+        if (res.status === 404) {
+          throw new Error("data/kakao-logs.json 없음");
+        }
+        if (!res.ok) {
+          throw new Error("GitHub 오류 (HTTP " + res.status + ")");
+        }
 
-      if (res.status === 401 || res.status === 403) {
-        throw new Error("보안 키 권한 오류");
+        const rawList = await res.json();
+        list = Array.isArray(rawList) ? rawList : (rawList && (rawList.logs || rawList.messages || rawList.items || rawList.data)) || [];
       }
-      if (res.status === 404) {
-        throw new Error("data/kakao-logs.json 없음");
-      }
-      if (!res.ok) {
-        throw new Error("GitHub 오류 (HTTP " + res.status + ")");
-      }
-
-      const rawList = await res.json();
-      const list = Array.isArray(rawList) ? rawList : (rawList && (rawList.logs || rawList.messages || rawList.items || rawList.data)) || [];
       window.mfIncomingKakaoLogs = list;
       try {
         var roomLogs = list.filter(function (x) { return x && /(매입|직원)/.test(String(x.room || "")); }).slice(-400);
@@ -300,11 +363,6 @@
       const stockUpdated = applyAutoStockFromKakao(list);
 
       // 2) 발주/계근 카톡 필터링 및 반영 (매입방·직원방 메시지는 발주 파싱과 분리하여 오탐/중복제외 방지)
-      var kstNowWd = new Date(Date.now() + 9 * 3600000).getUTCDay();
-      var effectiveDays = daysVal;
-      if (daysVal > 0 && daysVal < 4 && (kstNowWd === 0 || kstNowWd === 1 || kstNowWd === 6)) {
-        effectiveDays = 4;
-      }
       const cutoff = effectiveDays > 0 ? Date.now() - effectiveDays * 86400000 : 0;
       const filtered = list.filter(function (item) {
         if (!item || !item.message) return false;
@@ -423,12 +481,17 @@
 
   window.loadClientsFromPrivateGithub = loadClientsFromPrivateGithub;
   window.loadKakaoFromPrivateGithub = loadKakaoFromPrivateGithub;
+  window.saveGasWebAppUrl = saveGasWebAppUrl;
+  window.clearGasWebAppUrl = clearGasWebAppUrl;
   window.startAutoKakaoSync = startAutoKakaoSync;
   window.stopAutoKakaoSync = stopAutoKakaoSync;
 
   function bootSyncAndUi() {
     if (typeof toggleOnlyOrder === "function") window.toggleOnlyOrder = toggleOnlyOrder;
     if (typeof toggleKnownClient === "function") window.toggleKnownClient = toggleKnownClient;
+
+    const gasInp = document.getElementById("gasWebAppUrlInput");
+    if (gasInp) gasInp.value = getActiveGasWebAppUrl();
 
     // 사용자가 날짜를 직접 바꾸면 자동 덮어쓰기 방지
     const dateInput = document.getElementById("orderTargetDate");
