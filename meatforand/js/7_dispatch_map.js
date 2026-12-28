@@ -475,6 +475,27 @@ function autoDispatchByZoneAndRoute(showAlert) {
     }
 }
 
+function getBearingFromOrigin(stop) {
+    return Math.atan2(stop.lat - WAREHOUSE_ORIGIN.lat, stop.lng - WAREHOUSE_ORIGIN.lng);
+}
+
+function getAngularDiffDeg(a1, a2) {
+    let diff = Math.abs(a1 - a2) * (180 / Math.PI);
+    if (diff > 180) diff = 360 - diff;
+    return diff;
+}
+
+function getBucketMeanBearing(bucket) {
+    if (!bucket || bucket.length === 0) return null;
+    let sumSin = 0, sumCos = 0;
+    bucket.forEach(s => {
+        const b = getBearingFromOrigin(s);
+        sumSin += Math.sin(b);
+        sumCos += Math.cos(b);
+    });
+    return Math.atan2(sumSin, sumCos);
+}
+
 function autoDispatchBalancedTime(showAlert) {
     const destinations = getAggregatedDeliveryDestinations();
     if (destinations.length === 0) {
@@ -492,59 +513,70 @@ function autoDispatchBalancedTime(showAlert) {
     const getBucketMinutes = (vIdx) => estimateVehicleRouteMetrics(buckets[vIdx], coldByVehicle[vIdx]).totalMinutes;
     const getBucketKm = (vIdx) => estimateVehicleRouteMetrics(buckets[vIdx], coldByVehicle[vIdx]).totalKm;
 
-    // 1) 원거리(22km 이상) 거래처를 먼저 시간이 가장 적은 차량에 분산 배정
-    const farStops = destinations.filter(d => d.distKm >= 22).sort((a, b) => b.distKm - a.distKm);
-    const nearStops = destinations.filter(d => d.distKm < 22).sort((a, b) => {
-        const angA = Math.atan2(a.lat - WAREHOUSE_ORIGIN.lat, a.lng - WAREHOUSE_ORIGIN.lng);
-        const angB = Math.atan2(b.lat - WAREHOUSE_ORIGIN.lat, b.lng - WAREHOUSE_ORIGIN.lng);
-        return angA - angB;
-    });
-
-    farStops.forEach(stop => {
-        let bestV = 0;
-        let bestScore = Infinity;
-        for (let v = 0; v < vCount; v++) {
-            const curMin = getBucketMinutes(v);
-            const curKm = getBucketKm(v);
-            buckets[v].push(stop);
-            const newMin = getBucketMinutes(v);
-            const newKm = getBucketKm(v);
-            buckets[v].pop();
-            const detourKm = Math.max(0, newKm - curKm);
-            const score = newMin + detourKm * 0.6 + (curMin * 0.15);
-            if (score < bestScore) {
-                bestScore = score;
-                bestV = v;
+    // 1) 출발거점(시흥 하상동) 기준 각도(방위각) 순 정렬 후 가장 큰 각도 공백(바다/미배송 구간) 다음부터 연속 순회
+    const sortedByAngle = destinations.slice().sort((a, b) => getBearingFromOrigin(a) - getBearingFromOrigin(b));
+    let startIdx = 0;
+    if (sortedByAngle.length > 1) {
+        let maxGap = -1;
+        for (let i = 0; i < sortedByAngle.length; i++) {
+            const curA = getBearingFromOrigin(sortedByAngle[i]);
+            const nxtA = getBearingFromOrigin(sortedByAngle[(i + 1) % sortedByAngle.length]);
+            let gap = nxtA - curA;
+            if (gap < 0) gap += Math.PI * 2;
+            if (gap > maxGap) {
+                maxGap = gap;
+                startIdx = (i + 1) % sortedByAngle.length;
             }
         }
-        buckets[bestV].push(stop);
-    });
+    }
+    const orderedRing = sortedByAngle.slice(startIdx).concat(sortedByAngle.slice(0, startIdx));
 
-    // 2) 근·중거리 거래처를 방향(방위각) 응집도 + 시간 균형 점수로 배정 (왔다갔다 방지)
-    nearStops.forEach(stop => {
-        let bestV = 0;
-        let bestScore = Infinity;
-        for (let v = 0; v < vCount; v++) {
+    // 2) 방향성(연속 부채꼴)을 절대 깨지 않고 각 차량의 예상 소요시간이 균등해지도록 경계를 분할
+    //    (1대가 전체를 도는 시간 / N 보다 차량별 왕복 고정시간이 있으므로 균등 개수 분할의 평균시간을 목표치로 사용)
+    const activeVehicles = Math.min(vCount, orderedRing.length);
+    const evenSize = orderedRing.length / activeVehicles;
+    let sumEvenMin = 0;
+    for (let v = 0; v < activeVehicles; v++) {
+        const s = Math.round(v * evenSize);
+        const e = Math.round((v + 1) * evenSize);
+        const sliceStops = orderedRing.slice(s, e);
+        sumEvenMin += estimateVehicleRouteMetrics(sliceStops, coldByVehicle[v]).totalMinutes;
+    }
+    const targetPerVehicle = Math.max(45, sumEvenMin / activeVehicles);
+
+    let cursor = 0;
+    for (let v = 0; v < activeVehicles; v++) {
+        const remainingStops = orderedRing.length - cursor;
+        const remainingVehicles = activeVehicles - v;
+        if (remainingVehicles === 1) {
+            while (cursor < orderedRing.length) buckets[v].push(orderedRing[cursor++]);
+            break;
+        }
+        // 최소 1곳은 배정하되, 남은 차량 몫은 남겨두고 목표 시간에 가장 가까워질 때까지 같은 방향 거래처 묶기
+        buckets[v].push(orderedRing[cursor++]);
+        while (cursor < orderedRing.length && (orderedRing.length - cursor) >= remainingVehicles) {
             const curMin = getBucketMinutes(v);
-            const curKm = getBucketKm(v);
-            buckets[v].push(stop);
+            const curMeanA = getBucketMeanBearing(buckets[v]);
+            const nextStop = orderedRing[cursor];
+            const nextA = getBearingFromOrigin(nextStop);
+            const angDiff = curMeanA === null ? 0 : getAngularDiffDeg(curMeanA, nextA);
+
+            // 방향이 크게 꺾이면(80도 이상) 다음 차량으로 넘김
+            if (angDiff >= 80 && buckets[v].length >= 1) break;
+
+            buckets[v].push(nextStop);
             const newMin = getBucketMinutes(v);
-            const newKm = getBucketKm(v);
-            buckets[v].pop();
-            const addedMin = Math.max(0, newMin - curMin);
-            const addedKm = Math.max(0, newKm - curKm);
-            // 기존 차량 내 거래처들과 거리가 멀수록(반대 방향일수록) 강한 페널티
-            const score = newMin + addedMin * 0.9 + addedKm * 1.1;
-            if (score < bestScore) {
-                bestScore = score;
-                bestV = v;
+            if (Math.abs(newMin - targetPerVehicle) <= Math.abs(curMin - targetPerVehicle) || curMin < targetPerVehicle * 0.85) {
+                cursor++;
+            } else {
+                buckets[v].pop();
+                break;
             }
         }
-        buckets[bestV].push(stop);
-    });
+    }
 
-    // 3) 최대-최소 차량 간 시간 편차 축소 (인접 동선만 이동, 추가거리 6km 이하로 제한)
-    for (let iter = 0; iter < 25; iter++) {
+    // 3) 인접 방향 차량 간 경계 이동으로 시간 편차 미세 조정 (정반대 방향 이동 절대 금지: 각도 차이 75도 이하만 허용)
+    for (let iter = 0; iter < 30; iter++) {
         const minsArr = buckets.map((_, v) => getBucketMinutes(v));
         let maxV = 0, minV = 0;
         for (let v = 1; v < vCount; v++) {
@@ -555,44 +587,56 @@ function autoDispatchBalancedTime(showAlert) {
         if (curSpread <= 15 || buckets[maxV].length <= 1) break;
 
         let bestMoveIdx = -1;
+        let bestTargetV = -1;
         let bestNewSpread = curSpread;
         let bestCost = Infinity;
 
-        for (let sIdx = 0; sIdx < buckets[maxV].length; sIdx++) {
-            const candidate = buckets[maxV][sIdx];
-            const prevMaxKm = getBucketKm(maxV);
-            const prevMinKm = getBucketKm(minV);
+        // 시간이 가장 많은 차량(maxV)에서 다른 차량(특히 시간이 적고 같은 방향인 차량)으로 이동 검토
+        for (let vTo = 0; vTo < vCount; vTo++) {
+            if (vTo === maxV || minsArr[vTo] >= minsArr[maxV] - 10) continue;
+            const toMeanA = getBucketMeanBearing(buckets[vTo]);
 
-            buckets[maxV].splice(sIdx, 1);
-            buckets[minV].push(candidate);
+            for (let sIdx = 0; sIdx < buckets[maxV].length; sIdx++) {
+                const candidate = buckets[maxV][sIdx];
+                const candA = getBearingFromOrigin(candidate);
+                // 받는 차량의 기존 방향과 75도 이상 다르면 정반대 방향이므로 절대 이동 금지
+                if (toMeanA !== null && getAngularDiffDeg(toMeanA, candA) > 75) continue;
 
-            const newMaxMin = getBucketMinutes(maxV);
-            const newMinMin = getBucketMinutes(minV);
-            const newMaxKm = getBucketKm(maxV);
-            const newMinKm = getBucketKm(minV);
+                const prevMaxKm = getBucketKm(maxV);
+                const prevToKm = getBucketKm(vTo);
 
-            buckets[minV].pop();
-            buckets[maxV].splice(sIdx, 0, candidate);
+                buckets[maxV].splice(sIdx, 1);
+                buckets[vTo].push(candidate);
 
-            const updatedArr = minsArr.slice();
-            updatedArr[maxV] = newMaxMin;
-            updatedArr[minV] = newMinMin;
-            const newSpread = Math.max(...updatedArr) - Math.min(...updatedArr);
-            const extraKm = (newMaxKm + newMinKm) - (prevMaxKm + prevMinKm);
+                const newMaxMin = getBucketMinutes(maxV);
+                const newToMin = getBucketMinutes(vTo);
+                const newMaxKm = getBucketKm(maxV);
+                const newToKm = getBucketKm(vTo);
 
-            if (newSpread < bestNewSpread - 1 && extraKm <= 6) {
-                const cost = newSpread * 2 + Math.max(0, extraKm);
-                if (cost < bestCost) {
-                    bestCost = cost;
-                    bestNewSpread = newSpread;
-                    bestMoveIdx = sIdx;
+                buckets[vTo].pop();
+                buckets[maxV].splice(sIdx, 0, candidate);
+
+                const updatedArr = minsArr.slice();
+                updatedArr[maxV] = newMaxMin;
+                updatedArr[vTo] = newToMin;
+                const newSpread = Math.max(...updatedArr) - Math.min(...updatedArr);
+                const extraKm = (newMaxKm + newToKm) - (prevMaxKm + prevToKm);
+
+                if (newSpread < bestNewSpread - 1 && extraKm <= 8) {
+                    const cost = newSpread * 2 + Math.max(0, extraKm);
+                    if (cost < bestCost) {
+                        bestCost = cost;
+                        bestNewSpread = newSpread;
+                        bestMoveIdx = sIdx;
+                        bestTargetV = vTo;
+                    }
                 }
             }
         }
 
-        if (bestMoveIdx === -1) break;
+        if (bestMoveIdx === -1 || bestTargetV === -1) break;
         const moved = buckets[maxV].splice(bestMoveIdx, 1)[0];
-        buckets[minV].push(moved);
+        buckets[bestTargetV].push(moved);
     }
 
     for (let v = 0; v < vCount; v++) {
