@@ -13,7 +13,7 @@
     clientsPaths: ["clients.csv", "data/clients.csv"]
   };
   const GAS_URL_STORAGE_KEY = "mf_gas_webapp_url_v1";
-  const DEFAULT_GAS_WEBAPP_URL = "";
+  const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycby3xOKQAWdXUzDpj5FtEWAlplul_4LlzzGYw_O6rFrsGJsSenJLDrBXie9ORLVyuZKD/exec";
 
   function getActiveGasWebAppUrl() {
     try {
