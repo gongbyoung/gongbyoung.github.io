@@ -345,13 +345,31 @@ function isWeighinMessage(txt) {
 
     const decMatches = cleanW.match(/\d+\.\d+/g) || [];
     if (decMatches.length >= 2) return true;
-    if (decMatches.length >= 1 && /(?<!\d)\d{1,2}(?:대|포|개|각|도누|도누리)|(?<!\d)\d{2}(?:정담|황금)/.test(cleanW)) {
+    if (decMatches.length >= 1 && /(?<!\d)\d{1,4}(?:대|포|개|각|도누|도누리)|(?<!\d)\d{2}(?:정담|황금|정)(?=[\d\s.]|$)/.test(cleanW)) {
+        return true;
+    }
+    // 1줄 단품 계근 보완: 3~4자리 도축/이력번호(예: 268, 783, 879, 990, 5836) + 소수점 중량(예: 2.86, 4.24)
+    if (
+        decMatches.length >= 1 &&
+        /(?:^|[^\d])\d{3,4}(?:$|[^\d])/.test(cleanW) &&
+        !/(?:원|박스|박|빡스|팩|판|덩이|주문|발주|추가)/.test(txt)
+    ) {
         return true;
     }
 
     const fourDigits = cleanW.match(/(?:^|[^\d])[1-3]\d{3}(?:$|[^\d])/g) || [];
     if (fourDigits.length >= 2) return true;
     if (/(?:^|[^\d])\d{3}\s+[1-3]\d{3}(?:$|[^\d])/.test(cleanW)) return true;
+
+    // 단품 계근 끝자리 보완: '바텔등갈비 9.34', '테니쉬 1460'처럼 발주 단위 없이 소수점 중량 또는 4자리 중량으로 끝나는 경우
+    const trimmedCleanW = cleanW.trim();
+    if (
+        !/(?:원|박스|박|빡스|팩|판|덩이|봉|벌|키로|kg|주문|발주|추가|반품|할인|행사|비번|비밀번호|호|동|번지)/i.test(txt) &&
+        ((decMatches.length === 1 && /\d+\.\d+$/.test(trimmedCleanW)) ||
+         (fourDigits.length === 1 && /(?:^|[^\d])[1-3]\d{3}$/.test(trimmedCleanW)))
+    ) {
+        return true;
+    }
 
     return false;
 }
@@ -858,7 +876,10 @@ function inferDeliveryDatesForAllItems() {
             continue;
         }
 
-        if (/오늘|당일|금일|지금\s*(?:가|갖|가지러)|조금\s*있다|퇴근\s*(?:길|때|하면서|시)|오후에|방문\s*예정|\d{1,2}시\s*(?:반\s*)?쯤?\s*(?:온데|방문|찾으러|들린데|갖으러)|즉납|전표\s*하나\s*바로|제\s*코스에서|엄과장님\s*편에/.test(txt)) {
+        // 상호명('오늘은고기다', '오늘은냉삼' 등) 안의 '오늘'은 당일 키워드로 오인하지 않도록 제외하고, 일요일 저녁(18시 이후) '오늘'은 월요일 납품으로 넘김
+        const txtWithoutClient = item.clientName ? txt.split(item.clientName).join(' ') : txt;
+        const isSunEvening = (msgWd === 0 && mins >= 18 * 60);
+        if (!isSunEvening && /오늘|당일|금일|지금\s*(?:가|갖|가지러)|조금\s*있다|퇴근\s*(?:길|때|하면서|시)|오후에|방문\s*예정|\d{1,2}시\s*(?:반\s*)?쯤?\s*(?:온데|방문|찾으러|들린데|갖으러)|즉납|전표\s*하나\s*바로|제\s*코스에서|엄과장님\s*편에/.test(txtWithoutClient)) {
             item.targetDeliveryDate = item.dateFull;
             item.delivShort = item.dateShort;
             item.delivReason = '당일키워드(오늘/방문)';

@@ -350,8 +350,12 @@ function estimateDriveMinutes(km) {
 }
 
 function orderStopsNearestNeighbor(stops, startLat, startLng) {
-    const remaining = stops.slice();
-    const ordered = [];
+    const list = (stops || []).slice();
+    if (list.length <= 1) return list;
+
+    // 1) 출발점 기준 최근접 이웃으로 초기 경로 생성
+    const remaining = list.slice();
+    const route = [];
     let curLat = startLat;
     let curLng = startLng;
     while (remaining.length > 0) {
@@ -365,11 +369,49 @@ function orderStopsNearestNeighbor(stops, startLat, startLng) {
             }
         }
         const nextStop = remaining.splice(bestIdx, 1)[0];
-        ordered.push(nextStop);
+        route.push(nextStop);
         curLat = nextStop.lat;
         curLng = nextStop.lng;
     }
-    return ordered;
+
+    // 2) 2-Opt 교차 제거: 왕복 동선에서 왔다갔다(X자 교차) 구간을 풀어 총 주행거리 최소화
+    const ptDist = (a, b) => haversineKm(a.lat, a.lng, b.lat, b.lng);
+    const startPt = { lat: startLat, lng: startLng };
+    const endPt = { lat: WAREHOUSE_ORIGIN.lat, lng: WAREHOUSE_ORIGIN.lng };
+
+    let improved = true;
+    let guard = 0;
+    while (improved && guard < 40) {
+        improved = false;
+        guard++;
+        for (let i = 0; i < route.length - 1; i++) {
+            const prevA = i === 0 ? startPt : route[i - 1];
+            const nodeA = route[i];
+            for (let j = i + 1; j < route.length; j++) {
+                const nodeB = route[j];
+                const nextB = j === route.length - 1 ? endPt : route[j + 1];
+
+                const before = ptDist(prevA, nodeA) + ptDist(nodeB, nextB);
+                const after = ptDist(prevA, nodeB) + ptDist(nodeA, nextB);
+                if (after + 0.05 < before) {
+                    const seg = route.slice(i, j + 1).reverse();
+                    route.splice(i, j - i + 1, ...seg);
+                    improved = true;
+                }
+            }
+        }
+    }
+
+    // 3) 루프 진행 방향 정리: 출발점에서 가까운 쪽으로 먼저 진입해 한 바퀴 돌고 복귀
+    if (route.length >= 3) {
+        const firstDist = ptDist(startPt, route[0]);
+        const lastDist = ptDist(startPt, route[route.length - 1]);
+        if (lastDist + 1.5 < firstDist) {
+            route.reverse();
+        }
+    }
+
+    return route;
 }
 
 function formatDurationMinutes(totalMinutes) {
@@ -478,7 +520,7 @@ function autoDispatchBalancedTime(showAlert) {
         buckets[bestV].push(stop);
     });
 
-    // 2) 근·중거리 거래처를 동선 근접성 + 시간 균형 점수로 배정
+    // 2) 근·중거리 거래처를 방향(방위각) 응집도 + 시간 균형 점수로 배정 (왔다갔다 방지)
     nearStops.forEach(stop => {
         let bestV = 0;
         let bestScore = Infinity;
@@ -491,7 +533,8 @@ function autoDispatchBalancedTime(showAlert) {
             buckets[v].pop();
             const addedMin = Math.max(0, newMin - curMin);
             const addedKm = Math.max(0, newKm - curKm);
-            const score = newMin + addedMin * 0.5 + addedKm * 0.4;
+            // 기존 차량 내 거래처들과 거리가 멀수록(반대 방향일수록) 강한 페널티
+            const score = newMin + addedMin * 0.9 + addedKm * 1.1;
             if (score < bestScore) {
                 bestScore = score;
                 bestV = v;
@@ -500,7 +543,7 @@ function autoDispatchBalancedTime(showAlert) {
         buckets[bestV].push(stop);
     });
 
-    // 3) 최대-최소 차량 간 시간 편차 축소 (최대 25회 미세 조정)
+    // 3) 최대-최소 차량 간 시간 편차 축소 (인접 동선만 이동, 추가거리 6km 이하로 제한)
     for (let iter = 0; iter < 25; iter++) {
         const minsArr = buckets.map((_, v) => getBucketMinutes(v));
         let maxV = 0, minV = 0;
@@ -537,7 +580,7 @@ function autoDispatchBalancedTime(showAlert) {
             const newSpread = Math.max(...updatedArr) - Math.min(...updatedArr);
             const extraKm = (newMaxKm + newMinKm) - (prevMaxKm + prevMinKm);
 
-            if (newSpread < bestNewSpread - 1 && extraKm <= 12) {
+            if (newSpread < bestNewSpread - 1 && extraKm <= 6) {
                 const cost = newSpread * 2 + Math.max(0, extraKm);
                 if (cost < bestCost) {
                     bestCost = cost;
