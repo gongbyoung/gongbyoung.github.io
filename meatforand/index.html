@@ -1778,6 +1778,7 @@
                         총 중량: <strong id="pdsStatTotalKg" style="color:#2563eb;">0</strong>kg
                     </span>
                     <button type="button" class="btn sm" id="pdsFullscreenBtn" onclick="pdsToggleFullscreen()">🖥️ 전체화면 보기</button>
+                    <button type="button" class="btn green sm" id="pdsSaveImageBtn" onclick="pdsSaveSummaryAsImage()">📸 사진 한장 저장</button>
                     <button type="button" class="btn gray sm" onclick="window.print()">🖨️ 한장 인쇄</button>
                 </div>
             </div>
@@ -2467,6 +2468,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin=""></script>
 <div id="pdsToast" class="pds-toast">복사되었습니다!</div>
 
 <script id="mfPreShim">var toggleOnlyOrder=window.toggleOnlyOrder||function(){};var toggleKnownClient=window.toggleKnownClient||function(){};</script>
@@ -2475,7 +2477,7 @@
 <script src="js/3_kakao_parser.js?v=20261228d"></script>
 <script src="js/4_orders_loose.js?v=20261219a"></script>
 <script src="js/5_stock_barcode.js?v=20261223a"></script>
-<script src="js/6_excel_stock_page.js?v=20261228a"></script>
+<script src="js/6_excel_stock_page.js?v=20261229a"></script>
 <script src="js/7_dispatch_map.js?v=20261228c"></script>
 <script src="js/8_bgm_nav_init.js?v=20261219a"></script>
 <script src="js/9_kakao_github_sync.js?v=20261228b"></script>

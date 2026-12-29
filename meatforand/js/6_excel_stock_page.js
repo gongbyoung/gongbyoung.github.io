@@ -1006,6 +1006,72 @@ function pdsToggleFullscreen() {
     if (btn) btn.textContent = isFull ? "✖ 전체화면 닫기 (ESC)" : "🖥️ 한장 전체화면 보기";
 }
 
+async function pdsSaveSummaryAsImage() {
+    const sec = document.getElementById("pdsOnePageSection");
+    if (!sec) return;
+    if (typeof window.html2canvas !== "function") {
+        alert("이미지 변환 라이브러리(html2canvas)가 아직 로드되지 않았습니다. 새로고침 후 다시 시도해주세요.");
+        return;
+    }
+
+    const btn = document.getElementById("pdsSaveImageBtn");
+    const origText = btn ? btn.textContent : "";
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ 저장중...";
+    }
+
+    try {
+        const canvas = await window.html2canvas(sec, {
+            backgroundColor: "#ffffff",
+            scale: 2,
+            useCORS: true,
+            windowWidth: 1280,
+            onclone: (clonedDoc) => {
+                const clonedSec = clonedDoc.getElementById("pdsOnePageSection");
+                if (!clonedSec) return;
+                clonedSec.style.width = "1240px";
+                clonedSec.style.maxWidth = "1240px";
+                clonedSec.style.padding = "16px";
+                clonedSec.style.background = "#ffffff";
+                const clonedGrid = clonedDoc.getElementById("pdsOnepageGrid");
+                if (clonedGrid) {
+                    clonedGrid.style.display = "grid";
+                    clonedGrid.style.gridTemplateColumns = "repeat(3, 1fr)";
+                    clonedGrid.style.gap = "10px";
+                    clonedGrid.style.alignItems = "start";
+                }
+                // 사진에는 버튼(전체화면/사진저장/인쇄)과 유통기한 빈 입력칸 테두리 정리
+                clonedSec.querySelectorAll("button").forEach(b => { b.style.display = "none"; });
+            }
+        });
+
+        const titleText = (document.getElementById("pdsSheetTitle")?.textContent || "").trim();
+        const mDate = titleText.match(/(\d{1,2})월\s*(\d{1,2})일/);
+        const mmdd = mDate
+            ? `${String(mDate[1]).padStart(2, "0")}${String(mDate[2]).padStart(2, "0")}`
+            : new Date().toISOString().slice(5, 10).replace("-", "");
+        const filename = `미트포앤_재고현황_요약표_${mmdd}.png`;
+
+        const dataUrl = canvas.toDataURL("image/png");
+        const a = document.createElement("a");
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        pdsShowToast(`📸 '${filename}' 사진 1장으로 저장되었습니다!`);
+    } catch (err) {
+        alert("이미지 저장 중 오류가 발생했습니다: " + (err?.message || err));
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = origText;
+        }
+    }
+}
+window.pdsSaveSummaryAsImage = pdsSaveSummaryAsImage;
+
 function pdsCopyOutput() {
     const textarea = document.getElementById("pdsOutput");
     if (!textarea || !textarea.value.trim()) {
